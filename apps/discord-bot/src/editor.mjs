@@ -30,12 +30,13 @@ export async function applyEdit({publisher,channelId,messageId,expected,text,bot
   const {job,index}=checkEditable(publisher,channelId,message,botId);
   if(fingerprint(message.content)!==expected)throw new Error('Esta mensagem mudou desde que você abriu o editor. Abra novamente.');
   if(message.content===text)return false;
+  const original=message.content;
   publisher.running.add(channelId);
   try{
     await message.edit({content:text,allowedMentions:{parse:[],repliedUser:false},flags:MessageFlags.SuppressEmbeds});
     // Preserve the original messages and IDs as the baseline for a later report.
     job.manualEdits??={};
-    job.manualEdits[messageId]={index,original:job.manualEdits[messageId]?.original??message.content,content:text,editedAt:new Date().toISOString(),editorId};
+    job.manualEdits[messageId]={index,original:job.manualEdits[messageId]?.original??original,content:text,editedAt:new Date().toISOString(),editorId};
     try{await publisher.save();}catch{throw new Error('A mensagem foi editada no Discord, mas não foi possível salvar o histórico local. Confira o armazenamento do bot.');}
     return true;
   }finally{publisher.running.delete(channelId);}
