@@ -1,8 +1,9 @@
-import {Client,GatewayIntentBits,Events,SlashCommandBuilder,PermissionFlagsBits,MessageFlags,AttachmentBuilder,ChannelType} from 'discord.js';
+import {Client,GatewayIntentBits,Events,SlashCommandBuilder,PermissionFlagsBits,MessageFlags,AttachmentBuilder,ChannelType,ContextMenuCommandBuilder,ApplicationCommandType} from 'discord.js';
 import {createCatalog} from './catalog.mjs';
 import {formatReading} from './formatter.mjs';
 import {Publisher,sendOptions} from './publisher.mjs';
 import {planReading,describePlan,organizeGuild} from './organizer.mjs';
+import {EDIT_COMMAND,parseMessageId,checkEditable,editModal,applyEdit} from './editor.mjs';
 let organizing=false;
 const {DISCORD_TOKEN,DISCORD_GUILD_ID,SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY}=process.env;
 if(!DISCORD_TOKEN||!DISCORD_GUILD_ID||!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY)throw new Error('Preencha o arquivo .env conforme .env.example.');
@@ -15,6 +16,8 @@ const cmd=(name,description)=>new SlashCommandBuilder().setName(name).setDescrip
 const bookOption=c=>c.addStringOption(o=>o.setName('livro').setDescription('Selecione um livro de eneagrama').setRequired(true).setAutocomplete(true));
 const chapterOption=c=>c.addStringOption(o=>o.setName('capitulo').setDescription('Capítulo; vazio publica todo o livro').setAutocomplete(true));
 const commands=[
+  new ContextMenuCommandBuilder().setName(EDIT_COMMAND).setType(ApplicationCommandType.Message).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+  cmd('editar','Editar uma mensagem publicada sem reenviar').addStringOption(o=>o.setName('mensagem').setDescription('ID ou link da mensagem neste canal').setRequired(true)),
   cmd('biblioteca','Listar leituras rápidas disponíveis'),
   bookOption(cmd('buscar','Listar capítulos de um livro')),
   chapterOption(bookOption(cmd('visualizar','Gerar prévia privada da publicação'))),
@@ -64,6 +67,27 @@ client.on(Events.InteractionCreate,async i=>{
         await i.respond(choices(list.filter(c=>!c.error&&c.id.length<=100).map(c=>({name:(c.order+1)+'. '+c.title,value:c.id})),focus.value));
       }
     }catch{await i.respond([]).catch(()=>{});}
+    return;
+  }
+  if((i.isMessageContextMenuCommand()&&i.commandName===EDIT_COMMAND)||(i.isChatInputCommand()&&i.commandName==='editar')||(i.isModalSubmit()&&i.customId.startsWith('biblioteca-editar:'))){
+    try{
+      if(!isAuthorized(i))throw new Error('Comando restrito à administração do servidor configurado.');
+      if(!i.channel||![ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(i.channel.type)||(allow.size&&!allow.has(i.channelId)))throw new Error('Use um canal de texto autorizado.');
+      if(i.isModalSubmit()){
+        await i.deferReply(ephemeral);
+        const [,messageId,expected]=i.customId.split(':');
+        const changed=await applyEdit({publisher,channelId:i.channelId,messageId,expected,text:i.fields.getTextInputValue('texto'),botId:client.user.id,editorId:i.user.id});
+        await i.editReply(changed?'Mensagem editada no lugar. Nenhuma mensagem foi republicada.':'Nenhuma alteração necessária.');
+      }else{
+        const message=i.isMessageContextMenuCommand()?i.targetMessage:await i.channel.messages.fetch({message:parseMessageId(i.options.getString('mensagem',true),i.guildId,i.channelId),force:true});
+        checkEditable(publisher,i.channelId,message,client.user.id);
+        await i.showModal(editModal(message));
+      }
+    }catch(e){
+      const content=String(e.message||'Erro ao editar.').slice(0,900);
+      if(i.deferred||i.replied)await i.editReply({content,allowedMentions:{parse:[]}}).catch(()=>{});
+      else await i.reply({content,...ephemeral}).catch(()=>{});
+    }
     return;
   }
   if(!i.isChatInputCommand())return;
