@@ -1,4 +1,5 @@
 import {load} from 'cheerio';
+import {isAuthorName} from './quotes.mjs';
 export const LIMIT = 1950;
 const tick = String.fromCharCode(96);
 const escape = s => s.replace(/[\\*_~|`\[\]<>]/g, '\\$&');
@@ -77,6 +78,13 @@ function render(runs,prefix) {
   return body.split('\n').map(line=>prefix+line).join('\n');
 }
 function splitBlock(block, limit) {
+  if(block.attribution){
+    const suffix=' '+block.attribution.map(r=>wrap(r.text,r.marks)).join('').trim();
+    const body={...block,attribution:null};
+    const parts=splitBlock(body,limit-suffix.length);
+    if(parts.length)parts[parts.length-1]+=suffix;
+    return parts;
+  }
   if (render(block.runs,block.prefix).length<=limit) return [render(block.runs,block.prefix)];
   const pieces=[]; let current=[];
   // The same style stays open within a message and is closed at each boundary.
@@ -112,6 +120,18 @@ export function formatReading(book,chapters,limit=LIMIT) {
     const first=content[0].runs.map(r=>r.text).join('').trim().toLowerCase();
     if(chapter.title && first!==chapter.title.trim().toLowerCase())blocks.push({runs:[{text:chapter.title,marks:[]}],prefix:'## ',heading:true});
     blocks.push(...content);
+  }
+  // Keep signed quotations as one logical block before message packing.
+  for(let i=1;i<blocks.length;i++){
+    const prev=blocks[i-1],next=blocks[i];
+    if(!prev.runs||!next.runs||prev.prefix!=='> '||next.prefix!=='> '||prev.attribution)continue;
+    const raw=next.runs.map(r=>r.text).join('').trim();
+    const match=/^—\s+(.+)$/u.exec(raw);
+    const previous=prev.runs.map(r=>r.text).join('').trim();
+    if(match&&isAuthorName(match[1])&&/[”»"’'][.!?]?$/.test(previous)){
+      prev.attribution=next.runs;
+      blocks.splice(i,1);i--;
+    }
   }
   const messages=[];let current='';
   function flush(){if(current)messages.push(current);current='';}
