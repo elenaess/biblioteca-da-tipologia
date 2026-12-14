@@ -68,8 +68,8 @@
   .pdf-canvas { padding: 10px 6px; }
 }
 
-/* One animated selection surface, shared by phones and touch tablets. */
-@media (max-width: 900px), (max-width: 1180px) and (pointer: coarse) {
+/* One animated selection surface, only on phone-sized viewports. */
+@media (max-width: 650px) {
   .desktop-sidebar { display: none; }
   .main-shell { margin-left: 0; padding-bottom: calc(86px + env(safe-area-inset-bottom,0px)); }
   .site-header > .header-brand { display: inline-flex; }
