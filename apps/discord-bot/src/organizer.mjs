@@ -2,10 +2,15 @@ import {load} from 'cheerio';
 import {ChannelType,PermissionFlagsBits} from 'discord.js';
 import {formatReading} from './formatter.mjs';
 import {cleanTitle} from './editorial.mjs';
+import {recordCreated} from './cleanup.mjs';
 const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'leitura';
 function shortName(title){
   const t=norm(title);
+  if(/^mensagem do editor\b/.test(t))return 'mensagem-do-editor';
+  if(/^prologo\b/.test(t))return 'prólogo';
+  const main=/^eneatipo\s+[1-9]\s*[-—–:]\s*(?:a\s+)?(.+)$/iu.exec(title);
+  if(main)return main[1].trim().toLocaleLowerCase('pt-BR').replace(/^preguiça psicoespiritual$/u,'preguiça');
   if(/paixao na esfera/.test(t))return 'paixão';
   if(/necessidade neurotica/.test(t))return /:\s*([^:.]+)\.?$/.exec(title)?.[1]?.trim()||'necessidade-neurótica';
   if(/estrategia interpessoal/.test(t))return 'estratégia-interpessoal';
@@ -118,8 +123,10 @@ export async function organizeGuild({guild,book,plan,publisher,publish,onReady})
   if(all.size+needed>500)throw new Error('O servidor excederia o limite de 500 canais.');
   for(const g of plan){
     const category=g.category||await guild.channels.create({name:g.name,type:ChannelType.GuildCategory,reason:'Biblioteca da Tipologia'});
+    if(!g.category)await recordCreated(publisher,category,book.id);
     for(const s of g.sections){
       const channel=s.channel||await guild.channels.create({name:s.name,type:ChannelType.GuildText,parent:category.id,topic:marker(book,s),reason:'Biblioteca da Tipologia'});
+      if(!s.channel)await recordCreated(publisher,channel,book.id);
       created.push({section:s,channel});
     }
   }
