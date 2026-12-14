@@ -3,6 +3,7 @@ import {ChannelType,PermissionFlagsBits} from 'discord.js';
 import {formatReading} from './formatter.mjs';
 import {cleanTitle} from './editorial.mjs';
 import {recordCreated} from './cleanup.mjs';
+import {isSyntax,syntaxLayout,genericCategory} from './layout.mjs';
 const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'leitura';
 function shortName(title){
@@ -31,9 +32,26 @@ function shortName(title){
 const channelName=s=>s.toLocaleLowerCase('pt-BR').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,85)||'leitura';
 export function planReading(book,chapters){
   const toc=book.toc;
-  if(!Array.isArray(toc)||!toc.length)throw new Error('Este livro não tem índice estruturado.');
+  if(!chapters.length)throw new Error('Este livro não tem capítulos.');
+  if(chapters.some(c=>c.error))throw new Error('Há capítulos com erro.');
+  // TXT or unstructured works use actual chapter boundaries, never invented topics.
+  if(!Array.isArray(toc)||!toc.length||chapters.some(c=>!c.html?.trim()&&c.plain_text?.trim())){
+    const groups=[];
+    for(const [i,c] of chapters.entries()){
+      if(!c.html?.trim()&&!c.plain_text?.trim())continue;
+      const groupIndex=Math.floor(groups.reduce((n,g)=>n+g.sections.length,0)/50);
+      if(!groups[groupIndex])groups[groupIndex]={name:genericCategory(book,groupIndex),sections:[]};
+      const g=groups[groupIndex],title=cleanTitle(c.title||('Parte '+(i+1)));
+      const base=channelName(title);let name=base,n=2;
+      while(g.sections.some(s=>s.name===name))name=base+'-'+n++;
+      g.sections.push({key:c.id+':section-0',title,name,group:g.name,messages:formatReading({title,authors:[]},[{...c,title:''}])});
+    }
+    if(!groups.length)throw new Error('Nenhum conteúdo disponível.');
+    return groups;
+  }
   const type=/^Eneatipo\s+([1-9])\b/i.exec(book.title)?.[1];
-  const general=type?'E'+type:'Dramatis Personae';
+  const isDP=/^dramatis personae\b/i.test(book.title);
+  const general=type?'E'+type:isDP?'Dramatis Personae':genericCategory(book);
   const groups=new Map(),sections=[],starts=new Map();
   function add(group,node,name){
     if(!node.chapterId||!node.anchor)throw new Error('Seção sem referência no índice: '+node.title);
@@ -45,20 +63,23 @@ export function planReading(book,chapters){
     if(starts.has(section.key))throw new Error('Âncora duplicada no índice.');
     starts.set(section.key,section);list.push(section);sections.push(section);
   }
-  for(const top of toc){
+  if(isSyntax(book)){
+    for(const row of syntaxLayout(toc))add(row.group,row.node,row.name);
+  }else for(const [index,top] of toc.entries()){
     const sub=type&&/(?:\bE\s*|\bEneatipo\s*)[1-9]\s+(Conservação|Sexual|Social)\s*$/iu.exec(top.title);
     if(sub){
       const group=({conservacao:'SP',sexual:'SX',social:'SO'})[norm(sub[1])]+type;
       add(group,top,'créditos');
       for(const child of top.children||[])add(group,child,shortName(child.title));
-    }else if(!type){
+    }else if(isDP){
       const n=/^([1-9])\./.exec(top.title)?.[1];
       if(n){
         const group='DP · E'+n;
         add(group,top,'introdução');
         for(const child of top.children||[])add(group,child,shortName(child.title));
       }else add(general,top,shortName(top.title));
-    }else add(general,top,shortName(top.title));
+    }else if(type)add(general,top,shortName(top.title));
+    else add(genericCategory(book,Math.floor(index/50)),top,top.title);
   }
   // Traverse the actual DOM in chapter order. Only selected TOC anchors open
   // new channels; internal headings and continuation chunks stay in the same one.
