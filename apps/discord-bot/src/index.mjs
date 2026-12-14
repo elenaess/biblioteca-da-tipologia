@@ -5,7 +5,9 @@ import {Publisher,sendOptions} from './publisher.mjs';
 import {planReading,describePlan,organizeGuild} from './organizer.mjs';
 import {EDIT_COMMAND,parseMessageId,checkEditable,editModal,applyEdit} from './editor.mjs';
 import {fixPublishedQuotes} from './quotes.mjs';
-let organizing=false,fixingQuotes=false;
+import {captureModel,saveModel,loadModel,compareModel} from './model.mjs';
+import {gzipSync} from 'node:zlib';
+let organizing=false,fixingQuotes=false,capturingModel=false;
 const {DISCORD_TOKEN,DISCORD_GUILD_ID,SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY}=process.env;
 if(!DISCORD_TOKEN||!DISCORD_GUILD_ID||!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY)throw new Error('Preencha o arquivo .env conforme .env.example.');
 const allow=new Set((process.env.DISCORD_CHANNEL_IDS||'').split(',').map(s=>s.trim()).filter(Boolean));
@@ -25,6 +27,9 @@ const commands=[
   chapterOption(bookOption(cmd('publicar','Publicar uma leitura no canal atual'))).addBooleanOption(o=>o.setName('confirmar').setDescription('Confirmo o envio e tenho autorização para distribuir o texto').setRequired(false)),
   bookOption(cmd('organizar','Criar categorias e canais temáticos a partir do índice do livro')).addBooleanOption(o=>o.setName('confirmar').setDescription('Confirmo a criação dos canais e a distribuição autorizada')).addBooleanOption(o=>o.setName('publicar').setDescription('Enviar textos nos canais (padrão: sim)')),
   bookOption(cmd('corrigir-citacoes','Unir citações e assinaturas nas mensagens já publicadas')).addBooleanOption(o=>o.setName('confirmar').setDescription('Aplicar a correção sem republicar; vazio apenas verifica')),
+  bookOption(cmd('corrigir-formatacao','Corrigir citações, traços, listas e títulos nas mensagens existentes')).addBooleanOption(o=>o.setName('confirmar').setDescription('Aplicar sem republicar; vazio apenas verifica')),
+  bookOption(cmd('salvar-modelo','Salvar o modelo editorial atual de um livro')).addStringOption(o=>o.setName('preferencias').setDescription('Regras adicionais de formatação e organização').setMaxLength(2000)),
+  bookOption(cmd('verificar-modelo','Exportar comparação entre mensagens originais, atuais e modelo salvo')),
   cmd('status','Consultar o estado da publicação neste canal'),
   cmd('pausar','Pausar a publicação'),
   cmd('retomar','Retomar uma publicação pausada'),
@@ -111,24 +116,49 @@ client.on(Events.InteractionCreate,async i=>{
       await i.editReply({content:'Prévia: '+messages.length+' mensagens. O arquivo contém a divisão completa.',files:[file('previa.md',messages.join('\n\n-----\n\n'))]});
       await i.followUp({content:messages[0],...ephemeral,...sendOptions,flags:MessageFlags.Ephemeral|MessageFlags.SuppressEmbeds});return;
     }
-    if(name==='corrigir-citacoes'){
-      if(organizing||fixingQuotes)throw new Error('Já existe uma operação em andamento.');
+    if(name==='corrigir-citacoes'||name==='corrigir-formatacao'){
+      if(organizing||fixingQuotes||capturingModel)throw new Error('Já existe uma operação em andamento.');
       const entry=await catalog.book(i.options.getString('livro',true));
       const confirm=i.options.getBoolean('confirmar')===true;
-      if(organizing||fixingQuotes)throw new Error('Já existe uma operação em andamento.');
+      if(organizing||fixingQuotes||capturingModel)throw new Error('Já existe uma operação em andamento.');
       fixingQuotes=true;
       try{
         await i.editReply(confirm?'Corrigindo as citações existentes, sem republicar.':'Verificando as citações existentes, sem editar.');
         const result=await fixPublishedQuotes({publisher,guildId:i.guildId,bookId:entry.id,confirm,botId:client.user.id,allowed:allow,editorId:i.user.id,fetchChannel:id=>i.guild.channels.fetch(id)});
-        const msg=(confirm?'Correção aplicada':'Prévia')+': '+result.joined+' assinaturas em '+result.changed+' mensagens. '+result.scanned+' mensagens verificadas em '+result.channels+' canais. '+result.skipped+' itens indisponíveis/ignorados; '+result.errors.length+' erros.';
+        const msg=(confirm?'Correção aplicada':'Prévia')+': '+result.joined+' assinaturas, '+result.dashes+' traços, '+result.lists+' ajustes de listas e '+result.titles+' títulos em '+result.changed+' mensagens. '+result.scanned+' mensagens verificadas em '+result.channels+' canais. '+result.skipped+' itens indisponíveis/ignorados; '+result.errors.length+' erros.';
         console.log(msg);
         if(result.errors.length)console.error(result.errors.join('\n'));
         await i.editReply({content:msg,files:result.errors.length?[file('erros-citacoes.txt',result.errors.join('\n'))]:[]}).catch(()=>{});
       }finally{fixingQuotes=false;}
       return;
     }
+    if(name==='salvar-modelo'||name==='verificar-modelo'){
+      if(organizing||fixingQuotes||capturingModel)throw new Error('Já existe uma operação em andamento.');
+      capturingModel=true;
+      try{
+        const entry=await catalog.book(i.options.getString('livro',true));
+        await i.editReply('Lendo as mensagens registradas e a estrutura atual do livro.');
+        const previous=await loadModel(publisher,entry.id);
+        const preferences=name==='salvar-modelo'?(i.options.getString('preferencias')??previous?.preferences??''):(previous?.preferences??'');
+        const plan=planReading(entry,await catalog.chapters(entry,true));
+        const snapshot=await captureModel({guild:i.guild,book:entry,publisher,plan,allowed:allow,preferences});
+        const comparison=compareModel(snapshot,previous);
+        const saving=name==='salvar-modelo';
+        if(saving)await saveModel(publisher,snapshot);
+        const report={...snapshot,comparison};
+        const raw=Buffer.from(JSON.stringify(report,null,2),'utf8');
+        const attach=raw.length>7_000_000?new AttachmentBuilder(gzipSync(raw),{name:'modelo-editorial.json.gz'}):new AttachmentBuilder(raw,{name:'modelo-editorial.json'});
+        const msg=(saving?'Modelo salvo localmente.':'Relatório gerado.')+' '+comparison.total+' mensagens; '+comparison.edited+' diferentes do original; '+comparison.renamed+' canais com nomes/categorias diferentes do índice; '+comparison.sinceSaved+' mensagens diferentes do último modelo salvo; '+snapshot.warnings.length+' avisos. Nenhuma publicação alterada.';
+        console.log(msg);
+        // Keep a local report even when a long interaction expires.
+        const fs=await import('node:fs/promises');const path=await import('node:path');
+        await fs.writeFile(path.join(publisher.dir,'relatorio-'+entry.id+'.json'),raw,{mode:0o600});
+        await i.editReply({content:msg,files:[attach]}).catch(()=>{});
+      }finally{capturingModel=false;}
+      return;
+    }
     if(name==='organizar'){
-      if(fixingQuotes)throw new Error('Correção de citações em andamento.');
+      if(fixingQuotes||capturingModel)throw new Error('Correção de citações em andamento.');
       if(!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels))throw new Error('Você precisa da permissão Gerenciar canais.');
       const entry=await catalog.book(i.options.getString('livro',true));
       const plan=planReading(entry,await catalog.chapters(entry,true));
