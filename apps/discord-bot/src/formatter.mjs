@@ -1,5 +1,6 @@
 import {load} from 'cheerio';
 import {isAuthorName} from './quotes.mjs';
+import {normalizeEditorial,cleanTitle} from './editorial.mjs';
 export const LIMIT = 1950;
 const tick = String.fromCharCode(96);
 const escape = s => s.replace(/[\\*_~|`\[\]<>]/g, '\\$&');
@@ -75,11 +76,11 @@ function blocksFrom(html, plain) {
 }
 function render(runs,prefix) {
   const body=runs.map(r=>wrap(r.text,r.marks)).join('').trim();
-  return body.split('\n').map(line=>prefix+line).join('\n');
+  return normalizeEditorial(body.split('\n').map(line=>prefix+line).join('\n')).text;
 }
 function splitBlock(block, limit) {
   if(block.attribution){
-    const suffix=' '+block.attribution.map(r=>wrap(r.text,r.marks)).join('').trim();
+    const suffix=' '+block.attribution.map(r=>r.rendered?r.text:wrap(r.text,r.marks)).join('').trim();
     const body={...block,attribution:null};
     const parts=splitBlock(body,limit-suffix.length);
     if(parts.length)parts[parts.length-1]+=suffix;
@@ -108,7 +109,7 @@ function splitBlock(block, limit) {
   flush();return pieces;
 }
 function titleBox(title) {
-  return tick.repeat(3)+'\n'+title.replaceAll(tick,'ˋ').replace(/\s+/g,' ').trim().toLocaleUpperCase('pt-BR')+'\n'+tick.repeat(3);
+  return tick.repeat(3)+'\n'+cleanTitle(title).replaceAll(tick,'ˋ').replace(/\s+/g,' ').trim().toLocaleUpperCase('pt-BR')+'\n'+tick.repeat(3);
 }
 export function formatReading(book,chapters,limit=LIMIT) {
   if(limit<300||limit>2000) throw new Error('Limite inválido.');
@@ -125,11 +126,11 @@ export function formatReading(book,chapters,limit=LIMIT) {
   for(let i=1;i<blocks.length;i++){
     const prev=blocks[i-1],next=blocks[i];
     if(!prev.runs||!next.runs||prev.prefix!=='> '||next.prefix!=='> '||prev.attribution)continue;
-    const raw=next.runs.map(r=>r.text).join('').trim();
+    const raw=normalizeEditorial(next.runs.map(r=>r.text).join('').trim()).text;
     const match=/^—\s+(.+)$/u.exec(raw);
     const previous=prev.runs.map(r=>r.text).join('').trim();
     if(match&&isAuthorName(match[1])&&/[”»"’'][.!?]?$/.test(previous)){
-      prev.attribution=next.runs;
+      prev.attribution=[{text:normalizeEditorial(next.runs.map(r=>wrap(r.text,r.marks)).join('').trim()).text,marks:[],rendered:true}];
       blocks.splice(i,1);i--;
     }
   }
