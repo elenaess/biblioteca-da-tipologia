@@ -104,3 +104,14 @@
 }
 @media (prefers-reduced-motion: reduce) { .site-header .header-nav::before { transition: none !important; } }
 .google-official-button { width: 100%; display: flex; justify-content: center; min-height: 44px; }
+
+/* Tablets retain the compact desktop sidebar; only phone widths use bottom navigation. */
+@media (min-width: 651px) and (max-width: 900px) {
+  .desktop-sidebar { display: flex; width: 175px; padding: 24px 11px; overflow-y: auto; background: #342d26; }
+  .main-shell { margin-left: 175px; padding-bottom: 0; }
+  .desktop-sidebar .sidebar-nav { flex-direction: column; }
+  .desktop-sidebar .sidebar-nav a { min-height: 46px; font-size: 13px; }
+  .site-header { min-height: 70px; justify-content: flex-end; padding: 12px 20px; }
+  .site-header > .header-brand, .site-header > .header-nav { display: none; }
+  .site-header .account-link > span { display: inline; }
+}
