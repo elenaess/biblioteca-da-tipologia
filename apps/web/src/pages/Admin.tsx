@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Plus, ArrowLeft, Save, Upload, ShieldCheck, Trash2 } from "lucide-react";
 import { useLibrary, repository } from "../context";
+import { useLocale } from "../i18n/LocaleContext";
+import { localizeEditorMessage } from "../i18n/editor-messages";
 import {
   canManage,
+  topicLabelLocalized,
   TOPICS,
   SCHOOLS,
   parseDriveReference,
@@ -20,22 +23,24 @@ import { usePublication } from "../usePublication";
 import RichEditor from "../components/RichEditor";
 import { sanitizeHtml } from "../rich-content";
 export function AdminGate({ children }: { children: React.ReactNode }) {
+  const { t } = useLocale();
   const { user, role, loading, preview } = useLibrary();
-  if (loading) return <p>Carregando…</p>;
+  if (loading) return <p>{t("common.loading")}</p>;
   if (!user || !canManage(role))
     return (
       <div className="empty">
         <ShieldCheck size={36} />
-        <h1>Área administrativa</h1>
-        <p>Entre com uma conta autorizada para gerenciar o acervo.</p>
+        <h1>{t("admin.area")}</h1>
+        <p>{t("admin.gate")}</p>
         <Link className="button primary" to="/conta">
-          Ir para minha conta
+          {t("admin.myAccount")}
         </Link>
       </div>
     );
   return <>{children}</>;
 }
 export function Admin() {
+  const { t } = useLocale();
   const { books, publications, role, notice } = useLibrary();
   const [members, setMembers] = useState<(Profile & { role: Role })[]>([]);
   useEffect(() => {
@@ -43,80 +48,79 @@ export function Admin() {
       repository
         ?.members()
         .then(setMembers)
-        .catch(() => notice("Não foi possível carregar as contas."));
-  }, [role]);
+        .catch(() => notice(t("admin.accountsFailed")));
+  }, [role, t]);
   async function change(id: string, next: "member" | "admin") {
     if (
       !confirm(
         next === "admin"
-          ? "Conceder administração a esta conta?"
-          : "Remover administração desta conta?",
+          ? t("admin.grantConfirm")
+          : t("admin.revokeConfirm"),
       )
     )
       return;
     try {
       await repository!.setRole(id, next);
       setMembers(await repository!.members());
-      notice("Permissão atualizada.");
+      notice(t("admin.roleUpdated"));
     } catch (e) {
-      notice(e instanceof Error ? e.message : "Não foi possível alterar.");
+      notice(e instanceof Error ? e.message : t("admin.roleFailed"));
     }
   }
   return (
     <AdminGate>
       <header className="page-heading">
         <div>
-          <div className="eyebrow">CURADORIA</div>
-          <h1>Administração</h1>
-          <p>Cuide do acervo e das conversas da biblioteca.</p>
+          <div className="eyebrow">{t("admin.curation")}</div>
+          <h1>{t("nav.admin")}</h1>
+          <p>{t("admin.subtitle")}</p>
         </div>
       </header>
       <div className="admin-actions">
         <Link className="button primary" to="/admin/livro/novo">
           <Plus size={17} />
-          Adicionar livro
+          {t("admin.addBook")}
         </Link>
         <Link className="button secondary" to="/admin/texto/novo">
           <Plus size={17} />
-          Criar publicação
+          {t("admin.newPublication")}
         </Link>
       </div>
       <section className="admin-section">
         <h2>
-          Livros <span>{books.length}</span>
+          {t("admin.books")} <span>{books.length}</span>
         </h2>
         <div className="admin-list">
           {books.map((b) => (
             <Link to={"/admin/livro/" + b.id} key={b.id}>
               <strong>{b.title}</strong>
               <span className="badge">
-                {b.status === "published" ? "Publicado" : "Rascunho"}
+                {b.status === "published" ? t("admin.published") : t("common.draft")}
               </span>
-              <span>Editar →</span>
+              <span>{t("common.edit")} →</span>
             </Link>
           ))}
         </div>
       </section>
       <section className="admin-section">
-        <h2>Textos e artigos</h2>
+        <h2>{t("admin.publications")}</h2>
         <div className="admin-list">
           {publications.map((p) => (
             <Link to={"/admin/texto/" + p.id} key={p.id}>
               <strong>{p.title}</strong>
               <span className="badge">
-                {p.status === "published" ? "Publicado" : "Rascunho"}
+                {p.status === "published" ? t("admin.published") : t("common.draft")}
               </span>
-              <span>Editar →</span>
+              <span>{t("common.edit")} →</span>
             </Link>
           ))}
         </div>
       </section>
       {role === "owner" && (
         <section className="admin-section">
-          <h2>Administradores</h2>
+          <h2>{t("admin.admins")}</h2>
           <p>
-            A conta precisa ter entrado uma vez na biblioteca para aparecer
-            aqui.
+            {t("admin.accountsHint")}
           </p>
           {members.map((m) => (
             <div className="member" key={m.id}>
@@ -126,10 +130,10 @@ export function Admin() {
               </div>
               <span>
                 {m.role === "owner"
-                  ? "Proprietária"
+                  ? t("account.owner")
                   : m.role === "admin"
-                    ? "Administrador"
-                    : "Membro"}
+                    ? t("account.admin")
+                    : t("account.member")}
               </span>
               {m.role !== "owner" && (
                 <button
@@ -139,8 +143,8 @@ export function Admin() {
                   }
                 >
                   {m.role === "admin"
-                    ? "Remover administração"
-                    : "Tornar administrador"}
+                    ? t("admin.revoke")
+                    : t("admin.grant")}
                 </button>
               )}
             </div>
@@ -161,32 +165,33 @@ function TopicFields({
   onTopics: (v: string[]) => void;
   onSchools: (v: string[]) => void;
 }) {
+  const { locale, t } = useLocale();
   return (
     <>
       <fieldset>
-        <legend>Temas</legend>
+        <legend>{t("admin.topics")}</legend>
         <div className="check-grid">
-          {TOPICS.map((t) => (
-            <label key={t.id}>
+          {TOPICS.map((topic) => (
+            <label key={topic.id}>
               <input
                 type="checkbox"
-                checked={topics.includes(t.id)}
+                checked={topics.includes(topic.id)}
                 onChange={(e) => {
                   const next = e.target.checked
-                    ? [...topics, t.id]
-                    : topics.filter((x) => x !== t.id);
+                    ? [...topics, topic.id]
+                    : topics.filter((x) => x !== topic.id);
                   onTopics(next);
                   if (!next.includes("socionics")) onSchools([]);
                 }}
               />
-              {t.label}
+              {topicLabelLocalized(topic.id, locale)}
             </label>
           ))}
         </div>
       </fieldset>
       {topics.includes("socionics") && (
         <fieldset>
-          <legend>Escolas de Socionics</legend>
+          <legend>{t("admin.schools")}</legend>
           <div className="check-grid">
             {SCHOOLS.map((s) => (
               <label key={s}>
@@ -233,16 +238,18 @@ const emptyBook: Book = {
   source_title: "",
 };
 export function BookEditor() {
+  const { t } = useLocale();
   const { loading, books } = useLibrary();
   const { id } = useParams();
-  if (loading) return <p>Carregando ficha…</p>;
+  if (loading) return <p>{t("admin.loadingBook")}</p>;
   if (id !== "novo" && !books.some((b) => b.id === id))
-    return <p>Livro não encontrado.</p>;
+    return <p>{t("admin.missingBook")}</p>;
   return <BookEditorForm key={id} />;
 }
 function BookEditorForm() {
   const { id } = useParams();
-  const { books, reload, notice } = useLibrary();
+  const { t, locale } = useLocale();
+  const { books, reload, notice, role } = useLibrary();
   const nav = useNavigate();
   const [b, setB] = useState<Book>(
     () =>
@@ -264,17 +271,6 @@ function BookEditorForm() {
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [r2Enabled, setR2Enabled] = useState(false);
-  const [testingR2, setTestingR2] = useState(false);
-  async function testR2() {
-    if (!repository || testingR2) return;
-    setTestingR2(true);
-    try {
-      await repository.testR2Connection();
-      notice("Conexão com o bucket R2 confirmada.");
-    } catch (e) {
-      notice(e instanceof Error ? e.message : "Falha no teste de conexão R2.");
-    } finally { setTestingR2(false); }
-  }
   useEffect(() => {
     let active = true;
     void repository?.r2Available().then(value => { if (active) setR2Enabled(value); });
@@ -300,7 +296,7 @@ function BookEditorForm() {
             }
           : { drive_id: null, resource_key: null };
       if (b.source_type === "upload" && !b.file_path)
-        throw Error("Envie o arquivo antes de salvar.");
+        throw Error(t("admin.fileRequired"));
       await repository!.saveBook({
         ...b,
         ...source,
@@ -324,41 +320,41 @@ function BookEditorForm() {
           prepared.message,
         );
       await reload();
-      notice("Ficha salva.");
+      notice(t("admin.bookSaved"));
       nav("/admin");
     } catch (e) {
-      notice(e instanceof Error ? e.message : "Não foi possível salvar.");
+      notice(e instanceof Error ? e.message : t("admin.saveFailed"));
     } finally {
       setBusy(false);
     }
   }
   async function removeBook() {
     if (!repository || id === "novo" || busy || uploading) return;
-    if (!confirm("Excluir definitivamente este livro do acervo? O original enviado, os comentários e o progresso de leitura serão removidos. Arquivos externos do Drive não serão apagados.")) return;
+    if (!confirm(t("admin.deleteBookConfirm"))) return;
     setBusy(true);
     try {
       const warning = await repository.deleteBook(b.id);
       await reload();
-      notice(warning || "Livro excluído.");
+      notice(warning || t("admin.bookDeleted"));
       nav("/admin");
     } catch (e) {
-      notice(e instanceof Error ? e.message : "Não foi possível excluir o livro.");
+      notice(e instanceof Error ? e.message : t("admin.bookDeleteFailed"));
     } finally {
       setBusy(false);
     }
   }
   async function migrateOriginal() {
     if (!repository || !saved || busy || uploading || !r2Enabled) return;
-    if (!confirm("Copiar este original para o R2? A ficha, os capítulos e o progresso serão preservados. A cópia do Supabase será mantida como segurança.")) return;
+    if (!confirm(t("admin.copyConfirm"))) return;
     setUploading(true);
-    setProcessing("Copiando original para o R2…");
+    setProcessing(t("admin.copying"));
     try {
       await repository.migrateBookToR2(saved.id);
       setB(current => ({ ...current, file_provider: "r2" }));
       await reload();
-      notice("Original copiado para o R2. A cópia antiga foi preservada.");
+      notice(t("admin.copied"));
     } catch (e) {
-      notice(e instanceof Error ? e.message : "Não foi possível copiar o arquivo.");
+      notice(e instanceof Error ? e.message : t("admin.copyFailed"));
     } finally {
       setProcessing("");
       setUploading(false);
@@ -370,7 +366,7 @@ function BookEditorForm() {
     try {
       const format = bookFormat(file.name),
         revision = crypto.randomUUID();
-      setProcessing("Enviando arquivo original…");
+      setProcessing(t("admin.uploading"));
       const uploaded = await repository!.uploadBook(file, b.id, format, r2Enabled ? "r2" : "supabase");
       let result: NormalizedBook | null = null,
         message = "";
@@ -384,13 +380,13 @@ function BookEditorForm() {
               bytes,
               mime,
             ),
-          setProcessing,
+          (value) => setProcessing(localizeEditorMessage(locale, value)),
         );
       } catch (error) {
         message =
           error instanceof Error
-            ? error.message
-            : "Não foi possível preparar a leitura. O original continua disponível.";
+            ? localizeEditorMessage(locale, error.message, "admin.prepareFailed")
+            : t("admin.prepareFailed");
       }
       setPrepared({ book: result, revision, format, message });
       setB((x) => ({
@@ -427,16 +423,16 @@ function BookEditorForm() {
       }
       setProcessing(
         result
-          ? `${result.chapters.length} capítulos preparados. Salve a ficha para publicar.`
+          ? t("admin.chaptersReady", { count: result.chapters.length })
           : message,
       );
       notice(
         result
-          ? "Livro preparado. Salve a ficha para concluir."
-          : "Original enviado. Confira o aviso do leitor e salve a ficha.",
+          ? t("admin.bookReady")
+          : t("admin.originalReady"),
       );
     } catch (e) {
-      const message = e instanceof Error ? e.message : "Não foi possível enviar o arquivo.";
+      const message = e instanceof Error ? localizeEditorMessage(locale, e.message, "admin.uploadFailed") : t("admin.uploadFailed");
       setProcessing(message);
       notice(message);
     } finally {
@@ -448,9 +444,9 @@ function BookEditorForm() {
     setUploading(true);
     try {
       set("cover_url", await repository!.uploadImage(file));
-      notice("Capa enviada. Salve a ficha para aplicar.");
+      notice(t("admin.coverUploaded"));
     } catch (e) {
-      notice(e instanceof Error ? e.message : "Não foi possível enviar.");
+      notice(e instanceof Error ? localizeEditorMessage(locale, e.message, "admin.coverFailed") : t("admin.coverFailed"));
     } finally {
       setUploading(false);
     }
@@ -459,12 +455,12 @@ function BookEditorForm() {
     <AdminGate>
       <Link className="back-link" to="/admin">
         <ArrowLeft size={16} />
-        Administração
+        {t("nav.admin")}
       </Link>
-      <h1>{id === "novo" ? "Adicionar livro" : "Editar livro"}</h1>
+      <h1>{id === "novo" ? t("admin.addBook") : t("admin.editBook")}</h1>
       <form className="editor-form" onSubmit={save}>
         <label>
-          Título
+          {t("admin.title")}
           <input
             value={b.title}
             onChange={(e) => set("title", e.target.value)}
@@ -474,44 +470,44 @@ function BookEditorForm() {
         </label>
         <div className="fields-two">
           <label>
-            Autores (separados por ponto e vírgula)
+            {t("admin.authors")}
             <input
               value={authors}
               onChange={(e) => setAuthors(e.target.value)}
             />
           </label>
           <label>
-            Tradutores (separados por ponto e vírgula)
+            {t("admin.translators")}
             <input
               value={translators}
               onChange={(e) => setTranslators(e.target.value)}
             />
           </label>
           <label>
-            Publicação original
+            {t("admin.originalPublication")}
             <input
-              placeholder="AAAA ou AAAA-MM-DD"
+              placeholder={t("admin.dateHint")}
               value={b.published_date}
               onChange={(e) => set("published_date", e.target.value)}
             />
           </label>
           <label>
-            Data da tradução
+            {t("book.translationDate")}
             <input
-              placeholder="AAAA ou AAAA-MM-DD"
+              placeholder={t("admin.dateHint")}
               value={b.translation_date}
               onChange={(e) => set("translation_date", e.target.value)}
             />
           </label>
           <label>
-            Edição
+            {t("book.edition")}
             <input
               value={b.edition}
               onChange={(e) => set("edition", e.target.value)}
             />
           </label>
           <label>
-            Idioma
+            {t("book.language")}
             <input
               value={b.language}
               onChange={(e) => set("language", e.target.value)}
@@ -519,33 +515,31 @@ function BookEditorForm() {
           </label>
         </div>
         <label>
-          Descrição
+          {t("admin.description")}
           <textarea
             value={b.description}
             onChange={(e) => set("description", e.target.value)}
           />
         </label>
         <fieldset>
-          <legend>Arquivo do livro</legend>
+          <legend>{t("admin.bookFile")}</legend>
           <p>
-            Para ativar capítulos e índice em um livro do Drive, baixe o
-            original e envie-o aqui. O arquivo continua disponível para
-            download.
+            {t("admin.fileHint")}
           </p>
           <label>
-            Origem
+            {t("admin.source")}
             <select
               value={b.source_type}
               disabled={uploading}
               onChange={(e) => set("source_type", e.target.value)}
             >
-              <option value="upload">Enviar arquivo do dispositivo</option>
-              <option value="drive">Link do Google Drive</option>
+              <option value="upload">{t("admin.device")}</option>
+              <option value="drive">{t("admin.driveLink")}</option>
             </select>
           </label>
           {b.source_type === "drive" ? (
             <label>
-              Link do PDF no Google Drive
+              {t("admin.pdfLink")}
               <input
                 type="url"
                 value={drive}
@@ -557,7 +551,7 @@ function BookEditorForm() {
           ) : (
             <label className="upload-field">
               <Upload size={18} />
-              {b.file_name ? "Substituir arquivo" : "Enviar arquivo"}
+              {b.file_name ? t("admin.replaceFile") : t("admin.uploadFile")}
               <input
                 type="file"
                 disabled={uploading || busy}
@@ -565,8 +559,7 @@ function BookEditorForm() {
                 onChange={(e) => void pdf(e.target.files?.[0])}
               />
               <small>
-                EPUB, PDF, HTML, Markdown ou TXT de até 25 MB. O arquivo
-                acompanha a visibilidade desta ficha.
+                {t("admin.formats")}
               </small>
               {b.file_name && (
                 <strong>
@@ -576,25 +569,16 @@ function BookEditorForm() {
               )}
             </label>
           )}
-          {b.source_type === "upload" && (
-            <div>
-              {b.file_path && <p>Original atual: {b.file_provider === "r2" ? "Cloudflare R2" : "Supabase Storage"}</p>}
-              <p>Novos envios: {r2Enabled ? "Cloudflare R2" : "Supabase Storage"}</p>
-              {r2Enabled && <button type="button" className="button secondary" disabled={testingR2 || busy || uploading} onClick={() => void testR2()}>
-                {testingR2 ? "Testando conexão…" : "Testar conexão R2"}
-              </button>}
-              {r2Enabled && saved?.source_type === "upload" && saved.file_provider === "supabase" && saved.file_path === b.file_path && b.file_provider !== "r2" && (
-                <button type="button" className="button secondary" disabled={busy || uploading} onClick={() => void migrateOriginal()}>
-                  <Upload size={17}/> Copiar original para o R2
-                </button>
-              )}
-            </div>
+          {role === "owner" && b.source_type === "upload" && r2Enabled && saved?.source_type === "upload" && saved.file_provider === "supabase" && saved.file_path === b.file_path && b.file_provider !== "r2" && (
+            <button type="button" className="button secondary" disabled={busy || uploading} onClick={() => void migrateOriginal()}>
+              <Upload size={17}/> {t("admin.copyOriginal")}
+            </button>
           )}
           {processing && <p role="status">{processing}</p>}
         </fieldset>
         <label className="upload-field">
           <Upload size={18} />
-          Capa do livro
+          {t("admin.cover")}
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp"
@@ -605,7 +589,7 @@ function BookEditorForm() {
             <img
               className="cover-preview"
               src={b.cover_url}
-              alt="Capa selecionada"
+              alt={t("admin.selectedCover")}
             />
           )}
         </label>
@@ -616,22 +600,22 @@ function BookEditorForm() {
           onSchools={(v) => set("schools", v)}
         />
         <label>
-          Visibilidade
+          {t("admin.visibility")}
           <select
             value={b.status}
             onChange={(e) => set("status", e.target.value)}
           >
-            <option value="draft">Rascunho — só administradores</option>
-            <option value="published">Publicado — visível no acervo</option>
+            <option value="draft">{t("admin.draftOnly")}</option>
+            <option value="published">{t("admin.publicBook")}</option>
           </select>
         </label>
         <div className="editor-save-actions">
           <button className="button primary" disabled={busy || uploading}>
             <Save size={17} />
-            {busy ? "Processando…" : "Salvar ficha"}
+            {busy ? t("admin.processing") : t("admin.saveRecord")}
           </button>
           {id !== "novo" && <button type="button" className="button editorial-delete" disabled={busy || uploading} onClick={() => void removeBook()}>
-            <Trash2 size={17} /> Excluir livro
+            <Trash2 size={17} /> {t("admin.deleteBook")}
           </button>}
         </div>
       </form>
@@ -641,27 +625,29 @@ function BookEditorForm() {
 const starter =
   '<h2>Um novo olhar sobre a personalidade</h2><p>Comece a escrever aqui. Selecione um trecho para aplicar <strong>negrito</strong>, <em>itálico</em> ou mudar o alinhamento.</p><p style="text-align:center">Uma ideia também pode ocupar o centro.</p><p style="text-align:justify">Use o botão de imagem para inserir uma foto entre os parágrafos. Você também pode colar imagens diretamente no editor.</p>';
 export function PublicationEditor({ demo = false }: { demo?: boolean }) {
+  const { t } = useLocale();
   const { loading } = useLibrary();
   const { id } = useParams();
   const { item, pending, failed, retry } = usePublication(demo || id === "novo" ? undefined : id);
-  if (loading || pending) return <p>Carregando texto…</p>;
-  if (failed) return <button onClick={retry}>Tentar carregar o texto novamente</button>;
+  if (loading || pending) return <p>{t("admin.loadingText")}</p>;
+  if (failed) return <button onClick={retry}>{t("admin.retryText")}</button>;
   if (!demo && id !== "novo" && !item)
-    return <p>Publicação não encontrada.</p>;
+    return <p>{t("admin.missingPublication")}</p>;
   return <PublicationEditorForm key={id || "demo"} demo={demo} initial={item} />;
 }
 function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; initial?: Publication }) {
   const { id } = useParams();
+  const { t, locale } = useLocale();
   const { reload, notice } = useLibrary();
   const nav = useNavigate();
   const [p, setP] = useState<Publication>(
     () =>
       initial || {
         id: crypto.randomUUID(),
-        title: demo ? "Seu espaço de escrita" : "",
+        title: demo ? t("admin.writingSpace") : "",
         kind: "article",
         summary: "",
-        html: demo ? starter : "<p></p>",
+        html: demo ? (locale === "pt" ? starter : locale === "en" ? "<h2>A new perspective on personality</h2><p>Start writing here. Select text to format it or insert an image.</p>" : "<h2>Una nueva mirada a la personalidad</h2><p>Empieza a escribir aquí. Selecciona texto para darle formato o insertar una imagen.</p>") : "<p></p>",
         topics: [],
         schools: [],
         author_name: "",
@@ -681,11 +667,11 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
       !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
       file.size > 5 * 1024 * 1024
     )
-      throw Error("Use PNG, JPEG ou WebP de até 5 MB.");
+      throw Error(t("admin.imageLimit"));
     return new Promise<string>((resolve, reject) => {
       const r = new FileReader();
       r.onload = () => resolve(String(r.result));
-      r.onerror = () => reject(Error("Não foi possível ler a imagem."));
+      r.onerror = () => reject(Error(t("admin.imageReadFailed")));
       r.readAsDataURL(file);
     });
   }
@@ -708,31 +694,30 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
         a.download = "rascunho.html";
         a.click();
         URL.revokeObjectURL(a.href);
-        notice("Rascunho exportado. Nada foi publicado.");
+        notice(t("admin.exported"));
       } else {
         await repository!.savePublication(data);
         await reload();
-        notice("Publicação salva.");
+        notice(t("admin.publicationSaved"));
         nav("/admin");
       }
     } catch (e) {
-      notice(e instanceof Error ? e.message : "Não foi possível salvar.");
+      notice(e instanceof Error ? e.message : t("admin.saveFailed"));
     } finally {
       setBusy(false);
     }
   }
   async function removePublication() {
     if (!repository || demo || !initial || busy || imageUploading) return;
-    const kind = initial.kind === "base_text" ? "leitura" : initial.kind === "article" ? "artigo" : "publicação";
-    if (!confirm("Excluir definitivamente este conteúdo (" + kind + ") e seus comentários?")) return;
+    if (!confirm(t("admin.deletePublicationConfirm"))) return;
     setBusy(true);
     try {
       await repository.deletePublication(initial.id);
       await reload();
-      notice("Publicação excluída.");
+      notice(t("admin.publicationDeleted"));
       nav("/admin");
     } catch (e) {
-      notice(e instanceof Error ? e.message : "Não foi possível excluir a publicação.");
+      notice(e instanceof Error ? e.message : t("admin.publicationDeleteFailed"));
     } finally {
       setBusy(false);
     }
@@ -741,34 +726,33 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
     <>
       <Link className="back-link" to={demo ? "/artigos" : "/admin"}>
         <ArrowLeft size={16} />
-        {demo ? "Voltar aos artigos" : "Administração"}
+        {demo ? t("admin.backArticles") : t("nav.admin")}
       </Link>
       <div className="editor-heading">
         <div>
           <div className="eyebrow">
-            {demo ? "EXPERIMENTE" : "ESPAÇO EDITORIAL"}
+            {demo ? t("admin.try") : t("admin.editorial")}
           </div>
           <h1>
             {demo
-              ? "Dê forma às suas ideias."
+              ? t("admin.ideas")
               : id === "novo"
-                ? "Criar publicação"
-                : "Editar publicação"}
+                ? t("admin.newPublication")
+                : t("admin.editPublication")}
           </h1>
         </div>
         <button className="button secondary" onClick={() => setView(!view)}>
-          {view ? "Voltar à edição" : "Pré-visualizar"}
+          {view ? t("admin.backEditing") : t("admin.preview")}
         </button>
       </div>
       {demo && (
         <p className="inline-note">
-          Rascunho temporário para experimentar a formatação. Não é salvo nem
-          publicado na biblioteca.
+          {t("admin.demoHint")}
         </p>
       )}
       <form className="editor-form" onSubmit={save}>
         <label>
-          Título
+          {t("admin.title")}
           <input
             value={p.title}
             maxLength={250}
@@ -778,18 +762,18 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
         </label>
         <div className="fields-two">
           <label>
-            Tipo
+            {t("admin.kind")}
             <select
               value={p.kind}
               onChange={(e) => set("kind", e.target.value)}
             >
-              <option value="article">Artigo</option>
-              <option value="base_text">Leitura</option>
-              <option value="post">Post</option>
+              <option value="article">{t("admin.article")}</option>
+              <option value="base_text">{t("admin.reading")}</option>
+              <option value="post">{t("admin.post")}</option>
             </select>
           </label>
           <label>
-            Autoria
+            {t("admin.author")}
             <input
               value={p.author_name}
               onChange={(e) => set("author_name", e.target.value)}
@@ -797,7 +781,7 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
           </label>
         </div>
         <label>
-          Resumo
+          {t("admin.summary")}
           <textarea
             value={p.summary}
             onChange={(e) => set("summary", e.target.value)}
@@ -823,7 +807,7 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
           onSchools={(v) => set("schools", v)}
         />
         <label>
-          Documento ou fonte original
+          {t("admin.originalSource")}
           <input
             type="url"
             value={p.source_url || ""}
@@ -832,14 +816,14 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
         </label>
         {!demo && (
           <label>
-            Visibilidade
+            {t("admin.visibility")}
             <select
               value={p.status}
               onChange={(e) => set("status", e.target.value)}
             >
-              <option value="draft">Rascunho — só administradores</option>
+              <option value="draft">{t("admin.draftOnly")}</option>
               <option value="published">
-                Publicado — visível na biblioteca
+                {t("admin.publicPublication")}
               </option>
             </select>
           </label>
@@ -847,10 +831,10 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
         <div className="editor-save-actions">
           <button className="button primary" disabled={busy || imageUploading}>
             <Save size={17} />
-            {busy ? "Processando…" : demo ? "Exportar rascunho" : "Salvar publicação"}
+            {busy ? t("admin.processing") : demo ? t("admin.exportDraft") : t("admin.savePublication")}
           </button>
           {!demo && initial && <button type="button" className="button editorial-delete" disabled={busy || imageUploading} onClick={() => void removePublication()}>
-            <Trash2 size={17} /> {initial.kind === "base_text" ? "Excluir leitura" : initial.kind === "article" ? "Excluir artigo" : "Excluir publicação"}
+            <Trash2 size={17} /> {initial.kind === "base_text" ? t("admin.deleteReading") : initial.kind === "article" ? t("admin.deleteArticle") : t("admin.deletePublication")}
           </button>}
         </div>
       </form>

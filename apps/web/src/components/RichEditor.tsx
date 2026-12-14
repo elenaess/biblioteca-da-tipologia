@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { useLocale } from "../i18n/LocaleContext";
+import { localizeEditorMessage } from "../i18n/editor-messages";
 import { useEditor, EditorContent, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
@@ -59,6 +61,7 @@ export default function RichEditor({
   upload: (file: File) => Promise<string>;
   onBusyChange?: (busy: boolean) => void;
 }) {
+  const { locale, t } = useLocale();
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -81,7 +84,7 @@ export default function RichEditor({
     content: value,
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
     editorProps: {
-      attributes: { "aria-label": "Conteúdo do texto", class: "rich-content" },
+      attributes: { "aria-label": t("admin.editorContent"), class: "rich-content" },
       handlePaste: (_view, event) => {
         const image = Array.from(event.clipboardData?.files || []).find((f) =>
           f.type.startsWith("image/"),
@@ -109,8 +112,8 @@ export default function RichEditor({
     try {
       const src = await upload(file);
       const alt =
-        prompt("Descrição da imagem (acessibilidade):", "Imagem do texto") ??
-        "Imagem do texto";
+        prompt(t("admin.imagePrompt"), t("admin.imageDefault")) ??
+        t("admin.imageDefault");
       editor
         .chain()
         .focus()
@@ -125,7 +128,7 @@ export default function RichEditor({
       onChange(editor.getHTML());
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Não foi possível inserir a imagem.",
+        e instanceof Error ? localizeEditorMessage(locale, e.message, "admin.insertImageFailed") : t("admin.insertImageFailed"),
       );
     } finally {
       setBusy(false);
@@ -133,7 +136,7 @@ export default function RichEditor({
       if (input.current) input.current.value = "";
     }
   }
-  if (!editor) return <p>Carregando editor…</p>;
+  if (!editor) return <p>{t("admin.editorLoading")}</p>;
   const button = (
     label: string,
     Icon: any,
@@ -157,10 +160,10 @@ export default function RichEditor({
       <div
         className="editor-toolbar"
         role="toolbar"
-        aria-label="Formatação do texto"
+        aria-label={t("admin.editorToolbar")}
       >
         <select
-          aria-label="Estilo do parágrafo"
+          aria-label={t("admin.paragraphStyle")}
           value={
             editor.isActive("heading", { level: 1 })
               ? "1"
@@ -180,13 +183,13 @@ export default function RichEditor({
                   .run()
           }
         >
-          <option value="p">Texto normal</option>
-          <option value="1">Título 1</option>
-          <option value="2">Título 2</option>
-          <option value="3">Título 3</option>
+          <option value="p">{t("admin.normalText")}</option>
+          <option value="1">{t("admin.heading1")}</option>
+          <option value="2">{t("admin.heading2")}</option>
+          <option value="3">{t("admin.heading3")}</option>
         </select>
         {button(
-          "Negrito",
+          t("admin.bold"),
           Bold,
           () => {
             editor.chain().focus().toggleBold().run();
@@ -194,7 +197,7 @@ export default function RichEditor({
           editor.isActive("bold"),
         )}
         {button(
-          "Itálico",
+          t("admin.italic"),
           Italic,
           () => {
             editor.chain().focus().toggleItalic().run();
@@ -202,7 +205,7 @@ export default function RichEditor({
           editor.isActive("italic"),
         )}
         {button(
-          "Sublinhado",
+          t("admin.underline"),
           Underline,
           () => {
             editor.chain().focus().toggleUnderline().run();
@@ -210,7 +213,7 @@ export default function RichEditor({
           editor.isActive("underline"),
         )}
         {button(
-          "Tachado",
+          t("admin.strike"),
           Strikethrough,
           () => {
             editor.chain().focus().toggleStrike().run();
@@ -219,10 +222,10 @@ export default function RichEditor({
         )}
         <span className="toolbar-divider" />
         {[
-          ["left", "Alinhar à esquerda", AlignLeft],
-          ["center", "Centralizar", AlignCenter],
-          ["right", "Alinhar à direita", AlignRight],
-          ["justify", "Justificar", AlignJustify],
+          ["left", t("admin.left"), AlignLeft],
+          ["center", t("admin.center"), AlignCenter],
+          ["right", t("admin.right"), AlignRight],
+          ["justify", t("admin.justify"), AlignJustify],
         ].map(([align, label, Icon]) =>
           button(
             label as string,
@@ -239,7 +242,7 @@ export default function RichEditor({
         )}
         <span className="toolbar-divider" />
         {button(
-          "Lista com marcadores",
+          t("admin.bulletList"),
           List,
           () => {
             editor.chain().focus().toggleBulletList().run();
@@ -247,7 +250,7 @@ export default function RichEditor({
           editor.isActive("bulletList"),
         )}
         {button(
-          "Lista numerada",
+          t("admin.orderedList"),
           ListOrdered,
           () => {
             editor.chain().focus().toggleOrderedList().run();
@@ -255,7 +258,7 @@ export default function RichEditor({
           editor.isActive("orderedList"),
         )}
         {button(
-          "Citação",
+          t("admin.quote"),
           Quote,
           () => {
             editor.chain().focus().toggleBlockquote().run();
@@ -263,11 +266,11 @@ export default function RichEditor({
           editor.isActive("blockquote"),
         )}
         {button(
-          "Inserir link",
+          t("admin.insertLink"),
           Link2,
           () => {
             const href = prompt(
-              "Endereço HTTPS do link:",
+              t("admin.linkPrompt"),
               editor.getAttributes("link").href || "https://",
             );
             if (href === null) return;
@@ -276,25 +279,25 @@ export default function RichEditor({
               return;
             }
             if (!/^https:\/\//i.test(href)) {
-              setError("Use um endereço HTTPS.");
+              setError(t("admin.httpsRequired"));
               return;
             }
             editor.chain().focus().setLink({ href }).run();
           },
           editor.isActive("link"),
         )}
-        {button("Inserir imagem", ImagePlus, () => input.current?.click())}
-        {button("Inserir tabela", Table2, () => {
+        {button(t("admin.insertImage"), ImagePlus, () => input.current?.click())}
+        {button(t("admin.insertTable"), Table2, () => {
           editor
             .chain()
             .focus()
             .insertTable({ rows: 3, cols: 2, withHeaderRow: true })
             .run();
         })}
-        {button("Desfazer", Undo2, () => {
+        {button(t("admin.undo"), Undo2, () => {
           editor.chain().focus().undo().run();
         })}
-        {button("Refazer", Redo2, () => {
+        {button(t("admin.redo"), Redo2, () => {
           editor.chain().focus().redo().run();
         })}
         <input
@@ -310,7 +313,7 @@ export default function RichEditor({
       {editor.isActive("image") && (
         <div className="image-controls">
           <label>
-            Largura da imagem{" "}
+            {t("admin.imageWidth")}{" "}
             <select
               onChange={(e) =>
                 editor
@@ -331,7 +334,7 @@ export default function RichEditor({
             type="button"
             onClick={() => editor.chain().focus().deleteSelection().run()}
           >
-            Remover imagem
+            {t("admin.removeImage")}
           </button>
         </div>
       )}
@@ -341,23 +344,23 @@ export default function RichEditor({
             type="button"
             onClick={() => editor.chain().focus().addRowAfter().run()}
           >
-            Adicionar linha
+            {t("admin.addRow")}
           </button>
           <button
             type="button"
             onClick={() => editor.chain().focus().addColumnAfter().run()}
           >
-            Adicionar coluna
+            {t("admin.addColumn")}
           </button>
           <button
             type="button"
             onClick={() => editor.chain().focus().deleteTable().run()}
           >
-            Remover tabela
+            {t("admin.removeTable")}
           </button>
         </div>
       )}
-      {busy && <div className="inline-note">Enviando imagem…</div>}
+      {busy && <div className="inline-note">{t("admin.imageUploading")}</div>}
       {error && (
         <div className="error" role="alert">
           {error}
