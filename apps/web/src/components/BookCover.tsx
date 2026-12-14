@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { extendCoverEdges, type CoverPlacement } from "../cover-extension";
-import { cachedCoverSource } from "../cover-cache";
+import { cachedCoverSource, cachedAdjustedCoverSource } from "../cover-cache";
 import type { Book } from "../../../../packages/domain/src";
 import { useLocale } from "../i18n/LocaleContext";
 import { topicLabelLocalized, resolveBookLanguage, bookLanguageLabel } from "../../../../packages/domain/src";
@@ -26,31 +26,34 @@ export default function BookCover({
   const [skipCors, setSkipCors] = useState(false);
   const [adjustment, setAdjustment] = useState<{source: string; placement: CoverPlacement} | null>(null);
   useEffect(() => { setFailed(false); setSkipCached(false); setSkipCors(false); }, [book.id, book.cover_url]);
+  const processed = skipCached ? null : cachedAdjustedCoverSource(book);
   const cached = skipCached ? null : cachedCoverSource(book);
   const { locale, t } = useLocale();
   const language = resolveBookLanguage(book.language || "");
   const label = book.language?.trim() ? bookLanguageLabel(book.language, locale) : t("common.notProvidedMasc");
   const tone = tones[book.title.charCodeAt(0) % tones.length];
   const hasImage = Boolean(book.cover_url && !failed);
-  const source = cached || book.cover_url;
+  const source = processed || cached || book.cover_url;
+  const [paintedSource, setPaintedSource] = useState<string | null>(null);
   // Signed storage URLs already support browser fetch for the cover cache.
   // If CORS is unavailable, retry normally and keep the full original.
-  const readable = !skipCors && Boolean(source && (source.startsWith("blob:") || source.includes("/storage/v1/object/sign/editorial-images/")));
+  const readable = !processed && !skipCors && Boolean(source && (source.startsWith("blob:") || source.includes("/storage/v1/object/sign/editorial-images/")));
   const placement = adjustment?.source === source ? adjustment.placement : null;
   function paintExtension() {
     const image = imageRef.current;
     const canvas = extensionRef.current;
-    if (image && canvas && source && image.complete && image.naturalWidth > 0) {
+    if (image && source && image.complete && image.naturalWidth > 0) {
+      if (processed || !canvas) { setPaintedSource(source); return; }
       const next = extendCoverEdges(canvas, image);
       setAdjustment(next ? {source, placement: next} : null);
+      setPaintedSource(source);
     }
   }
   useEffect(() => {
     const canvas = extensionRef.current;
-    if (!canvas) return;
-    canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+    canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
     paintExtension();
-  }, [source, hasImage, readable]);
+  }, [source, hasImage, readable, processed]);
   return (
     <div className="book-cover-with-language">
     <div
@@ -59,18 +62,18 @@ export default function BookCover({
     >
       {book.cover_url && !failed ? (
         <>
-          <canvas ref={extensionRef} className="book-cover-extension" width={240} height={360} aria-hidden="true" />
+          {!processed && <canvas ref={extensionRef} className="book-cover-extension" width={240} height={360} aria-hidden="true" />}
           <img
             ref={imageRef}
             crossOrigin={readable ? "anonymous" : undefined}
             src={source || undefined}
             className={placement ? "cover-matte-adjusted" : undefined}
-            style={placement || undefined}
+            style={{...(processed ? {} : placement || {}), visibility: processed || paintedSource === source ? "visible" : "hidden"}}
             alt={t("admin.coverAlt", { title: book.title })}
             loading="eager"
             decoding="async"
             onLoad={paintExtension}
-            onError={() => readable ? setSkipCors(true) : cached ? setSkipCached(true) : setFailed(true)}
+            onError={() => readable ? setSkipCors(true) : (cached || processed) ? setSkipCached(true) : setFailed(true)}
           />
         </>
       ) : (

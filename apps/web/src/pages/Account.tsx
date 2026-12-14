@@ -14,6 +14,7 @@ import { canManage } from "../../../../packages/domain/src";
 import { MAX_AVATAR_BYTES } from "../../../../packages/domain/src/avatar";
 import { useLocale } from "../i18n/LocaleContext";
 import LocaleFlags from "../i18n/LocaleFlags";
+import GoogleLoginButton from "../components/GoogleLoginButton";
 
 export default function Account() {
   const {
@@ -166,21 +167,7 @@ export default function Account() {
           </div>
           <h2 className="account-profile-name">{t("account.welcome")}</h2>
           <p className="account-guest-copy">{t("account.guestDescription")}</p>
-          <button
-            className="button google-button account-google-button"
-            type="button"
-            onClick={login}
-            disabled={preview}
-          >
-            <img
-              className="google-icon"
-              src="./google.svg"
-              alt=""
-              width="20"
-              height="20"
-            />
-            {t("account.continueGoogle")}
-          </button>
+          <GoogleLoginButton login={login} notice={notice} disabled={preview}/>
         </section>
       )}
 

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, type CSSProperties } from "react";
 import {
   HashRouter,
   Routes,
@@ -38,6 +38,9 @@ function Layout() {
   const { user, profile, role, preview } = useLibrary();
   const { locale, t } = useLocale();
   const location = useLocation();
+  const navPaths = ["/", "/textos-base", "/artigos", "/conta", ...(canManage(role) ? ["/admin"] : [])];
+  const activeNav = navPaths.findIndex(path => path === "/" ? location.pathname === "/" : location.pathname === path || location.pathname.startsWith(path + "/"));
+  const navStyle = {"--nav-count": navPaths.length, "--nav-index": Math.max(0, activeNav)} as CSSProperties;
   const wordmark = locale === "en" ? "./brand-wordmark-en.png" : locale === "es" ? "./brand-wordmark-es.png" : "./brand-wordmark-pt.png";
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -67,7 +70,7 @@ function Layout() {
               <span className="wordmark-subtitle">{"DA TIPOLOGIA".split("").map((letter, i) => <span key={i}>{letter === " " ? "\u00a0" : letter}</span>)}</span>
             </span>
           </Link>
-          <nav className="header-nav" aria-label={t("nav.library")}>
+          <nav className="header-nav" aria-label={t("nav.library")} data-active={activeNav >= 0} style={navStyle}>
             <NavLink end to="/"><LibraryBig size={20} /><span>{t("nav.library")}</span></NavLink>
             <NavLink to="/textos-base"><BookOpen size={20} /><span>{t("nav.readings")}</span></NavLink>
             <NavLink to="/artigos"><FileText size={20} /><span>{t("nav.articles")}</span></NavLink>

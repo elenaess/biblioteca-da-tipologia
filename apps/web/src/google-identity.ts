@@ -21,6 +21,7 @@ type GoogleIdentityApi = {
     use_fedcm_for_prompt: boolean;
   }) => void;
   prompt: (callback?: (notification: PromptMomentNotification) => void) => void;
+  renderButton: (parent: HTMLElement, options: {type: "standard"; theme: "outline"; size: "large"; text: "continue_with"; shape: "rectangular"; width: number; locale: string}) => void;
   cancel?: () => void;
 };
 
@@ -160,4 +161,28 @@ export async function getGoogleIdToken(
       }
     });
   });
+}
+
+
+/** Official Google-rendered button: ID token goes straight to existing Supabase Auth. */
+export async function renderGoogleLoginButton(parent: HTMLElement, clientId: string, locale: string,
+  onCredential: (credential: {token:string;nonce:string}) => void, active: () => boolean) {
+  await loadGoogleIdentity();
+  const identity = googleIdentity();
+  if (!identity || !active()) return false;
+  const nonce = createGoogleNonce();
+  const hashedNonce = await hashGoogleNonce(nonce);
+  if (!active()) return false;
+  identity.initialize({
+    client_id: clientId, nonce: hashedNonce, auto_select: false,
+    cancel_on_tap_outside: true, context: "signin", use_fedcm_for_prompt: true,
+    callback: response => { if (active() && response.credential) onCredential({token:response.credential,nonce}); },
+  });
+  parent.replaceChildren();
+  identity.renderButton(parent, {
+    type:"standard", theme:"outline", size:"large", text:"continue_with",
+    shape:"rectangular", width:Math.min(400,Math.max(200,Math.floor(parent.clientWidth || 280))),
+    locale,
+  });
+  return true;
 }

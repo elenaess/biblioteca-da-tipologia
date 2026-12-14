@@ -265,7 +265,7 @@ export const pt = {
   "account.guestTitle": "Uma biblioteca, muitas perspectivas.",
   "account.description": "Seu perfil acompanha suas conversas e leituras.",
   "account.guestDescription": "Entre para participar das conversas sobre livros e textos.",
-  "account.welcome": "Bem-vinda à Biblioteca",
+  "account.welcome": "Bem-vinde à Biblioteca",
   "account.googleProfile": "Seu perfil é criado a partir da sua conta Google.",
   "account.continueGoogle": "Continuar com Google",
   "account.changePhoto": "Trocar foto",
