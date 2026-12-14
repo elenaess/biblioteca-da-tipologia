@@ -168,7 +168,7 @@ export default function Account() {
           <h2 className="account-profile-name">{t("account.welcome")}</h2>
           <p className="account-guest-copy">{t("account.guestDescription")}</p>
           <GoogleLoginButton login={login} notice={notice} disabled={preview}/>
-          <a className="privacy-reference" href="./privacidade.html">{locale === "en" ? "Privacy Policy" : locale === "es" ? "Política de privacidad" : "Política de Privacidade"}</a>
+          <a className="privacy-reference account-privacy-reference" href="./privacidade.html"><ShieldCheck size={14} aria-hidden="true"/>{locale === "en" ? "Privacy Policy" : locale === "es" ? "Política de privacidad" : "Política de Privacidade"}</a>
         </section>
       )}
 

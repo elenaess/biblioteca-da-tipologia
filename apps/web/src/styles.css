@@ -2556,3 +2556,5 @@ button:active, .button:active, .edit-pencil:active { transform: scale(.98); }
 /* A low-emphasis privacy link, outside the site footer, for OAuth disclosure. */
 .privacy-reference { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; line-height: 1.5; text-decoration: underline; text-underline-offset: 3px; }
 .privacy-reference:hover, .privacy-reference:focus-visible { color: var(--accent); }
+
+.account-guest-card .account-privacy-reference { display: flex; justify-content: center; align-items: center; width: fit-content; max-width: 100%; margin: 20px auto 0; padding: 6px 4px; }

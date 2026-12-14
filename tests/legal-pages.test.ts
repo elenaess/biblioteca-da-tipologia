@@ -35,8 +35,9 @@ test("direct legal routes stay separate from hash navigation, including GitHub p
   const app=read("src/App.tsx");
   assert.match(app,/<MemoryRouter/);
   assert.doesNotMatch(app,/<LegalLinks\/>/);
-  assert.match(read("src/pages/Library.tsx"), /href="\.\/privacidade\.html"/);
-  assert.match(read("index.html"), /href="\.\/privacidade\.html"/);
+  assert.doesNotMatch(read("src/pages/Library.tsx"), /href="\.\/privacidade\.html"/);
+  assert.doesNotMatch(read("index.html"), /href="\.\/privacidade\.html"/);
+  assert.match(read("src/pages/Account.tsx"), /className="privacy-reference account-privacy-reference" href="\.\/privacidade\.html"/);
   assert.match(app,/<Layout legalDocument=/);
   assert.match(app,/<LegalPage kind="privacidade"/);
   assert.match(read("src/main.tsx"),/<App legalDocument=/);
