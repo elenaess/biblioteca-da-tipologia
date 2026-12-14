@@ -23,6 +23,7 @@ import Library from "./pages/Library";
 import Book from "./pages/Book";
 import { Publications, PublicationDetail } from "./pages/Publications";
 import Account from "./pages/Account";
+import LegalLinks from "./components/LegalLinks";
 const Support = lazy(() => import("./pages/Support")); // BDT_SUPPORT_PAYMENTS_V1
 const SemanticReader = lazy(() => import("./reader/WebReader"));
 const Admin = lazy(() =>
@@ -108,7 +109,7 @@ function Layout() {
             </Routes>
           </Suspense>
         </main>
-        <footer><span>Biblioteca da Tipologia <span className="cc-symbol" aria-label="Creative Commons">cc</span> - 2026 | {t("footer.rights")}</span></footer>
+        <footer className="library-footer"><LegalLinks/><span>Biblioteca da Tipologia <span className="cc-symbol" aria-label="Creative Commons">cc</span> - 2026 | {t("footer.rights")}</span></footer>
       </div>
     </div>
   );

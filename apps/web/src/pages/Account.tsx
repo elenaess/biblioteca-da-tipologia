@@ -15,6 +15,7 @@ import { MAX_AVATAR_BYTES } from "../../../../packages/domain/src/avatar";
 import { useLocale } from "../i18n/LocaleContext";
 import LocaleFlags from "../i18n/LocaleFlags";
 import GoogleLoginButton from "../components/GoogleLoginButton";
+import LegalLinks from "../components/LegalLinks";
 
 export default function Account() {
   const {
@@ -168,6 +169,7 @@ export default function Account() {
           <h2 className="account-profile-name">{t("account.welcome")}</h2>
           <p className="account-guest-copy">{t("account.guestDescription")}</p>
           <GoogleLoginButton login={login} notice={notice} disabled={preview}/>
+          <LegalLinks/>
         </section>
       )}
 
