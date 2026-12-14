@@ -2558,3 +2558,6 @@ button:active, .button:active, .edit-pencil:active { transform: scale(.98); }
 .privacy-reference:hover, .privacy-reference:focus-visible { color: var(--accent); }
 
 .account-guest-card .account-privacy-reference { display: flex; justify-content: center; align-items: center; width: fit-content; max-width: 100%; margin: 20px auto 0; padding: 6px 4px; }
+
+.library-footer .footer-privacy-reference { justify-content: center; text-decoration: none; font-size: 12px; padding: 4px 8px; }
+.library-footer .footer-privacy-reference:hover, .library-footer .footer-privacy-reference:focus-visible { text-decoration: underline; }

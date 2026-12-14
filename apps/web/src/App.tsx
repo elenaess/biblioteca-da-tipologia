@@ -123,7 +123,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
             </Routes>
           </Suspense>
         </main>
-        <footer className="library-footer"><span>Biblioteca da Tipologia <span className="cc-symbol" aria-label="Creative Commons">cc</span> - 2026 | {t("footer.rights")}</span></footer>
+        <footer className="library-footer"><span>Biblioteca da Tipologia <span className="cc-symbol" aria-label="Creative Commons">cc</span> - 2026 | {t("footer.rights")}</span><a className="privacy-reference footer-privacy-reference" href="./privacidade.html"><ShieldCheck size={14} aria-hidden="true"/>{locale === "en" ? "Privacy Policy" : locale === "es" ? "Política de privacidad" : "Política de Privacidade"}</a></footer>
       </div>
     </div>
   );
