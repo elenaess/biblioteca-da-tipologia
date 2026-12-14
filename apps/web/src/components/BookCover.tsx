@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { cachedCoverSource } from "../cover-cache";
 import type { Book } from "../../../../packages/domain/src";
 import { useLocale } from "../i18n/LocaleContext";
-import { topicLabel, resolveBookLanguage, bookLanguageLabel } from "../../../../packages/domain/src";
+import { topicLabelLocalized, resolveBookLanguage, bookLanguageLabel } from "../../../../packages/domain/src";
 const tones = [
   "#78513e",
   "#566049",
@@ -18,6 +19,9 @@ export default function BookCover({
   small?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const [skipCached, setSkipCached] = useState(false);
+  useEffect(() => { setFailed(false); setSkipCached(false); }, [book.id, book.cover_url]);
+  const cached = skipCached ? null : cachedCoverSource(book);
   const { locale, t } = useLocale();
   const language = resolveBookLanguage(book.language || "");
   const label = book.language?.trim() ? bookLanguageLabel(book.language, locale) : t("common.notProvidedMasc");
@@ -30,22 +34,23 @@ export default function BookCover({
     >
       {book.cover_url && !failed ? (
         <img
-          src={book.cover_url}
-          alt={"Capa de " + book.title}
-          loading="lazy"
-          onError={() => setFailed(true)}
+          src={cached || book.cover_url}
+          alt={t("admin.coverAlt", { title: book.title })}
+          loading="eager"
+          decoding="async"
+          onError={() => cached ? setSkipCached(true) : setFailed(true)}
         />
       ) : (
         <div className="type-cover">
           <span className="cover-topic">
-            {book.topics.length ? topicLabel(book.topics[0]) : "Acervo"}
+            {book.topics.length ? topicLabelLocalized(book.topics[0], locale) : t("admin.collection")}
           </span>
           <div className="cover-rule" />
           <strong>{book.title}</strong>
           <span className="cover-author">
             {book.authors.join(" · ") || "Biblioteca da Tipologia"}
           </span>
-          <span className="cover-caption">CAPA A CADASTRAR</span>
+          <span className="cover-caption">{t("admin.coverPending")}</span>
         </div>
       )}
     </div>

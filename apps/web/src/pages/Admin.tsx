@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import LocalizedFileInput from "../components/LocalizedFileInput";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Plus, ArrowLeft, Save, Upload, ShieldCheck, Trash2 } from "lucide-react";
 import { useLibrary, repository } from "../context";
@@ -552,11 +553,10 @@ function BookEditorForm() {
             <label className="upload-field">
               <Upload size={18} />
               {b.file_name ? t("admin.replaceFile") : t("admin.uploadFile")}
-              <input
-                type="file"
+              <LocalizedFileInput
                 disabled={uploading || busy}
                 accept=".pdf,.epub,.html,.htm,.md,.markdown,.txt"
-                onChange={(e) => void pdf(e.target.files?.[0])}
+                onFile={file => void pdf(file)}
               />
               <small>
                 {t("admin.formats")}
@@ -579,11 +579,10 @@ function BookEditorForm() {
         <label className="upload-field">
           <Upload size={18} />
           {t("admin.cover")}
-          <input
-            type="file"
+          <LocalizedFileInput
             accept="image/png,image/jpeg,image/webp"
             disabled={uploading || busy}
-            onChange={(e) => void cover(e.target.files?.[0])}
+            onFile={file => void cover(file)}
           />
           {b.cover_url && (
             <img

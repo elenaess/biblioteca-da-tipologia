@@ -108,14 +108,33 @@ export class Repository {
       .select("*")
       .order("title");
     if (error) throw error;
-    return Promise.all(
-      (data as Book[]).map(async (book) => ({
-        ...book,
-        cover_url: book.cover_url
-          ? await this.signedImage(book.cover_url)
-          : null,
-      })),
-    );
+    const books = data as Book[];
+    const paths = [...new Set(books.flatMap(book => {
+      const path = book.cover_url && editorialImagePath(book.cover_url, this.imageBase);
+      return path ? [path] : [];
+    }))];
+    const signed = new Map<string, string>();
+    // One signing request per batch instead of a separate HTTP request per cover.
+    await Promise.all(Array.from({ length: Math.ceil(paths.length / 100) }, async (_, index) => {
+      const batch = paths.slice(index * 100, (index + 1) * 100);
+      try {
+        const { data, error } = await this.client.storage.from("editorial-images").createSignedUrls(batch, 3600);
+        if (error) throw error;
+        for (const item of data || []) {
+          if (item.path && item.signedUrl && !item.error) signed.set(item.path, item.signedUrl);
+        }
+      } catch {
+        // Older servers or transient batch failures: fall back per cover, without
+        // making the catalogue unavailable because an individual image failed.
+      }
+      await Promise.all(batch.filter(path => !signed.has(path)).map(async path => {
+        try { signed.set(path, await this.signedImage(this.imageBase + path)); } catch {}
+      }));
+    }));
+    return books.map(book => {
+      const path = book.cover_url && editorialImagePath(book.cover_url, this.imageBase);
+      return { ...book, cover_url: path ? signed.get(path) || null : book.cover_url };
+    });
   }
   async publicationSummaries(): Promise<Omit<Publication, "html">[]> {
     const { data, error } = await this.client.from("publications")
