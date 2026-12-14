@@ -24,7 +24,6 @@ import Library from "./pages/Library";
 import Book from "./pages/Book";
 import { Publications, PublicationDetail } from "./pages/Publications";
 import Account from "./pages/Account";
-import LegalLinks from "./components/LegalLinks";
 import LegalPage from "./pages/LegalPage";
 import { legalSiteHref, type LegalKind } from "./legal-route";
 import type { ReactNode } from "react";
@@ -124,7 +123,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
             </Routes>
           </Suspense>
         </main>
-        <footer className="library-footer"><LegalLinks/><span>Biblioteca da Tipologia <span className="cc-symbol" aria-label="Creative Commons">cc</span> - 2026 | {t("footer.rights")}</span></footer>
+        <footer className="library-footer"><span>Biblioteca da Tipologia <span className="cc-symbol" aria-label="Creative Commons">cc</span> - 2026 | {t("footer.rights")}</span></footer>
       </div>
     </div>
   );

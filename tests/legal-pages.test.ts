@@ -34,8 +34,15 @@ test("direct legal routes stay separate from hash navigation, including GitHub p
   assert.match(vite,/termos: fileURLToPath/);
   const app=read("src/App.tsx");
   assert.match(app,/<MemoryRouter/);
-  assert.match(app,/<LegalLinks\/>/);
+  assert.doesNotMatch(app,/<LegalLinks\/>/);
+  assert.match(read("src/pages/Library.tsx"), /href="\.\/privacidade\.html"/);
+  assert.match(read("index.html"), /href="\.\/privacidade\.html"/);
   assert.match(app,/<Layout legalDocument=/);
   assert.match(app,/<LegalPage kind="privacidade"/);
   assert.match(read("src/main.tsx"),/<App legalDocument=/);
+});
+
+test("Google ownership verification is served as an unchanged public asset", () => {
+  assert.equal(read("public/google8abbab5149115e16.html"), "google-site-verification: google8abbab5149115e16.html");
+  for (const kind of ["privacidade","termos"]) assert.doesNotMatch(read(kind+".html"), /<footer[^>]*>\s*<nav/);
 });

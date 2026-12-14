@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, ArrowUpRight, SlidersHorizontal, LibraryBig, LayoutGrid, Rows3, Pencil } from "lucide-react";
+import { Search, ArrowUpRight, SlidersHorizontal, LibraryBig, LayoutGrid, Rows3, Pencil, ShieldCheck } from "lucide-react";
 import { useLibrary } from "../context";
 import { TOPICS, SCHOOLS, filterBooks, prioritizeBooksByLocale, topicLabelLocalized, canManage } from "../../../../packages/domain/src";
 import { useLocale } from "../i18n/LocaleContext";
@@ -36,7 +36,7 @@ export default function Library() {
     return () => controller.abort();
   }, [books, t]);
   return <>
-    <header className="page-heading"><div><div className="eyebrow">{t("library.eyebrow")}</div><h1>{t("library.title")}</h1><p>{t("library.subtitle")}</p></div>
+    <header className="page-heading"><div><div className="eyebrow">{t("library.eyebrow")}</div><h1>{t("library.title")}</h1><p>{t("library.subtitle")}</p><a className="privacy-reference" href="./privacidade.html"><ShieldCheck size={14} aria-hidden="true"/>{locale === "en" ? "Privacy Policy" : locale === "es" ? "Política de privacidad" : "Política de Privacidade"}</a></div>
       <span className="collection-stamp"><LibraryBig size={23}/><strong>{books.length}</strong><span>{t("library.booksInCollection")}</span></span>
     </header>
     <div className="search-bar"><Search size={21}/><input aria-label={t("library.searchLabel")} placeholder={t("library.searchPlaceholder")} value={q} onChange={(e)=>setQ(e.target.value)}/></div>
