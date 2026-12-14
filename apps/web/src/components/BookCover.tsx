@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { extendCoverEdges } from "../cover-extension";
+import { extendCoverEdges, type CoverPlacement } from "../cover-extension";
 import { cachedCoverSource } from "../cover-cache";
 import type { Book } from "../../../../packages/domain/src";
 import { useLocale } from "../i18n/LocaleContext";
@@ -23,7 +23,9 @@ export default function BookCover({
   const extensionRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
   const [skipCached, setSkipCached] = useState(false);
-  useEffect(() => { setFailed(false); setSkipCached(false); }, [book.id, book.cover_url]);
+  const [skipCors, setSkipCors] = useState(false);
+  const [adjustment, setAdjustment] = useState<{source: string; placement: CoverPlacement} | null>(null);
+  useEffect(() => { setFailed(false); setSkipCached(false); setSkipCors(false); }, [book.id, book.cover_url]);
   const cached = skipCached ? null : cachedCoverSource(book);
   const { locale, t } = useLocale();
   const language = resolveBookLanguage(book.language || "");
@@ -31,17 +33,24 @@ export default function BookCover({
   const tone = tones[book.title.charCodeAt(0) % tones.length];
   const hasImage = Boolean(book.cover_url && !failed);
   const source = cached || book.cover_url;
+  // Signed storage URLs already support browser fetch for the cover cache.
+  // If CORS is unavailable, retry normally and keep the full original.
+  const readable = !skipCors && Boolean(source && (source.startsWith("blob:") || source.includes("/storage/v1/object/sign/editorial-images/")));
+  const placement = adjustment?.source === source ? adjustment.placement : null;
   function paintExtension() {
     const image = imageRef.current;
     const canvas = extensionRef.current;
-    if (image && canvas && image.complete && image.naturalWidth > 0) extendCoverEdges(canvas, image);
+    if (image && canvas && source && image.complete && image.naturalWidth > 0) {
+      const next = extendCoverEdges(canvas, image);
+      setAdjustment(next ? {source, placement: next} : null);
+    }
   }
   useEffect(() => {
     const canvas = extensionRef.current;
     if (!canvas) return;
     canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
     paintExtension();
-  }, [source, hasImage]);
+  }, [source, hasImage, readable]);
   return (
     <div className="book-cover-with-language">
     <div
@@ -53,12 +62,15 @@ export default function BookCover({
           <canvas ref={extensionRef} className="book-cover-extension" width={240} height={360} aria-hidden="true" />
           <img
             ref={imageRef}
+            crossOrigin={readable ? "anonymous" : undefined}
             src={source || undefined}
+            className={placement ? "cover-matte-adjusted" : undefined}
+            style={placement || undefined}
             alt={t("admin.coverAlt", { title: book.title })}
             loading="eager"
             decoding="async"
             onLoad={paintExtension}
-            onError={() => cached ? setSkipCached(true) : setFailed(true)}
+            onError={() => readable ? setSkipCors(true) : cached ? setSkipCached(true) : setFailed(true)}
           />
         </>
       ) : (

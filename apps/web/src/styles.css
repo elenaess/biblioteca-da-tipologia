@@ -2504,3 +2504,6 @@ button:active, .button:active, .edit-pencil:active { transform: scale(.98); }
   .support-payment-section { margin-top: 19px; padding-top: 18px; }
   .support-method-picker { margin-top: 20px; }
 }
+
+/* Display-only adjustment for confidently detected scanner matte bars. */
+.book-cover > img.cover-matte-adjusted { position: absolute; max-width: none; max-height: none; object-fit: contain; }
