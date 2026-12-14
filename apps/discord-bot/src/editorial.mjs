@@ -30,11 +30,11 @@ export function normalizeEditorial(text){
       const normalized=closing&&rest.startsWith(closing)?prefix+first+punct+closing+' '+rest.slice(closing.length).trimStart():prefix+first+punct+' '+rest;
       if(normalized!==line)lists++;
       line=normalized;
-      const pattern=new RegExp('([.!?;:,])\\s+('+label+')([.)])\\s*(?=\\S)','gu');
+      const pattern=new RegExp("([.!?;:,](?:[”»\"’']|[*_])*)\\s+("+label+")([.)])\\s*(?=\\S)","gu");
       let last=value(first),kind=family(first),cursor=0,parts=[];
       for(const m of line.matchAll(pattern)){
         if(m.index<start[0].length||family(m[2])!==kind||value(m[2])!==last+1||(kind==='number'&&m[3]==='.'&&/^\d/.test(line.slice(m.index+m[0].length))))continue;
-        parts.push(line.slice(cursor,m.index+1));cursor=m.index+m[0].length;parts.push('\n'+prefix.replace(/[*_]+$/,'')+m[2]+m[3]+' ');last=value(m[2]);lists++;
+        parts.push(line.slice(cursor,m.index+m[1].length));cursor=m.index+m[0].length;parts.push('\n'+prefix.replace(/[*_]+$/,'')+m[2]+m[3]+' ');last=value(m[2]);lists++;
       }
       if(parts.length)line=parts.join('')+line.slice(cursor);
     }
