@@ -29,14 +29,18 @@ export async function createSupportIntent(amount: SupportAmount, signal?: AbortS
     throw new Error("invalid_support_amount");
   }
 
-  const response = await fetch(`${projectConfig.supabaseUrl}/functions/v1/create-support-payment`, {
+  const url = import.meta.env.VITE_SUPABASE_URL?.trim() || projectConfig.supabaseUrl;
+  const apiKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() || projectConfig.supabasePublishableKey;
+  const publicKey = stripePublishableKey();
+  const mode = publicKey.startsWith("pk_live_") ? "live" : publicKey.startsWith("pk_test_") ? "test" : undefined;
+  const response = await fetch(`${url.replace(/\/$/, "")}/functions/v1/create-support-payment`, {
     method: "POST",
     signal,
     headers: {
       "Content-Type": "application/json",
-      "apikey": projectConfig.supabasePublishableKey,
+      "apikey": apiKey,
     },
-    body: JSON.stringify({ amount }),
+    body: JSON.stringify({ amount, mode }),
   });
 
   let body: { clientSecret?: unknown; error?: unknown } = {};
@@ -52,5 +56,10 @@ export async function createSupportIntent(amount: SupportAmount, signal?: AbortS
 }
 
 export function stripePublishableKey(): string {
-  return import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY?.trim() || "";
+  const configured = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY?.trim();
+  if (configured) return /^pk_(test|live)_/.test(configured) ? configured : "";
+  // Cloudflare Pages has an independent build environment from GitHub Actions.
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  return origin === "https://bibliotecadatipologia.pages.dev" || origin === "https://elenaess.github.io"
+    ? projectConfig.stripePublishableKey : "";
 }

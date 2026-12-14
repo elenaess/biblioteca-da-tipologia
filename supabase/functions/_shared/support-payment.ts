@@ -3,6 +3,7 @@ export type SupportAmount = (typeof ALLOWED_SUPPORT_AMOUNTS)[number];
 
 export const ALLOWED_ORIGINS = [
   "https://elenaess.github.io",
+  "https://bibliotecadatipologia.pages.dev",
   "http://localhost:4173",
   "http://127.0.0.1:4173",
 ] as const;

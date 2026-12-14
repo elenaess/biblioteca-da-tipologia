@@ -29,9 +29,12 @@ test("frontend exposes exactly the four approved support amounts", () => {
   assert.deepEqual(SUPPORT_AMOUNTS.map((item) => item.amount), [250, 500, 1000, 1500]);
 });
 
-test("CORS accepts the production GitHub Pages origin and local Vite origins only", () => {
+test("CORS accepts both production sites and local Vite origins only", () => {
   assert.ok(ALLOWED_ORIGINS.includes("https://elenaess.github.io"));
   assert.equal(isAllowedOrigin("https://elenaess.github.io"), true);
+  assert.equal(isAllowedOrigin("https://bibliotecadatipologia.pages.dev"), true);
+  assert.equal(corsHeadersForOrigin("https://bibliotecadatipologia.pages.dev")["Access-Control-Allow-Origin"], "https://bibliotecadatipologia.pages.dev");
+  assert.equal(isAllowedOrigin("https://bibliotecadatipologia.pages.dev.evil.example"), false);
   assert.equal(isAllowedOrigin("http://localhost:4173"), true);
   assert.equal(isAllowedOrigin("https://evil.example"), false);
   const headers = corsHeadersForOrigin("https://elenaess.github.io");

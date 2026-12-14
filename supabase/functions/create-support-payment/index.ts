@@ -50,9 +50,15 @@ Deno.serve(async (req: Request) => {
   }
 
   const stripeSecret = Deno.env.get("STRIPE_SECRET_KEY")?.trim();
-  if (!stripeSecret || !stripeSecret.startsWith("sk_")) {
+  if (!stripeSecret || !/^(sk|rk)_(test|live)_/.test(stripeSecret)) {
     console.error("create-support-payment: STRIPE_SECRET_KEY is unavailable");
     return json({ error: "payment_unavailable" }, 503, cors);
+  }
+
+  const mode = typeof payload === "object" && payload !== null ? (payload as { mode?: unknown }).mode : undefined;
+  if (mode !== undefined && mode !== (stripeSecret.includes("_live_") ? "live" : "test")) {
+    console.error("create-support-payment: Stripe public and secret key modes differ");
+    return json({ error: "payment_mode_mismatch" }, 503, cors);
   }
 
   const form = new URLSearchParams();
@@ -79,7 +85,14 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!stripeResponse.ok) {
-    console.error(`create-support-payment: Stripe returned HTTP ${stripeResponse.status}`);
+    // Log only a bounded machine-readable error code, never API keys, client secrets or full response bodies.
+    let code = "";
+    try {
+      const body = await stripeResponse.json() as { error?: { code?: unknown; type?: unknown } };
+      const candidate = body.error?.code || body.error?.type;
+      if (typeof candidate === "string" && /^[a-z0-9_]{1,80}$/.test(candidate)) code = candidate;
+    } catch {}
+    console.error("create-support-payment: Stripe HTTP", stripeResponse.status, code || "unknown");
     return json({ error: "payment_provider_rejected_request" }, 502, cors);
   }
 

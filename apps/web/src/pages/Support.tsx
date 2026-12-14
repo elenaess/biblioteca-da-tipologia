@@ -42,8 +42,14 @@ export default function Support() {
     try {
       setClientSecret(await createSupportIntent(amount));
       setReturning(false);
-    } catch {
-      setError(t("support.errorGeneric"));
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      const key = code === "payment_mode_mismatch" || code === "payment_unavailable"
+        ? "support.invalidConfig"
+        : code === "payment_provider_rejected_request" || code === "payment_provider_unavailable"
+          ? "support.providerError"
+          : "support.errorGeneric";
+      setError(t(key));
     } finally {
       setCreatingIntent(false);
     }
