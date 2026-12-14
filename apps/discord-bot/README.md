@@ -1,6 +1,6 @@
 # Biblioteca da Tipologia — Bot do Discord
 
-Aplicativo independente do site e do app móvel. Lê somente livros publicados de **eneagrama** que tenham uma leitura rápida Markdown ou TXT pronta. Consulta as tabelas existentes com a chave pública do Supabase e RLS; não grava nada na Biblioteca.
+Aplicativo independente do site e do app móvel. Lê livros publicados de qualquer tema que tenham uma leitura rápida Markdown ou TXT pronta. Consulta as tabelas existentes com a chave pública do Supabase e RLS; não grava nada na Biblioteca.
 
 ## Instalação (Node.js 22.12+)
 
@@ -25,7 +25,7 @@ No Termux, instale git e nodejs-lts com pkg, clone o repositório e siga os pass
 
 Todos são restritos a quem tem Gerenciar Servidor no servidor configurado. O bot é dedicado e substitui os comandos de aplicação dessa mesma aplicação no servidor ao iniciar.
 
-- /biblioteca: lista os livros em arquivo privado.
+- /biblioteca: lista os livros de todos os temas em arquivo privado.
 - /buscar livro: lista os capítulos.
 - /visualizar livro [capitulo]: mostra a primeira mensagem e anexa uma prévia completa com as divisões.
 - /publicar livro [capitulo] confirmar: verdadeiro: publica no canal atual. Omitir capítulo publica o livro inteiro.
@@ -78,3 +78,7 @@ A regra comum do formatador vale para todos os livros que passam pelo bot: assin
 Execute /limpar-biblioteca em #geral ou outro canal não criado pelo organizador. Confira a lista privada; depois execute /limpar-biblioteca confirmar: verdadeiro em até 10 minutos, pelo mesmo administrador. A exclusão de um canal é irreversível e apaga todas as mensagens nele, inclusive eventuais mensagens de terceiros. Não executa exclusão no site ou no Supabase. A estrutura futura é registrada por ID em data/estrutura-criada.json. Para estruturas antigas, canais com marca de origem válida são identificados, e categorias com nome editorial esperado e apenas canais marcados são inferidas e explicitadas na prévia. Categorias com canais não identificados, categorias antigas vazias e canais manuais não marcados são preservados. A confirmação é recusada se a lista mudou. O bot e o usuário precisam de Gerenciar canais; o usuário também precisa de Gerenciar servidor. Um arquivo limpeza-*.json guarda o estado local dos jobs antes da exclusão (não é backup integral do Discord); modelos e relatórios existentes são mantidos. Salve/exporte o modelo antes de limpar. A limpeza não restaura nem republica conteúdo.
 
 A nomenclatura aprendida do relatório E1 abrevia mensagem do editor, prólogo e título principal para o nome do tema quando explícito; remove o marcador editorial {DISCLAIMER} dos títulos. O relatório E1 indicava 118 correções automáticas, duas edições manuais e três renomeações. Nenhuma preferência adicional de destaque foi inferida sem evidência.
+
+## Outros sistemas tipológicos
+
+O catálogo inclui todos os livros publicados com leitura rápida MD/TXT pronta, sem filtro de tema. A Sintaxe do Amor tem sete categorias: Psicossofia, Emoção, Lógica, Física, Vontade, Psicotipos e Relações interpessoais. Os canais de funções usam 1e–4e, 1l–4l, 1f–4f, 1v–4v; os psicotipos usam os códigos do índice original, em minúsculas no Discord. Créditos e introduções são preservados. A natureza dual do homem e demais livros sem layout especializado usam uma categoria com o título do livro e canais para as seções principais, mantendo subtítulos internos. TXT sem índice usa os capítulos existentes, divididos em categorias de até 50 canais. As proteções de publicação e limpeza permanecem; novos canais e categorias são registrados por ID. Use /organizar sem confirmar para conferir a estrutura antes de publicar.
