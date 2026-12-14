@@ -44,3 +44,15 @@ Tabelas são exibidas por linha; imagens são representadas pelo texto alternati
 O estado fica em data/jobs.json (ou BOT_DATA_DIR). Há uma publicação registrada por canal, inclusive após concluir; use canais separados ou desfaça antes de substituir. O bot não publica nada automaticamente. Após reinício, a fila fica pausada; retome manualmente. Em falhas ambíguas, o nonce protege contra duplicatas por um período curto; depois disso o bot exige reconciliação explícita. Não apague o estado local se precisar retomar ou desfazer.
 
 Publique apenas obras e traduções para as quais tenha autorização de distribuição. Uma leitura disponível no site não implica licença de republicação.
+
+## Organização automática do servidor
+
+Dê ao bot também a permissão **Gerenciar canais** (Manage Channels), e ao administrador que executará o comando. Não é necessário conceder Administrator. Deixe DISCORD_CHANNEL_IDS vazio para permitir a criação de canais novos. O comando atua apenas no servidor DISCORD_GUILD_ID.
+
+- /organizar livro: gera prévia privada com categorias, canais e quantidade de mensagens, sem criar nada.
+- /organizar livro confirmar: verdadeiro publicar: falso: cria somente a estrutura.
+- /organizar livro confirmar: verdadeiro: cria a estrutura e publica as seções na ordem do índice. Confirme somente quando tiver autorização de distribuição.
+
+E1/E4/E7/E9 ficam em categorias gerais E1 etc. e SP1/SX1/SO1 etc. Os nomes dos canais são abreviados a partir do índice real. Dramatis Personae tem categorias próprias DP · E1 etc. Não cria subtipos ou temas sem fonte. As continuações técnicas do leitor ficam na mesma seção e não viram canais separados. O título completo é mostrado no início da seção.
+
+Não renomeia, exclui nem adota categorias preexistentes sem identificação. Os tópicos dos canais criados contêm uma marca de origem; não a remova. Se a criação falhar depois de criar uma categoria vazia e antes de criar seu primeiro canal, renomeie a categoria vazia antes de repetir o comando. Repetir o comando confirmado reutiliza canais identificados e não reenvia publicações concluídas na mesma revisão. Se a publicação tiver mudado de revisão, /desfazer no canal correspondente antes de publicar novamente. Em caso de envio incerto, use /resolver. Se interrompido, execute o comando novamente depois de resolver o problema. A execução longa registra progresso no terminal e em /status; o aviso privado final pode expirar. Canais novos herdam as permissões padrão do servidor/categoria; não são bloqueados para leitura automaticamente. A estrutura pode ser criada num servidor de testes primeiro.
