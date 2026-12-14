@@ -4,7 +4,8 @@ import {formatReading} from './formatter.mjs';
 import {Publisher,sendOptions} from './publisher.mjs';
 import {planReading,describePlan,organizeGuild} from './organizer.mjs';
 import {EDIT_COMMAND,parseMessageId,checkEditable,editModal,applyEdit} from './editor.mjs';
-let organizing=false;
+import {fixPublishedQuotes} from './quotes.mjs';
+let organizing=false,fixingQuotes=false;
 const {DISCORD_TOKEN,DISCORD_GUILD_ID,SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY}=process.env;
 if(!DISCORD_TOKEN||!DISCORD_GUILD_ID||!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY)throw new Error('Preencha o arquivo .env conforme .env.example.');
 const allow=new Set((process.env.DISCORD_CHANNEL_IDS||'').split(',').map(s=>s.trim()).filter(Boolean));
@@ -23,6 +24,7 @@ const commands=[
   chapterOption(bookOption(cmd('visualizar','Gerar prévia privada da publicação'))),
   chapterOption(bookOption(cmd('publicar','Publicar uma leitura no canal atual'))).addBooleanOption(o=>o.setName('confirmar').setDescription('Confirmo o envio e tenho autorização para distribuir o texto').setRequired(false)),
   bookOption(cmd('organizar','Criar categorias e canais temáticos a partir do índice do livro')).addBooleanOption(o=>o.setName('confirmar').setDescription('Confirmo a criação dos canais e a distribuição autorizada')).addBooleanOption(o=>o.setName('publicar').setDescription('Enviar textos nos canais (padrão: sim)')),
+  bookOption(cmd('corrigir-citacoes','Unir citações e assinaturas nas mensagens já publicadas')).addBooleanOption(o=>o.setName('confirmar').setDescription('Aplicar a correção sem republicar; vazio apenas verifica')),
   cmd('status','Consultar o estado da publicação neste canal'),
   cmd('pausar','Pausar a publicação'),
   cmd('retomar','Retomar uma publicação pausada'),
@@ -109,7 +111,24 @@ client.on(Events.InteractionCreate,async i=>{
       await i.editReply({content:'Prévia: '+messages.length+' mensagens. O arquivo contém a divisão completa.',files:[file('previa.md',messages.join('\n\n-----\n\n'))]});
       await i.followUp({content:messages[0],...ephemeral,...sendOptions,flags:MessageFlags.Ephemeral|MessageFlags.SuppressEmbeds});return;
     }
+    if(name==='corrigir-citacoes'){
+      if(organizing||fixingQuotes)throw new Error('Já existe uma operação em andamento.');
+      const entry=await catalog.book(i.options.getString('livro',true));
+      const confirm=i.options.getBoolean('confirmar')===true;
+      if(organizing||fixingQuotes)throw new Error('Já existe uma operação em andamento.');
+      fixingQuotes=true;
+      try{
+        await i.editReply(confirm?'Corrigindo as citações existentes, sem republicar.':'Verificando as citações existentes, sem editar.');
+        const result=await fixPublishedQuotes({publisher,guildId:i.guildId,bookId:entry.id,confirm,botId:client.user.id,allowed:allow,editorId:i.user.id,fetchChannel:id=>i.guild.channels.fetch(id)});
+        const msg=(confirm?'Correção aplicada':'Prévia')+': '+result.joined+' assinaturas em '+result.changed+' mensagens. '+result.scanned+' mensagens verificadas em '+result.channels+' canais. '+result.skipped+' itens indisponíveis/ignorados; '+result.errors.length+' erros.';
+        console.log(msg);
+        if(result.errors.length)console.error(result.errors.join('\n'));
+        await i.editReply({content:msg,files:result.errors.length?[file('erros-citacoes.txt',result.errors.join('\n'))]:[]}).catch(()=>{});
+      }finally{fixingQuotes=false;}
+      return;
+    }
     if(name==='organizar'){
+      if(fixingQuotes)throw new Error('Correção de citações em andamento.');
       if(!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels))throw new Error('Você precisa da permissão Gerenciar canais.');
       const entry=await catalog.book(i.options.getString('livro',true));
       const plan=planReading(entry,await catalog.chapters(entry,true));
