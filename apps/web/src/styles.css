@@ -2415,3 +2415,9 @@ button:active, .button:active, .edit-pencil:active { transform: scale(.98); }
 .reading-order-controls button:disabled { opacity: .35; cursor: default; }
 .reading-order-controls button:not(:disabled):hover { background: #efe1d2; }
 .reading-order-controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Explicit editorial deletion actions. */
+.editor-save-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.editor-save-actions .editorial-delete { color: var(--accent); border: 1px solid #cba89b; background: transparent; }
+.editor-save-actions .editorial-delete:hover:not(:disabled) { background: #f0ddd4; }
+.editor-save-actions button:disabled { opacity: .55; cursor: default; }

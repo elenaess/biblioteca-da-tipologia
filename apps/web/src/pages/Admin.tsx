@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Plus, ArrowLeft, Save, Upload, ShieldCheck } from "lucide-react";
+import { Plus, ArrowLeft, Save, Upload, ShieldCheck, Trash2 } from "lucide-react";
 import { useLibrary, repository } from "../context";
 import {
   canManage,
@@ -313,6 +313,21 @@ function BookEditorForm() {
       setBusy(false);
     }
   }
+  async function removeBook() {
+    if (!repository || id === "novo" || busy || uploading) return;
+    if (!confirm("Excluir definitivamente este livro do acervo? O original enviado, os comentários e o progresso de leitura serão removidos. Arquivos externos do Drive não serão apagados.")) return;
+    setBusy(true);
+    try {
+      const warning = await repository.deleteBook(b.id);
+      await reload();
+      notice(warning || "Livro excluído.");
+      nav("/admin");
+    } catch (e) {
+      notice(e instanceof Error ? e.message : "Não foi possível excluir o livro.");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function pdf(file?: File) {
     if (!file || uploading) return;
     setUploading(true);
@@ -557,10 +572,15 @@ function BookEditorForm() {
             <option value="published">Publicado — visível no acervo</option>
           </select>
         </label>
-        <button className="button primary" disabled={busy || uploading}>
-          <Save size={17} />
-          {busy ? "Salvando…" : "Salvar ficha"}
-        </button>
+        <div className="editor-save-actions">
+          <button className="button primary" disabled={busy || uploading}>
+            <Save size={17} />
+            {busy ? "Processando…" : "Salvar ficha"}
+          </button>
+          {id !== "novo" && <button type="button" className="button editorial-delete" disabled={busy || uploading} onClick={() => void removeBook()}>
+            <Trash2 size={17} /> Excluir livro
+          </button>}
+        </div>
       </form>
     </AdminGate>
   );
@@ -644,6 +664,22 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
       }
     } catch (e) {
       notice(e instanceof Error ? e.message : "Não foi possível salvar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function removePublication() {
+    if (!repository || demo || !initial || busy || imageUploading) return;
+    const kind = initial.kind === "base_text" ? "leitura" : initial.kind === "article" ? "artigo" : "publicação";
+    if (!confirm("Excluir definitivamente este conteúdo (" + kind + ") e seus comentários?")) return;
+    setBusy(true);
+    try {
+      await repository.deletePublication(initial.id);
+      await reload();
+      notice("Publicação excluída.");
+      nav("/admin");
+    } catch (e) {
+      notice(e instanceof Error ? e.message : "Não foi possível excluir a publicação.");
     } finally {
       setBusy(false);
     }
@@ -755,14 +791,15 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
             </select>
           </label>
         )}
-        <button className="button primary" disabled={busy || imageUploading}>
-          <Save size={17} />
-          {busy
-            ? "Salvando…"
-            : demo
-              ? "Exportar rascunho"
-              : "Salvar publicação"}
-        </button>
+        <div className="editor-save-actions">
+          <button className="button primary" disabled={busy || imageUploading}>
+            <Save size={17} />
+            {busy ? "Processando…" : demo ? "Exportar rascunho" : "Salvar publicação"}
+          </button>
+          {!demo && initial && <button type="button" className="button editorial-delete" disabled={busy || imageUploading} onClick={() => void removePublication()}>
+            <Trash2 size={17} /> {initial.kind === "base_text" ? "Excluir leitura" : initial.kind === "article" ? "Excluir artigo" : "Excluir publicação"}
+          </button>}
+        </div>
       </form>
     </>
   );

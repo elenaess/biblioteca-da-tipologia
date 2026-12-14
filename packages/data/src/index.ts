@@ -196,6 +196,32 @@ export class Repository {
     });
     if (error) throw error;
   }
+  async deleteBook(id: string): Promise<string | null> {
+    // Use the stored record, never the unsaved editor state.
+    const { data: current, error: lookupError } = await this.client
+      .from("books").select("id,source_type,file_path").eq("id", id).single();
+    if (lookupError) throw lookupError;
+    const { data: removed, error } = await this.client
+      .from("books").delete().eq("id", id).select("id").single();
+    if (error || !removed) throw error || new Error("Livro não excluído.");
+    // Database deletion cascades to comments, reader chapters and progress.
+    // Do not delete shared editorial images or external Drive files.
+    if (current.source_type === "upload" && current.file_path) {
+      try {
+        const { error: storageError } = await this.client.storage
+          .from("library-files").remove([current.file_path]);
+        if (storageError) throw storageError;
+      } catch {
+        return "Ficha excluída, mas o arquivo original precisa de limpeza manual: " + current.file_path;
+      }
+    }
+    return null;
+  }
+  async deletePublication(id: string) {
+    const { data, error } = await this.client
+      .from("publications").delete().eq("id", id).select("id").single();
+    if (error || !data) throw error || new Error("Publicação não excluída.");
+  }
   async saveBook(book: Partial<Book>) {
     const { error } = await this.client.from("books").upsert({
       ...book,
