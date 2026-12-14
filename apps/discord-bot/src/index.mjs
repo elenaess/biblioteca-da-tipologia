@@ -7,7 +7,9 @@ import {EDIT_COMMAND,parseMessageId,checkEditable,editModal,applyEdit} from './e
 import {fixPublishedQuotes} from './quotes.mjs';
 import {captureModel,saveModel,loadModel,compareModel} from './model.mjs';
 import {gzipSync} from 'node:zlib';
-let organizing=false,fixingQuotes=false,capturingModel=false;
+import {readOwnership,planCleanup,digestPlan,describeCleanup,executeCleanup} from './cleanup.mjs';
+let organizing=false,fixingQuotes=false,capturingModel=false,cleaning=false;
+const cleanupPreviews=new Map();
 const {DISCORD_TOKEN,DISCORD_GUILD_ID,SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY}=process.env;
 if(!DISCORD_TOKEN||!DISCORD_GUILD_ID||!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY)throw new Error('Preencha o arquivo .env conforme .env.example.');
 const allow=new Set((process.env.DISCORD_CHANNEL_IDS||'').split(',').map(s=>s.trim()).filter(Boolean));
@@ -30,6 +32,7 @@ const commands=[
   bookOption(cmd('corrigir-formatacao','Corrigir citações, traços, listas e títulos nas mensagens existentes')).addBooleanOption(o=>o.setName('confirmar').setDescription('Aplicar sem republicar; vazio apenas verifica')),
   bookOption(cmd('salvar-modelo','Salvar o modelo editorial atual de um livro')).addStringOption(o=>o.setName('preferencias').setDescription('Regras adicionais de formatação e organização').setMaxLength(2000)),
   bookOption(cmd('verificar-modelo','Exportar comparação entre mensagens originais, atuais e modelo salvo')),
+  cmd('limpar-biblioteca','Apagar canais e categorias criados pelo bot, após prévia').addBooleanOption(o=>o.setName('confirmar').setDescription('Confirma exclusão irreversível dos canais listados na prévia')),
   cmd('status','Consultar o estado da publicação neste canal'),
   cmd('pausar','Pausar a publicação'),
   cmd('retomar','Retomar uma publicação pausada'),
@@ -79,6 +82,7 @@ client.on(Events.InteractionCreate,async i=>{
   if((i.isMessageContextMenuCommand()&&i.commandName===EDIT_COMMAND)||(i.isChatInputCommand()&&i.commandName==='editar')||(i.isModalSubmit()&&i.customId.startsWith('biblioteca-editar:'))){
     try{
       if(!isAuthorized(i))throw new Error('Comando restrito à administração do servidor configurado.');
+      if(cleaning)throw new Error('Limpeza em andamento.');
       if(!i.channel||![ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(i.channel.type)||(allow.size&&!allow.has(i.channelId)))throw new Error('Use um canal de texto autorizado.');
       if(i.isModalSubmit()){
         await i.deferReply(ephemeral);
@@ -102,6 +106,33 @@ client.on(Events.InteractionCreate,async i=>{
   try{
     await i.deferReply(ephemeral);
     const name=i.commandName,id=i.channelId;
+    if(cleaning)throw new Error('Limpeza em andamento.');
+    if(name==='limpar-biblioteca'){
+      if(!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels))throw new Error('Você precisa de Gerenciar canais.');
+      if(organizing||fixingQuotes||capturingModel||publisher.running.size)throw new Error('Há uma operação em andamento. Conclua ou pause primeiro.');
+      cleaning=true;
+      try{
+        const entries=await readOwnership(publisher);
+        const all=await i.guild.channels.fetch();
+        const books=await catalog.books();
+        const plan=planCleanup({all,entries,jobs:publisher.jobs,guildId:i.guildId,books,allowed:allow});
+        const key=i.guildId+':'+i.user.id;
+        const hash=digestPlan(plan);
+        if(!plan.channels.length&&!plan.categories.length){await i.editReply('Nenhuma estrutura identificada para excluir.');return;}
+        if(!i.options.getBoolean('confirmar')){
+          cleanupPreviews.set(key,{hash,expires:Date.now()+10*60*1000});
+          await i.editReply({content:'Prévia: '+plan.channels.length+' canais e '+plan.categories.length+' categorias. A exclusão inclui TODAS as mensagens desses canais e é irreversível. Confira a lista. Para aplicar em até 10 minutos, execute /limpar-biblioteca confirmar: verdadeiro em um canal fora da lista.',files:[file('limpeza-previa.txt',describeCleanup(plan))]});return;
+        }
+        const previous=cleanupPreviews.get(key);
+        if(!previous||previous.expires<Date.now()||previous.hash!==hash)throw new Error('Faça uma nova prévia com /limpar-biblioteca; a estrutura pode ter mudado.');
+        if(plan.channels.some(c=>c.id===id))throw new Error('Execute a confirmação em um canal que não será apagado, como #geral.');
+        cleanupPreviews.delete(key);
+        const result=await executeCleanup({guild:i.guild,publisher,plan,entries});
+        const msg='Limpeza: '+result.channels+' canais e '+result.categories+' categorias removidos. '+result.errors.length+' erros. Estado local arquivado em '+result.archive+'. Modelos e relatórios preservados.';
+        console.log(msg);await i.editReply({content:msg,files:result.errors.length?[file('erros-limpeza.txt',result.errors.join('\n'))]:[]}).catch(e=>console.error('Resposta da limpeza:',e.message));
+      }finally{cleaning=false;}
+      return;
+    }
     if(name==='biblioteca'){
       const books=await catalog.books();
       const text=books.map(b=>b.title+' — '+b.authors.join(', ')+' ['+b.format+']').join('\n');
@@ -121,6 +152,7 @@ client.on(Events.InteractionCreate,async i=>{
       const entry=await catalog.book(i.options.getString('livro',true));
       const confirm=i.options.getBoolean('confirmar')===true;
       if(organizing||fixingQuotes||capturingModel)throw new Error('Já existe uma operação em andamento.');
+      if(cleaning)throw new Error('Limpeza em andamento.');
       fixingQuotes=true;
       try{
         await i.editReply(confirm?'Corrigindo as citações existentes, sem republicar.':'Verificando as citações existentes, sem editar.');
@@ -168,7 +200,7 @@ client.on(Events.InteractionCreate,async i=>{
         await i.editReply({content:plan.length+' categorias, '+total+' canais e '+messages+' mensagens previstas. Nada foi criado. Use /organizar confirmar: verdadeiro para executar.',files:[file('estrutura.txt',describePlan(plan))]});return;
       }
       if(allow.size)throw new Error('Para organizar novos canais, deixe DISCORD_CHANNEL_IDS vazio no .env e reinicie o bot. Isso também libera os comandos manuais nos canais acessíveis.');
-      if(organizing)throw new Error('Já existe uma organização em andamento. Aguarde a conclusão ou pausa.');
+      if(organizing||cleaning||fixingQuotes||capturingModel)throw new Error('Já existe uma operação em andamento. Aguarde a conclusão ou pausa.');
       organizing=true;
       const publish=i.options.getBoolean('publicar')??true;
       try{await i.editReply('Organizando '+total+' canais. '+(publish?'O envio será sequencial. Consulte /status em cada canal.':'Somente a estrutura será criada.'));}
@@ -190,6 +222,7 @@ client.on(Events.InteractionCreate,async i=>{
     if(name==='publicar'){
       if(!i.options.getBoolean('confirmar'))throw new Error('Use /visualizar e depois /publicar com confirmar: verdadeiro. Publique apenas conteúdo cuja distribuição foi autorizada.');
       const {entry,chapter,messages}=await reading(i);
+      if(cleaning)throw new Error('Limpeza em andamento.');
       await publisher.create(id,entry,chapter,messages);await launch(i,id);return;
     }
     if(name==='pausar'){await publisher.pause(id);await i.editReply('Pausa solicitada; uma mensagem em trânsito pode terminar.');return;}
