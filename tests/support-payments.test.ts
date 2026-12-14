@@ -68,3 +68,18 @@ test("production support configuration points to Ko-fi and supplies the Stripe p
   assert.match(supportSource, /https:\/\/ko-fi\.com\/bibliotecadatipologia/);
   assert.match(workflow, /VITE_STRIPE_PUBLISHABLE_KEY:/);
 });
+
+
+test("support payment selector uses localized card labels and automatic cancellable preparation", () => {
+  const source = readFileSync(new URL("../apps/web/src/pages/Support.tsx", import.meta.url), "utf8");
+  assert.equal(t("pt", "support.card"), "Cartão");
+  assert.equal(t("en", "support.card"), "Card");
+  assert.equal(t("es", "support.card"), "Tarjeta");
+  assert.match(source, /data-method=\{method\}/);
+  assert.match(source, /createSupportIntent\(amount, controller.signal\)/);
+  assert.match(source, /controller.abort\(\)/);
+  assert.doesNotMatch(source, /t\("support.continue"/);
+  const form = readFileSync(new URL("../apps/web/src/components/SupportPaymentForm.tsx", import.meta.url), "utf8");
+  assert.match(form, /onPaymentLock\(true\)/);
+  assert.match(form, /stripe.confirmPayment/);
+});

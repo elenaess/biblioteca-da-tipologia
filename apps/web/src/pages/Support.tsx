@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { TranslationKey } from "../../../../packages/domain/src";
 import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe, type StripeElementsOptions } from "@stripe/stripe-js";
 import { ArrowUpRight, Coffee, LoaderCircle, CreditCard, QrCode } from "lucide-react";
@@ -34,41 +35,49 @@ export default function Support() {
   const [method, setMethod] = useState<"stripe" | "pix">("stripe");
   const [clientSecret, setClientSecret] = useState(returned.clientSecret);
   const [returning, setReturning] = useState(Boolean(returned.clientSecret));
-  const [creatingIntent, setCreatingIntent] = useState(false);
-  const [error, setError] = useState("");
+  const [paymentLocked, setPaymentLocked] = useState(Boolean(returned.clientSecret));
+  const [error, setError] = useState<TranslationKey | null>(null);
+  const [retry, setRetry] = useState(0);
 
-  async function preparePayment() {
-    if (creatingIntent || clientSecret) return;
-    setCreatingIntent(true);
-    setError("");
-    try {
-      setClientSecret(await createSupportIntent(amount));
-      setReturning(false);
-    } catch (error) {
-      const code = error instanceof Error ? error.message : "";
-      const key = code === "payment_mode_mismatch" || code === "payment_unavailable"
-        ? "support.invalidConfig"
-        : code === "payment_provider_rejected_request" || code === "payment_provider_unavailable"
-          ? "support.providerError"
-          : "support.errorGeneric";
-      setError(t(key));
-    } finally {
-      setCreatingIntent(false);
-    }
-  }
+  // Prepare the form automatically, but only after the selection settles.
+  // An abandoned request must never replace the currently selected payment.
+  useEffect(() => {
+    if (method !== "stripe" || !stripePromise || clientSecret) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const secret = await createSupportIntent(amount, controller.signal);
+        if (!controller.signal.aborted) setClientSecret(secret);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        const code = error instanceof Error ? error.message : "";
+        setError(code === "payment_mode_mismatch" || code === "payment_unavailable"
+          ? "support.invalidConfig"
+          : code === "payment_provider_rejected_request" || code === "payment_provider_unavailable"
+            ? "support.providerError"
+            : "support.errorGeneric");
+      }
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [method, amount, clientSecret, retry]);
 
   function chooseAmount(next: SupportAmount) {
-    if (creatingIntent) return;
+    if (paymentLocked || next === amount) return;
     setAmount(next);
     setClientSecret("");
     setReturning(false);
-    setError("");
+    setError(null);
   }
 
-  function changeAmount() {
+  function chooseMethod(next: "stripe" | "pix") {
+    if (paymentLocked || next === method) return;
+    setMethod(next);
     setClientSecret("");
     setReturning(false);
-    setError("");
+    setError(null);
   }
 
   const appearance: StripeElementsOptions["appearance"] = {
@@ -133,7 +142,7 @@ export default function Support() {
                   type="button"
                   className={`support-amount${selected ? " selected" : ""}`}
                   aria-pressed={selected}
-                  disabled={creatingIntent || Boolean(clientSecret)}
+                  disabled={paymentLocked}
                   onClick={() => chooseAmount(option.amount)}
                 >
                   {formatSupportAmount(option.amount, locale)}
@@ -142,15 +151,16 @@ export default function Support() {
             })}
           </div>
 
-          <div className="support-methods" role="group" aria-label={t("support.method")}>
-            <button type="button" className={"support-amount" + (method === "stripe" ? " selected" : "")}
-              aria-pressed={method === "stripe"} disabled={creatingIntent || Boolean(clientSecret)} onClick={() => { setMethod("stripe"); setError(""); }}>
-              <CreditCard size={18}/> Stripe
-            </button>
-            <button type="button" className={"support-amount" + (method === "pix" ? " selected" : "")}
-              aria-pressed={method === "pix"} disabled={creatingIntent || Boolean(clientSecret)} onClick={() => { setMethod("pix"); setError(""); }}>
-              <QrCode size={18}/> Pix
-            </button>
+          <div className="support-method-picker">
+            <span id="support-method-label" className="support-method-label">{t("support.method")}</span>
+            <div className="support-methods" data-method={method} role="group" aria-labelledby="support-method-label">
+              <button type="button" aria-pressed={method === "stripe"} disabled={paymentLocked} onClick={() => chooseMethod("stripe")}>
+                <CreditCard size={18} aria-hidden="true"/> {t("support.card")}
+              </button>
+              <button type="button" aria-pressed={method === "pix"} disabled={paymentLocked} onClick={() => chooseMethod("pix")}>
+                <QrCode size={18} aria-hidden="true"/> Pix
+              </button>
+            </div>
           </div>
           {method === "pix" && <PixPayment key={amount} amount={amount}/>}
           {method === "stripe" && !stripePromise && (
@@ -160,11 +170,15 @@ export default function Support() {
           )}
 
           {method === "stripe" && !clientSecret && stripePromise && (
-            <div className="support-continue-area">
-              {error && <p className="support-error" role="alert">{error}</p>}
-              <button className="button support-primary-button" type="button" onClick={preparePayment} disabled={creatingIntent}>
-                {creatingIntent ? <><LoaderCircle className="support-spin" size={17} />{t("support.preparing")}</> : t("support.continue", { amount: formatSupportAmount(amount, locale) })}
-              </button>
+            <div className="support-payment-section support-auto-prepare" aria-busy={!error}>
+              {error ? <>
+                <p className="support-error" role="alert">{t(error)}</p>
+                <button className="button support-secondary-button" type="button" onClick={() => { setError(null); setRetry(value => value + 1); }}>
+                  {t("common.retry")}
+                </button>
+              </> : <div className="support-loading" role="status">
+                <LoaderCircle className="support-spin" size={20} aria-hidden="true"/>{t("support.preparing")}
+              </div>}
             </div>
           )}
 
@@ -187,7 +201,7 @@ export default function Support() {
                   loader: "auto",
                 }}
               >
-                <SupportPaymentForm amount={amount} clientSecret={clientSecret} returning={returning} onChangeAmount={changeAmount} />
+                <SupportPaymentForm amount={amount} clientSecret={clientSecret} returning={returning} onPaymentLock={setPaymentLocked} />
               </Elements>
             </div>
           )}

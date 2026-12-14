@@ -8,7 +8,7 @@ type Props = {
   amount: SupportAmount;
   clientSecret: string;
   returning?: boolean;
-  onChangeAmount: () => void;
+  onPaymentLock: (locked: boolean) => void;
 };
 
 type ResultState = "form" | "processing" | "success";
@@ -25,11 +25,12 @@ function clearReturnQuery() {
   window.history.replaceState({}, "", `${window.location.pathname}#/apoiar`);
 }
 
-export default function SupportPaymentForm({ amount, clientSecret, returning = false, onChangeAmount }: Props) {
+export default function SupportPaymentForm({ amount, clientSecret, returning = false, onPaymentLock }: Props) {
   const stripe = useStripe();
   const elements = useElements();
   const { locale, t } = useLocale();
   const [submitting, setSubmitting] = useState(false);
+  const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<ResultState>(returning ? "processing" : "form");
 
@@ -42,6 +43,7 @@ export default function SupportPaymentForm({ amount, clientSecret, returning = f
       if (error || !paymentIntent) {
         setMessage(error?.message || t("support.errorGeneric"));
         setResult("form");
+        onPaymentLock(false);
         return;
       }
       if (paymentIntent.status === "succeeded") {
@@ -54,43 +56,54 @@ export default function SupportPaymentForm({ amount, clientSecret, returning = f
       }
       setMessage(t("support.errorGeneric"));
       setResult("form");
+      onPaymentLock(false);
+    }).catch(() => {
+      if (!active) return;
+      clearReturnQuery();
+      setMessage(t("support.errorGeneric"));
+      setResult("form");
+      onPaymentLock(false);
     });
     return () => { active = false; };
-  }, [clientSecret, returning, stripe, t]);
+  }, [clientSecret, returning, stripe, t, onPaymentLock]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!stripe || !elements || submitting) return;
+    if (!stripe || !elements || !ready || submitting) return;
     setSubmitting(true);
+    onPaymentLock(true);
     setMessage("");
-
-    const submitResult = await elements.submit();
-    if (submitResult.error) {
-      setMessage(submitResult.error.message || t("support.errorGeneric"));
-      setSubmitting(false);
-      return;
-    }
-
-    const confirmation = await stripe.confirmPayment({
-      elements,
-      confirmParams: { return_url: returnUrl(amount) },
-      redirect: "if_required",
-    });
-
-    if (confirmation.error) {
-      setMessage(confirmation.error.message || t("support.errorGeneric"));
-      setSubmitting(false);
-      return;
-    }
-
-    if (confirmation.paymentIntent?.status === "succeeded") {
-      setResult("success");
-    } else if (confirmation.paymentIntent?.status === "processing") {
-      setResult("processing");
-    } else {
+    let keepLocked = false;
+    try {
+      const submitResult = await elements.submit();
+      if (submitResult.error) {
+        setMessage(submitResult.error.message || t("support.errorGeneric"));
+        return;
+      }
+      const confirmation = await stripe.confirmPayment({
+        elements,
+        confirmParams: { return_url: returnUrl(amount) },
+        redirect: "if_required",
+      });
+      if (confirmation.error) {
+        setMessage(confirmation.error.message || t("support.errorGeneric"));
+        return;
+      }
+      if (confirmation.paymentIntent?.status === "succeeded") {
+        keepLocked = true;
+        setResult("success");
+      } else if (confirmation.paymentIntent?.status === "processing" || confirmation.paymentIntent?.status === "requires_capture") {
+        keepLocked = true;
+        setResult("processing");
+      } else {
+        setMessage(t("support.errorGeneric"));
+      }
+    } catch {
       setMessage(t("support.errorGeneric"));
+    } finally {
+      setSubmitting(false);
+      onPaymentLock(keepLocked);
     }
-    setSubmitting(false);
   }
 
   if (result === "success") {
@@ -123,13 +136,13 @@ export default function SupportPaymentForm({ amount, clientSecret, returning = f
     <form className="support-payment-form" onSubmit={submit}>
       <div className="support-payment-heading">
         <span className="support-secure-label"><LockKeyhole size={15} />{t("support.secure")}</span>
-        <button className="support-change-button" type="button" onClick={onChangeAmount} disabled={submitting}>
-          {t("support.changeAmount")}
-        </button>
       </div>
-      <PaymentElement options={{ layout: "tabs" }} />
+      <PaymentElement options={{ layout: "tabs", paymentMethodOrder: ["card"] }} onReady={() => setReady(true)} onLoadError={event => {
+        setReady(false);
+        setMessage(event.error.message || t("support.errorGeneric"));
+      }} />
       {message && <p className="support-error" role="alert">{message}</p>}
-      <button className="button support-primary-button support-pay-button" type="submit" disabled={!stripe || !elements || submitting}>
+      <button className="button support-primary-button support-pay-button" type="submit" disabled={!stripe || !elements || !ready || submitting}>
         {submitting ? <><LoaderCircle className="support-spin" size={17} />{t("support.processing")}</> : t("support.pay", { amount: formattedAmount })}
       </button>
     </form>

@@ -1,5 +1,6 @@
 export const pt = {
   "support.method": "Forma de pagamento",
+  "support.card": "Cartão",
   "support.pixTitle": "Pagamento via Pix",
   "support.pixQrAlt": "QR Code Pix do valor selecionado",
   "support.pixInstructions": "Escaneie o QR Code no aplicativo do seu banco ou copie o código abaixo e use o Pix Copia e Cola.",
@@ -316,6 +317,7 @@ export type TranslationKey = keyof typeof pt;
 
 export const en: Record<TranslationKey, string> = {
   "support.method": "Payment method",
+  "support.card": "Card",
   "support.pixTitle": "Pay with Pix",
   "support.pixQrAlt": "Pix QR code for the selected amount",
   "support.pixInstructions": "Scan the QR code in your banking app or copy the code below and use Pix copy and paste.",
@@ -494,6 +496,7 @@ export const en: Record<TranslationKey, string> = {
 
 export const es: Record<TranslationKey, string> = {
   "support.method": "Método de pago",
+  "support.card": "Tarjeta",
   "support.pixTitle": "Pago con Pix",
   "support.pixQrAlt": "Código QR Pix del importe seleccionado",
   "support.pixInstructions": "Escanea el código QR en tu aplicación bancaria o copia el código de abajo y usa Pix Copia y Pega.",

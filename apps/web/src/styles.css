@@ -2430,8 +2430,19 @@ button:active, .button:active, .edit-pencil:active { transform: scale(.98); }
 .localized-file-input:has(input:disabled) { opacity: .55; }
 
 /* Payment method selector and direct Pix payment. */
-.support-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
-.support-methods .support-amount { display: flex; align-items: center; justify-content: center; gap: 8px; }
+/* Segmented payment selector: distinct olive accent and one moving thumb. */
+.support-method-picker { margin-top: 23px; min-width: 0; }
+.support-method-label { display: block; font-size: 13px; font-weight: 650; color: var(--muted); margin-bottom: 9px; }
+.support-methods { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0; padding: 4px; border: 1px solid #c9cdbd; border-radius: 999px; background: #e9ebdf; }
+.support-methods::before { content: ""; position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: #596344; box-shadow: 0 2px 5px #303a2426; transition: transform 260ms cubic-bezier(.22,.8,.25,1); }
+.support-methods[data-method="pix"]::before { transform: translateX(100%); }
+.support-methods button { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px; min-height: 42px; border: 0; border-radius: 999px; background: transparent; color: #4c563d; font-weight: 650; transition: color 180ms ease; }
+.support-methods button[aria-pressed="true"] { color: #fffaf2; }
+.support-methods button:focus-visible { outline: 2px solid var(--olive); outline-offset: 3px; }
+.support-methods button:disabled { cursor: default; }
+.support-loading { display: flex; justify-content: center; align-items: center; gap: 10px; color: var(--muted); min-height: 70px; font-size: 14px; }
+.support-auto-prepare { display: grid; gap: 12px; }
+@media (prefers-reduced-motion: reduce) { .support-methods::before, .support-methods button { transition: none; } }
 .pix-payment { display: flex; flex-direction: column; gap: 12px; }
 .pix-qr-wrap { display: flex; justify-content: center; }
 .pix-qr { display: block; width: min(240px, 100%); height: auto; background: white; }
@@ -2439,3 +2450,33 @@ button:active, .button:active, .edit-pencil:active { transform: scale(.98); }
 .pix-code-label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .pix-code { width: 100%; box-sizing: border-box; resize: vertical; font-family: monospace; overflow-wrap: anywhere; font-size: .8rem; }
 .pix-payment .support-primary-button { display: flex; justify-content: center; align-items: center; gap: 8px; }
+
+/* Use available content width, not device width: desktop sidebars also occupy space. */
+.support-page { container-type: inline-size; width: 100%; max-width: 1080px; margin: 0 auto; min-width: 0; }
+.support-hero { margin-bottom: 26px; }
+.support-layout { grid-template-columns: minmax(0,1fr); gap: 20px; }
+.support-main-card, .support-kofi-card { min-width: 0; padding: clamp(16px, 3.5cqi, 30px); }
+.support-card-heading { gap: 12px; margin-bottom: 17px; }
+.support-amount-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.support-amount { min-height: 48px; padding: 10px 6px; white-space: nowrap; font-size: 14px; }
+.support-payment-section { margin-top: 22px; padding-top: 20px; min-width: 0; }
+.support-payment-form { min-width: 0; gap: 16px; }
+.support-payment-title { margin-bottom: 14px; }
+.support-continue-area { align-items: stretch; margin-top: 22px; padding-top: 20px; }
+.support-kofi-card { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 13px; }
+.support-kofi-card .support-secondary-button { grid-column: 1 / -1; }
+.pix-code { min-width: 0; }
+@container (min-width: 520px) { .support-amount-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+@container (min-width: 850px) {
+  .support-layout { grid-template-columns: minmax(0,1fr) 270px; gap: 24px; }
+  .support-kofi-card { display: flex; flex-direction: column; }
+}
+@media (max-width: 620px) {
+  .support-page { margin: 0 auto; }
+  .support-hero { margin-bottom: 20px; }
+  .support-hero h1 { font-size: clamp(1.5rem, 6vw, 1.8rem); }
+  .support-layout { gap: 16px; }
+  .support-card-heading h2 { font-size: 17px; }
+  .support-payment-section { margin-top: 19px; padding-top: 18px; }
+  .support-method-picker { margin-top: 20px; }
+}
