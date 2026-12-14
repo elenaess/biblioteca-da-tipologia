@@ -1,31 +1,41 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { legalRoute, legalHomePath, legalSiteHref } from "../apps/web/src/legal-route";
+import { legalContent } from "../apps/web/src/legal-content";
 const read = (path: string) => readFileSync(new URL("../apps/web/" + path, import.meta.url), "utf8");
-test("legal documents are public static HTML with cross-links and Google data disclosure", () => {
-  const privacy = read("privacidade.html");
-  const terms = read("termos.html");
-  for (const html of [privacy, terms]) {
-    assert.match(html, /<h1>/);
-    assert.match(html, /mailto:/);
-    assert.match(html, /href="\.\/legal\.css"/);
-    assert.doesNotMatch(html, /<script/);
-  }
-  assert.match(privacy, /Login e dados do Google/);
-  assert.match(privacy, /Exclusão de conta/);
-  assert.match(terms, /privacidade\.html/);
-  assert.match(privacy, /termos\.html/);
-  assert.match(read("src/App.tsx"), /<LegalLinks\/>/);
-});
 
-import { legalRoute } from "../apps/web/src/legal-route";
-test("public legal documents are explicit build entries with an SPA fallback", () => {
-  for (const path of ["/privacidade", "/privacidade.html", "/privacidade/", "/biblioteca-da-tipologia/privacidade.html"]) assert.equal(legalRoute(path), "privacidade");
-  for (const path of ["/termos", "/termos.html", "/termos/"]) assert.equal(legalRoute(path), "termos");
-  assert.equal(legalRoute("/"), null);
-  assert.equal(legalRoute("/conta"), null);
-  const vite = read("vite.config.ts");
-  assert.match(vite, /privacidade: fileURLToPath/);
-  assert.match(vite, /termos: fileURLToPath/);
-  assert.match(read("src/main.tsx"), /showLegalDocument\(legal\)/);
+test("public legal pages contain full policy copy even without JavaScript and use the site theme", () => {
+  for (const kind of ["privacidade","termos"] as const) {
+    const html = read(kind+".html");
+    assert.match(html, /class="site-header"/);
+    assert.match(html, /brand-symbol\.png/);
+    assert.match(html, /src\/styles\.css/);
+    assert.match(html, /src="\/src\/main\.tsx"/);
+    assert.match(html, /<details class="legal-index">/);
+    assert.match(html, /mailto:/);
+    assert.doesNotMatch(html, /class="section-heading"|class="contact-button"|←/);
+    for (const section of legalContent[kind].sections) assert.ok(html.includes(section.html));
+  }
+  assert.match(read("privacidade.html"), /Login e dados do Google/);
+  assert.match(read("privacidade.html"), /Exclusão de conta/);
+});
+test("direct legal routes stay separate from hash navigation, including GitHub project hosting", () => {
+  for (const p of ["/privacidade","/privacidade.html","/privacidade/","/biblioteca-da-tipologia/privacidade.html"]) assert.equal(legalRoute(p),"privacidade");
+  for (const p of ["/termos","/termos.html","/termos/"]) assert.equal(legalRoute(p),"termos");
+  assert.equal(legalRoute("/"),null);
+  assert.equal(legalRoute("/conta"),null);
+  assert.equal(legalHomePath("/biblioteca-da-tipologia/privacidade.html"),"/biblioteca-da-tipologia/");
+  assert.equal(legalSiteHref("/privacidade","/conta"),"/#/conta");
+  assert.equal(legalSiteHref("/termos.html","/"),"/");
+  assert.equal(legalSiteHref("/biblioteca-da-tipologia/termos.html","/artigos"),"/biblioteca-da-tipologia/#/artigos");
+  const vite=read("vite.config.ts");
+  assert.match(vite,/privacidade: fileURLToPath/);
+  assert.match(vite,/termos: fileURLToPath/);
+  const app=read("src/App.tsx");
+  assert.match(app,/<MemoryRouter/);
+  assert.match(app,/<LegalLinks\/>/);
+  assert.match(app,/<Layout legalDocument=/);
+  assert.match(app,/<LegalPage kind="privacidade"/);
+  assert.match(read("src/main.tsx"),/<App legalDocument=/);
 });

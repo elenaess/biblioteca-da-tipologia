@@ -1,3 +1,4 @@
+import { legalRoute } from "../legal-route";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
   dateLocale,
@@ -41,7 +42,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   }, []);
   useEffect(() => {
     document.documentElement.lang = locale === "pt" ? "pt-BR" : locale === "en" ? "en-US" : "es-MX";
-    document.title = locale === "en" ? "The Typology Archive" : "Biblioteca da Tipologia";
+    if (!legalRoute(window.location.pathname)) document.title = locale === "en" ? "The Typology Archive" : "Biblioteca da Tipologia";
   }, [locale]);
   const value = useMemo<LocaleContextValue>(() => ({
     locale,

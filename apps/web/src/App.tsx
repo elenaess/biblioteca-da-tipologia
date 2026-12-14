@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, type CSSProperties } from "react";
 import {
   HashRouter,
+  MemoryRouter,
   Routes,
   Route,
   NavLink,
@@ -24,6 +25,9 @@ import Book from "./pages/Book";
 import { Publications, PublicationDetail } from "./pages/Publications";
 import Account from "./pages/Account";
 import LegalLinks from "./components/LegalLinks";
+import LegalPage from "./pages/LegalPage";
+import { legalSiteHref, type LegalKind } from "./legal-route";
+import type { ReactNode } from "react";
 const Support = lazy(() => import("./pages/Support")); // BDT_SUPPORT_PAYMENTS_V1
 const SemanticReader = lazy(() => import("./reader/WebReader"));
 const Admin = lazy(() =>
@@ -35,7 +39,16 @@ const BookEditor = lazy(() =>
 const PublicationEditor = lazy(() =>
   import("./pages/Admin").then((m) => ({ default: m.PublicationEditor })),
 );
-function Layout() {
+function ShellLink({ direct, to, children, className, label, nav = false, end = false }: {
+  direct: boolean; to: string; children: ReactNode; className?: string; label?: string; nav?: boolean; end?: boolean;
+}) {
+  if (direct) return <a href={legalSiteHref(window.location.pathname, to)} className={className} aria-label={label}>{children}</a>;
+  return nav ? <NavLink to={to} end={end} className={className} aria-label={label}>{children}</NavLink>
+    : <Link to={to} className={className} aria-label={label}>{children}</Link>;
+}
+
+function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
+  const direct = Boolean(legalDocument);
   const { user, profile, role, preview } = useLibrary();
   const { locale, t } = useLocale();
   const location = useLocation();
@@ -49,51 +62,53 @@ function Layout() {
   return (
     <div className="app-shell">
       <aside className="sidebar desktop-sidebar">
-        <Link className="header-brand desktop-wordmark-link" to="/" aria-label={t("nav.library")}>
+        <ShellLink direct={direct} className="header-brand desktop-wordmark-link" to="/" label={t("nav.library")}>
           <img className="desktop-wordmark-image locale-wordmark-image" src={wordmark} alt={t("nav.library")} />
-        </Link>
+        </ShellLink>
         <div className="sidebar-divider" />
         <nav className="sidebar-nav" aria-label={t("nav.library")}>
-          <NavLink end to="/"><LibraryBig size={20} /><span>{t("nav.library")}</span></NavLink>
-          <NavLink to="/textos-base"><BookOpen size={20} /><span>{t("nav.readings")}</span></NavLink>
-          <NavLink to="/artigos"><FileText size={20} /><span>{t("nav.articles")}</span></NavLink>
-          <NavLink to="/conta"><UserRound size={20} /><span>{t("nav.account")}</span></NavLink>
-          {canManage(role) && <NavLink to="/admin"><ShieldCheck size={20} /><span>{t("nav.admin")}</span></NavLink>}
-          <NavLink to="/apoiar"><Heart size={20} /><span>{t("nav.support")}</span></NavLink>
+          <ShellLink direct={direct} nav end to="/"><LibraryBig size={20} /><span>{t("nav.library")}</span></ShellLink>
+          <ShellLink direct={direct} nav to="/textos-base"><BookOpen size={20} /><span>{t("nav.readings")}</span></ShellLink>
+          <ShellLink direct={direct} nav to="/artigos"><FileText size={20} /><span>{t("nav.articles")}</span></ShellLink>
+          <ShellLink direct={direct} nav to="/conta"><UserRound size={20} /><span>{t("nav.account")}</span></ShellLink>
+          {canManage(role) && <ShellLink direct={direct} nav to="/admin"><ShieldCheck size={20} /><span>{t("nav.admin")}</span></ShellLink>}
+          <ShellLink direct={direct} nav to="/apoiar"><Heart size={20} /><span>{t("nav.support")}</span></ShellLink>
         </nav>
       </aside>
       <div className="main-shell">
         <header className="site-header">
-          <Link className="header-brand" to="/" aria-label={t("nav.library")}>
+          <ShellLink direct={direct} className="header-brand" to="/" label={t("nav.library")}>
             <img className="header-symbol" src="./brand-symbol.png" alt="" />
             <span className="header-wordmark" aria-hidden="true">
               <span className="wordmark-title"><span className="wordmark-initial">B</span>IBLIOTECA</span>
               <span className="wordmark-subtitle">{"DA TIPOLOGIA".split("").map((letter, i) => <span key={i}>{letter === " " ? "\u00a0" : letter}</span>)}</span>
             </span>
-          </Link>
+          </ShellLink>
           <nav className="header-nav" aria-label={t("nav.library")} data-active={activeNav >= 0} style={navStyle}>
-            <NavLink end to="/"><LibraryBig size={20} /><span>{t("nav.library")}</span></NavLink>
-            <NavLink to="/textos-base"><BookOpen size={20} /><span>{t("nav.readings")}</span></NavLink>
-            <NavLink to="/artigos"><FileText size={20} /><span>{t("nav.articles")}</span></NavLink>
-            <NavLink to="/conta"><UserRound size={20} /><span>{t("nav.account")}</span></NavLink>
-            {canManage(role) && <NavLink to="/admin"><ShieldCheck size={20} /><span>{t("nav.admin")}</span></NavLink>}
+            <ShellLink direct={direct} nav end to="/"><LibraryBig size={20} /><span>{t("nav.library")}</span></ShellLink>
+            <ShellLink direct={direct} nav to="/textos-base"><BookOpen size={20} /><span>{t("nav.readings")}</span></ShellLink>
+            <ShellLink direct={direct} nav to="/artigos"><FileText size={20} /><span>{t("nav.articles")}</span></ShellLink>
+            <ShellLink direct={direct} nav to="/conta"><UserRound size={20} /><span>{t("nav.account")}</span></ShellLink>
+            {canManage(role) && <ShellLink direct={direct} nav to="/admin"><ShieldCheck size={20} /><span>{t("nav.admin")}</span></ShellLink>}
           </nav>
-          <Link className="account-link" to="/conta" aria-label={t("nav.account")}>
+          <ShellLink direct={direct} className="account-link" to="/conta" label={t("nav.account")}>
             <span>{(profile?.display_name || user?.user_metadata.full_name)?.split(" ")[0] || t("account.continueGoogle")}</span>
             <div className="avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" referrerPolicy="no-referrer" /> : <UserRound size={18} />}</div>
-          </Link>
+          </ShellLink>
         </header>
-        {preview && (
+        {preview && !legalDocument && (
           <div className="preview-banner">
             <span>{t("mobile.preview")}</span>
             <span>{t("library.subtitle")}</span>
             <Link to="/editor">{t("common.edit")} <ArrowUpRight size={14} /></Link>
           </div>
         )}
-        <main id="main" key={location.pathname} className="route-content">
+        <main id="main" tabIndex={-1} key={location.pathname} className="route-content">
           <Suspense fallback={<div className="empty">{t("common.loading")}</div>}>
             <Routes>
               <Route path="/" element={<Library />} />
+              <Route path="/privacidade" element={<LegalPage kind="privacidade"/>} />
+              <Route path="/termos" element={<LegalPage kind="termos"/>} />
               <Route path="/livro/:id" element={<Book />} />
               <Route path="/livro/:id/ler" element={<SemanticReader />} />
               <Route path="/textos-base" element={<Publications base />} />
@@ -114,14 +129,14 @@ function Layout() {
     </div>
   );
 }
-export default function App() {
+export default function App({ legalDocument }: { legalDocument?: LegalKind }) {
   const { t } = useLocale();
-  return (
-    <LibraryProvider>
-      <HashRouter>
-        <a className="skip-link" href="#main">{t("book.backLibrary")}</a>
-        <Layout />
-      </HashRouter>
-    </LibraryProvider>
-  );
+  const content = <>
+    <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); document.getElementById("main")?.focus(); document.getElementById("main")?.scrollIntoView(); }}>{t("book.backLibrary")}</a>
+    <Layout legalDocument={legalDocument}/>
+  </>;
+  return <LibraryProvider>{legalDocument
+    ? <MemoryRouter initialEntries={["/" + legalDocument]}>{content}</MemoryRouter>
+    : <HashRouter>{content}</HashRouter>}
+  </LibraryProvider>;
 }
