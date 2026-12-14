@@ -1,4 +1,13 @@
 export const pt = {
+  "support.method": "Forma de pagamento",
+  "support.pixTitle": "Pagamento via Pix",
+  "support.pixQrAlt": "QR Code Pix do valor selecionado",
+  "support.pixInstructions": "Escaneie o QR Code no aplicativo do seu banco ou copie o código abaixo e use o Pix Copia e Cola.",
+  "support.pixCopyCode": "Pix Copia e Cola",
+  "support.pixCopy": "Copiar código Pix",
+  "support.pixCopied": "Código copiado",
+  "support.pixCopyFailed": "Selecione e copie o código manualmente.",
+  "support.pixNote": "Confira o nome do recebedor e o valor no aplicativo do banco antes de confirmar. O pagamento é direto via Pix e não possui confirmação automática nesta página.",
   "admin.area": "Área administrativa",
   "admin.gate": "Entre com uma conta autorizada para gerenciar o acervo.",
   "admin.myAccount": "Ir para minha conta",
@@ -306,6 +315,15 @@ export const pt = {
 export type TranslationKey = keyof typeof pt;
 
 export const en: Record<TranslationKey, string> = {
+  "support.method": "Payment method",
+  "support.pixTitle": "Pay with Pix",
+  "support.pixQrAlt": "Pix QR code for the selected amount",
+  "support.pixInstructions": "Scan the QR code in your banking app or copy the code below and use Pix copy and paste.",
+  "support.pixCopyCode": "Pix copy and paste",
+  "support.pixCopy": "Copy Pix code",
+  "support.pixCopied": "Code copied",
+  "support.pixCopyFailed": "Select and copy the code manually.",
+  "support.pixNote": "Check the recipient name and amount in your banking app before confirming. This is a direct Pix payment; this page does not automatically confirm receipt.",
   "admin.area": "Administration area",
   "admin.gate": "Sign in with an authorized account to manage the collection.",
   "admin.myAccount": "Go to my account",
@@ -475,6 +493,15 @@ export const en: Record<TranslationKey, string> = {
 };
 
 export const es: Record<TranslationKey, string> = {
+  "support.method": "Método de pago",
+  "support.pixTitle": "Pago con Pix",
+  "support.pixQrAlt": "Código QR Pix del importe seleccionado",
+  "support.pixInstructions": "Escanea el código QR en tu aplicación bancaria o copia el código de abajo y usa Pix Copia y Pega.",
+  "support.pixCopyCode": "Pix Copia y Pega",
+  "support.pixCopy": "Copiar código Pix",
+  "support.pixCopied": "Código copiado",
+  "support.pixCopyFailed": "Selecciona y copia el código manualmente.",
+  "support.pixNote": "Comprueba el nombre del destinatario y el importe en tu aplicación bancaria antes de confirmar. El pago se realiza directamente por Pix y esta página no confirma automáticamente la recepción.",
   "admin.area": "Área administrativa",
   "admin.gate": "Inicia sesión con una cuenta autorizada para gestionar el acervo.",
   "admin.myAccount": "Ir a mi cuenta",

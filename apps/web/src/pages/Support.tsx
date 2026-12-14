@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe, type StripeElementsOptions } from "@stripe/stripe-js";
-import { ArrowUpRight, Coffee, LoaderCircle } from "lucide-react";
+import { ArrowUpRight, Coffee, LoaderCircle, CreditCard, QrCode } from "lucide-react";
+import PixPayment from "../components/PixPayment";
 import SupportPaymentForm from "../components/SupportPaymentForm";
 import { useLocale } from "../i18n/LocaleContext";
 import {
@@ -30,6 +31,7 @@ export default function Support() {
   const { locale, t } = useLocale();
   const returned = useMemo(initialReturnState, []);
   const [amount, setAmount] = useState<SupportAmount>(returned.amount);
+  const [method, setMethod] = useState<"stripe" | "pix">("stripe");
   const [clientSecret, setClientSecret] = useState(returned.clientSecret);
   const [returning, setReturning] = useState(Boolean(returned.clientSecret));
   const [creatingIntent, setCreatingIntent] = useState(false);
@@ -140,13 +142,24 @@ export default function Support() {
             })}
           </div>
 
-          {!stripePromise && (
+          <div className="support-methods" role="group" aria-label={t("support.method")}>
+            <button type="button" className={"support-amount" + (method === "stripe" ? " selected" : "")}
+              aria-pressed={method === "stripe"} disabled={creatingIntent || Boolean(clientSecret)} onClick={() => { setMethod("stripe"); setError(""); }}>
+              <CreditCard size={18}/> Stripe
+            </button>
+            <button type="button" className={"support-amount" + (method === "pix" ? " selected" : "")}
+              aria-pressed={method === "pix"} disabled={creatingIntent || Boolean(clientSecret)} onClick={() => { setMethod("pix"); setError(""); }}>
+              <QrCode size={18}/> Pix
+            </button>
+          </div>
+          {method === "pix" && <PixPayment key={amount} amount={amount}/>}
+          {method === "stripe" && !stripePromise && (
             <div className="support-continue-area">
               <p className="support-error" role="alert">{t("support.invalidConfig")}</p>
             </div>
           )}
 
-          {!clientSecret && stripePromise && (
+          {method === "stripe" && !clientSecret && stripePromise && (
             <div className="support-continue-area">
               {error && <p className="support-error" role="alert">{error}</p>}
               <button className="button support-primary-button" type="button" onClick={preparePayment} disabled={creatingIntent}>
@@ -155,7 +168,7 @@ export default function Support() {
             </div>
           )}
 
-          {clientSecret && stripePromise && (
+          {method === "stripe" && clientSecret && stripePromise && (
             <div className="support-payment-section">
               <div className="support-card-heading support-payment-title">
                 <div>
