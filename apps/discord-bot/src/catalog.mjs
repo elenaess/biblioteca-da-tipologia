@@ -23,7 +23,7 @@ export function createCatalog(url, key) {
   }
   async function books() {
     const list = await rows('book_readers', {
-      select: 'book_id,revision,format,books!inner(id,title,authors,topics,status)',
+      select: 'book_id,revision,format,toc,books!inner(id,title,authors,topics,status)',
       format: 'in.(markdown,txt)', processing_status: 'eq.ready',
       'books.status': 'eq.published', 'books.topics': 'cs.{eneagrama}', order: 'book_id.asc'
     });
