@@ -263,6 +263,13 @@ function BookEditorForm() {
   const [translators, setTranslators] = useState(b.translators.join("; "));
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [r2Enabled, setR2Enabled] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void repository?.r2Available().then(value => { if (active) setR2Enabled(value); });
+    return () => { active = false; };
+  }, []);
+  const saved = books.find(book => book.id === id);
   const set = (key: keyof Book, value: any) =>
     setB((x) => ({ ...x, [key]: value }));
   async function save(e: React.FormEvent) {
@@ -278,6 +285,7 @@ function BookEditorForm() {
               file_path: null,
               file_name: null,
               file_size: null,
+              ...(b.file_provider !== undefined ? { file_provider: "supabase" as const } : {}),
             }
           : { drive_id: null, resource_key: null };
       if (b.source_type === "upload" && !b.file_path)
@@ -328,6 +336,23 @@ function BookEditorForm() {
       setBusy(false);
     }
   }
+  async function migrateOriginal() {
+    if (!repository || !saved || busy || uploading || !r2Enabled) return;
+    if (!confirm("Copiar este original para o R2? A ficha, os capítulos e o progresso serão preservados. A cópia do Supabase será mantida como segurança.")) return;
+    setUploading(true);
+    setProcessing("Copiando original para o R2…");
+    try {
+      await repository.migrateBookToR2(saved.id);
+      setB(current => ({ ...current, file_provider: "r2" }));
+      await reload();
+      notice("Original copiado para o R2. A cópia antiga foi preservada.");
+    } catch (e) {
+      notice(e instanceof Error ? e.message : "Não foi possível copiar o arquivo.");
+    } finally {
+      setProcessing("");
+      setUploading(false);
+    }
+  }
   async function pdf(file?: File) {
     if (!file || uploading) return;
     setUploading(true);
@@ -335,7 +360,7 @@ function BookEditorForm() {
       const format = bookFormat(file.name),
         revision = crypto.randomUUID();
       setProcessing("Enviando arquivo original…");
-      const uploaded = await repository!.uploadBook(file, b.id, format);
+      const uploaded = await repository!.uploadBook(file, b.id, format, r2Enabled ? "r2" : "supabase");
       let result: NormalizedBook | null = null,
         message = "";
       try {
@@ -360,6 +385,7 @@ function BookEditorForm() {
       setB((x) => ({
         ...x,
         ...uploaded,
+        file_provider: "file_provider" in uploaded ? uploaded.file_provider : x.file_provider !== undefined ? "supabase" : undefined,
         source_type: "upload",
         title:
           x.title ||
@@ -536,6 +562,17 @@ function BookEditorForm() {
                 </strong>
               )}
             </label>
+          )}
+          {b.source_type === "upload" && (
+            <div>
+              {b.file_path && <p>Original atual: {b.file_provider === "r2" ? "Cloudflare R2" : "Supabase Storage"}</p>}
+              <p>Novos envios: {r2Enabled ? "Cloudflare R2" : "Supabase Storage"}</p>
+              {r2Enabled && saved?.source_type === "upload" && saved.file_provider === "supabase" && saved.file_path === b.file_path && b.file_provider !== "r2" && (
+                <button type="button" className="button secondary" disabled={busy || uploading} onClick={() => void migrateOriginal()}>
+                  <Upload size={17}/> Copiar original para o R2
+                </button>
+              )}
+            </div>
           )}
           {processing && <p role="status">{processing}</p>}
         </fieldset>

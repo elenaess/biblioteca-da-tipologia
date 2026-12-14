@@ -199,8 +199,12 @@ export class Repository {
   async deleteBook(id: string): Promise<string | null> {
     // Use the stored record, never the unsaved editor state.
     const { data: current, error: lookupError } = await this.client
-      .from("books").select("id,source_type,file_path").eq("id", id).single();
+      .from("books").select("*").eq("id", id).single();
     if (lookupError) throw lookupError;
+    if (current.source_type === "upload" && current.file_provider === "r2") {
+      const result = await this.r2Request<{ warning: string | null }>({ action: "delete", bookId: id });
+      return result.warning;
+    }
     const { data: removed, error } = await this.client
       .from("books").delete().eq("id", id).select("id").single();
     if (error || !removed) throw error || new Error("Livro não excluído.");
@@ -244,7 +248,52 @@ export class Repository {
     if (error) throw error;
     return { file_path, file_name: file.name, file_size: file.size };
   }
-  async uploadBook(file: File, bookId: string, format: string) {
+  private async r2Request<T>(body: Record<string, unknown>): Promise<T> {
+    const { data, error } = await this.client.functions.invoke("book-storage", { body });
+    if (error) throw new Error("Não foi possível acessar o armazenamento R2. Confira a configuração e tente novamente.");
+    if (!data || data.error) throw new Error(data?.error || "Resposta inválida do armazenamento.");
+    return data as T;
+  }
+  async r2Available(): Promise<boolean> {
+    try {
+      const { available } = await this.r2Request<{ available: boolean }>({ action: "status" });
+      return available === true;
+    } catch { return false; }
+  }
+  private async putR2(path: string, bytes: Blob, mime: string) {
+    const { url } = await this.r2Request<{ url: string }>({
+      action: "prepare", path, size: bytes.size,
+    });
+    const response = await fetch(url, {
+      method: "PUT", headers: { "Content-Type": mime }, body: bytes,
+    });
+    if (!response.ok) throw new Error("Falha ao enviar o arquivo ao R2.");
+    await this.r2Request({ action: "verify", path, size: bytes.size });
+  }
+  async migrateBookToR2(id: string) {
+    const { data, error } = await this.client.from("books").select("*").eq("id", id).single();
+    if (error) throw error;
+    const book = data as Book;
+    if (book.source_type !== "upload" || !book.file_path || book.file_provider !== "supabase")
+      throw new Error("Este livro não possui um original no Supabase para copiar.");
+    const { data: original, error: downloadError } = await this.client.storage
+      .from("library-files").download(book.file_path);
+    if (downloadError || !original) throw downloadError || new Error("Original indisponível.");
+    if (original.size !== book.file_size) throw new Error("O tamanho do original diverge do catálogo.");
+    const extension = book.file_path.split(".").pop() || "";
+    const mime: Record<string, string> = {
+      pdf: "application/pdf", epub: "application/epub+zip", html: "text/html",
+      md: "text/markdown", txt: "text/plain",
+    };
+    if (!mime[extension]) throw new Error("Formato incompatível.");
+    await this.putR2(book.file_path, original, mime[extension]);
+    // Keep the original copy and path: reader revisions, IDs and progress stay valid.
+    const { error: updateError } = await this.client.from("books")
+      .update({ file_provider: "r2" }).eq("id", id)
+      .eq("file_path", book.file_path).eq("file_provider", "supabase").select("id").single();
+    if (updateError) throw updateError;
+  }
+  async uploadBook(file: File, bookId: string, format: string, provider: "supabase" | "r2" = "supabase") {
     if (
       !file.size ||
       file.size > 25 * 1024 * 1024 ||
@@ -261,6 +310,10 @@ export class Repository {
     const value = formats[format];
     if (!value) throw Error("Formato incompatível.");
     const file_path = bookId + "/" + crypto.randomUUID() + "." + value[0];
+    if (provider === "r2") {
+      await this.putR2(file_path, file, value[1]);
+      return { file_path, file_name: file.name, file_size: file.size, file_provider: "r2" as const };
+    }
     const { error } = await this.client.storage
       .from("library-files")
       .upload(file_path, file, { contentType: value[1], upsert: false });
@@ -270,6 +323,10 @@ export class Repository {
   async pdfUrl(book: Book) {
     if (book.source_type !== "upload" || !book.file_path)
       throw new Error("PDF indisponível.");
+    if (book.file_provider === "r2") {
+      const { url } = await this.r2Request<{ url: string }>({ action: "read", bookId: book.id });
+      return url;
+    }
     const { data, error } = await this.client.storage
       .from("library-files")
       .createSignedUrl(book.file_path, 300);

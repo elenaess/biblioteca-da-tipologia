@@ -1,2 +1,6 @@
 [functions.create-support-payment]
 verify_jwt = false
+
+
+[functions.book-storage]
+verify_jwt = false

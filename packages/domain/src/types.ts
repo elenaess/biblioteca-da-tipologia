@@ -21,6 +21,8 @@ export interface Book {
   drive_id: string | null;
   resource_key: string | null;
   file_path: string | null;
+  /** Missing on legacy installations; those originals remain in Supabase Storage. */
+  file_provider?: "supabase" | "r2";
   file_name: string | null;
   file_size: number | null;
   cover_url: string | null;
