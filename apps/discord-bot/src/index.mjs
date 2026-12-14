@@ -18,7 +18,7 @@ const client=new Client({intents:[GatewayIntentBits.Guilds],allowedMentions:{par
 const publisher=new Publisher(client,process.env.BOT_DATA_DIR||'./data');
 await publisher.load();
 const cmd=(name,description)=>new SlashCommandBuilder().setName(name).setDescription(description).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
-const bookOption=c=>c.addStringOption(o=>o.setName('livro').setDescription('Selecione um livro de eneagrama').setRequired(true).setAutocomplete(true));
+const bookOption=c=>c.addStringOption(o=>o.setName('livro').setDescription('Selecione um livro da Biblioteca').setRequired(true).setAutocomplete(true));
 const chapterOption=c=>c.addStringOption(o=>o.setName('capitulo').setDescription('Capítulo; vazio publica todo o livro').setAutocomplete(true));
 const commands=[
   new ContextMenuCommandBuilder().setName(EDIT_COMMAND).setType(ApplicationCommandType.Message).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
@@ -135,8 +135,8 @@ client.on(Events.InteractionCreate,async i=>{
     }
     if(name==='biblioteca'){
       const books=await catalog.books();
-      const text=books.map(b=>b.title+' — '+b.authors.join(', ')+' ['+b.format+']').join('\n');
-      await i.editReply({content:books.length+' leituras rápidas de eneagrama. Use /publicar ou /visualizar para selecionar.',files:books.length?[file('biblioteca.txt',text)]:[]});return;
+      const text=books.map(b=>b.title+' — '+(b.authors||[]).join(', ')+' ['+b.format+' · '+(b.topics||[]).join(', ')+']').join('\n');
+      await i.editReply({content:books.length+' leituras rápidas da Biblioteca. Use /publicar ou /visualizar para selecionar.',files:books.length?[file('biblioteca.txt',text)]:[]});return;
     }
     if(name==='buscar'){
       const entry=await catalog.book(i.options.getString('livro',true));const chapters=await catalog.chapters(entry);
