@@ -438,15 +438,25 @@ footer {
   transform: translateY(-5px);
   box-shadow: 0 12px 19px #3e2b2424;
 }
-/* Preserve the complete artwork, including wide and unusually tall covers.
-   The common 2:3 frame keeps cards and language strips aligned. */
+/* Keep the original artwork intact; extend its edge pixels into the unused
+   part of the common 2:3 frame. No padding, cropping or image distortion. */
 .book-cover.has-image {
+  position: relative;
   display: grid;
   place-items: center;
-  padding: 3px;
+  padding: 0;
   background: #eae4da;
 }
+.book-cover-extension {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .book-cover > img {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -456,10 +466,6 @@ footer {
   max-height: 100%;
   object-fit: contain;
   object-position: center;
-}
-.books.list .book-cover.has-image,
-.reading-order-rail .book-cover.has-image {
-  padding: 2px;
 }
 .type-cover {
   height: 100%;
