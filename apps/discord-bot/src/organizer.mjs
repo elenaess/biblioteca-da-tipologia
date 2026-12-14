@@ -1,0 +1,136 @@
+import {load} from 'cheerio';
+import {ChannelType,PermissionFlagsBits} from 'discord.js';
+import {formatReading} from './formatter.mjs';
+const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'leitura';
+function shortName(title){
+  const t=norm(title);
+  if(/paixao na esfera/.test(t))return 'paixão';
+  if(/necessidade neurotica/.test(t))return /:\s*([^:.]+)\.?$/.exec(title)?.[1]?.trim()||'necessidade-neurótica';
+  if(/estrategia interpessoal/.test(t))return 'estratégia-interpessoal';
+  if(/outros tracos/.test(t))return 'outros-traços';
+  if(/emocional|esfera emocional/.test(t)&&/fantasia/.test(t))return 'emocionalidade-e-fantasia';
+  if(/infancia/.test(t))return 'infância';
+  if(/persona e (a )?sombra/.test(t))return 'persona-e-sombra';
+  if(/^(?:[ivxlc]+|\d+)[. —-]*o? ?amor\b|^o amor$|amor e a esfera/.test(t))return 'amor';
+  if(/personage[mn]s? historico/.test(t))return 'personagem-histórico';
+  if(/cinematograf|literarios/.test(t))return 'literatura-e-cinema';
+  if(/piadas?|charges|quadrinhos|vinheta/.test(t))return 'piadas-e-charges';
+  if(/transformacao|recomendacoes terapeuticas/.test(t))return 'transformação';
+  if(/autobiograf/.test(t))return 'autobiografia';
+  if(/equivalencias/.test(t))return 'equivalências-acadêmicas';
+  if(/introducao|contrastes/.test(t))return 'introdução';
+  return title.replace(/^(?:\d+|[IVXLCDM]+)[.\s—-]+/u,'').trim();
+}
+const channelName=s=>s.toLocaleLowerCase('pt-BR').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,85)||'leitura';
+export function planReading(book,chapters){
+  const toc=book.toc;
+  if(!Array.isArray(toc)||!toc.length)throw new Error('Este livro não tem índice estruturado.');
+  const type=/^Eneatipo\s+([1-9])\b/i.exec(book.title)?.[1];
+  const general=type?'E'+type:'Dramatis Personae';
+  const groups=new Map(),sections=[],starts=new Map();
+  function add(group,node,name){
+    if(!node.chapterId||!node.anchor)throw new Error('Seção sem referência no índice: '+node.title);
+    if(!groups.has(group))groups.set(group,{name:group,sections:[]});
+    const list=groups.get(group).sections;
+    let base=channelName(name),label=base,n=2;
+    while(list.some(s=>s.name===label))label=base+'-'+n++;
+    const section={key:node.chapterId+':'+node.anchor,title:node.title,name:label,group,html:[]};
+    if(starts.has(section.key))throw new Error('Âncora duplicada no índice.');
+    starts.set(section.key,section);list.push(section);sections.push(section);
+  }
+  for(const top of toc){
+    const sub=type&&/(?:\bE\s*|\bEneatipo\s*)[1-9]\s+(Conservação|Sexual|Social)\s*$/iu.exec(top.title);
+    if(sub){
+      const group=({conservacao:'SP',sexual:'SX',social:'SO'})[norm(sub[1])]+type;
+      add(group,top,'créditos');
+      for(const child of top.children||[])add(group,child,shortName(child.title));
+    }else if(!type){
+      const n=/^([1-9])\./.exec(top.title)?.[1];
+      if(n){
+        const group='DP · E'+n;
+        add(group,top,'introdução');
+        for(const child of top.children||[])add(group,child,shortName(child.title));
+      }else add(general,top,shortName(top.title));
+    }else add(general,top,shortName(top.title));
+  }
+  // Traverse the actual DOM in chapter order. Only selected TOC anchors open
+  // new channels; internal headings and continuation chunks stay in the same one.
+  let active=sections[0];const seen=new Set();
+  for(const chapter of chapters){
+    if(chapter.error)throw new Error('Capítulo com erro: '+chapter.id);
+    if(!chapter.html?.trim()&&chapter.plain_text?.trim())throw new Error('Capítulo sem HTML estruturado: '+chapter.id);
+    const $=load(chapter.html||'',{},false);
+    for(const node of $.root().contents().toArray()){
+      const key=chapter.id+':'+(node.attribs?.id||'');
+      if(starts.has(key)){active=starts.get(key);seen.add(key);}
+      else if($(node).find('[id]').toArray().some(n=>starts.has(chapter.id+':'+n.attribs.id)))throw new Error('Âncora aninhada não suportada: '+chapter.id);
+      active.html.push($.html(node));
+    }
+  }
+  if(seen.size!==starts.size)throw new Error('O índice não corresponde ao HTML; nenhuma alteração foi feita.');
+  for(const s of sections){
+    const html=s.html.join('\n');
+    const $=load(html,{},false);
+    const body=$.root().contents().toArray().filter(n=>!(n.name?.match(/^h[1-6]$/)&&n.attribs?.id===s.key.split(':').at(-1)));
+    // One editorial title box per channel, followed by all text and subheadings.
+    const rest=body.map(n=>$.html(n)).join('\n');
+    s.messages=formatReading({title:s.title,authors:[]},[{title:'',html:rest,plain_text:''}]);
+    delete s.html;
+  }
+  return [...groups.values()];
+}
+const marker=(book,s)=>'biblioteca:'+book.id+':'+s.key;
+export function describePlan(plan){
+  return plan.map(g=>g.name+'\n'+g.sections.map(s=>'  # '+s.name+' — '+s.messages.length+' mensagens').join('\n')).join('\n\n');
+}
+export async function organizeGuild({guild,book,plan,publisher,publish,onReady}){
+  const me=await guild.members.fetchMe();
+  if(!me.permissions.has(PermissionFlagsBits.ManageChannels))throw new Error('Dê ao bot a permissão Gerenciar canais.');
+  const all=await guild.channels.fetch();
+  const created=[];let needed=0;
+  // Existing categories are reused only if a channel with our book marker is
+  // inside them. An unrelated category with the same name is never adopted.
+  for(const g of plan){
+    const candidates=all.filter(c=>c.type===ChannelType.GuildCategory&&c.name===g.name);
+    const owned=candidates.filter(c=>all.some(x=>x.parentId===c.id&&x.type===ChannelType.GuildText&&x.topic?.startsWith('biblioteca:'+book.id+':')));
+    if(owned.size>1||(!owned.size&&candidates.size))throw new Error('Categoria já existe sem identificação inequívoca: '+g.name+'. Renomeie-a ou escolha outro servidor.');
+    g.category=owned.first()||null;
+    const existing=g.category?all.filter(c=>c.parentId===g.category.id):new Map();
+    if(g.category&&!g.category.permissionsFor(me)?.has([PermissionFlagsBits.ManageChannels,PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]))throw new Error('Permissões insuficientes em '+g.name);
+    for(const s of g.sections){
+      const hits=[...existing.values()].filter(c=>c.type===ChannelType.GuildText&&c.topic===marker(book,s));
+      if(hits.length>1)throw new Error('Canal duplicado: '+s.name);
+      s.channel=hits[0]||null;
+      if(!s.channel&&[...existing.values()].some(c=>c.name===s.name))throw new Error('Canal existente não será sobrescrito: '+s.name);
+      if(s.channel&&!s.channel.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]))throw new Error('Permissões insuficientes em '+s.name);
+      if(s.channel&&publish){
+        const job=publisher.get(s.channel.id);
+        if(job&&(job.book!==book.id||job.chapter!==s.key||job.revision!==book.revision||job.status==='deleting'))throw new Error('Publicação existente diferente em #'+s.name+'. Resolva antes de continuar.');
+        if(!job&&(await s.channel.messages.fetch({limit:1})).size)throw new Error('Canal contém mensagens sem registro: #'+s.name);
+      }
+    }
+    const newCount=g.sections.filter(s=>!s.channel).length;
+    if(existing.size+newCount>50)throw new Error('Categoria excederia 50 canais: '+g.name);
+    needed+=newCount+(g.category?0:1);
+  }
+  if(all.size+needed>500)throw new Error('O servidor excederia o limite de 500 canais.');
+  for(const g of plan){
+    const category=g.category||await guild.channels.create({name:g.name,type:ChannelType.GuildCategory,reason:'Biblioteca da Tipologia'});
+    for(const s of g.sections){
+      const channel=s.channel||await guild.channels.create({name:s.name,type:ChannelType.GuildText,parent:category.id,topic:marker(book,s),reason:'Biblioteca da Tipologia'});
+      created.push({section:s,channel});
+    }
+  }
+  await onReady(created.length);
+  if(!publish)return {channels:created.length,published:0};
+  let published=0;
+  for(const {section:s,channel} of created){
+    let job=publisher.get(channel.id);
+    if(!job)job=await publisher.create(channel.id,book,s.key,s.messages);
+    if(job.status!=='complete')await publisher.start(channel.id);
+    if(job.status!=='complete')throw new Error('Publicação pausada em #'+s.name+'. Execute /organizar novamente para continuar.');
+    published++;
+  }
+  return {channels:created.length,published};
+}
