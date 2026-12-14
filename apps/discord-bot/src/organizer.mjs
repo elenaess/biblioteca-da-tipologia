@@ -1,6 +1,7 @@
 import {load} from 'cheerio';
 import {ChannelType,PermissionFlagsBits} from 'discord.js';
 import {formatReading} from './formatter.mjs';
+import {cleanTitle} from './editorial.mjs';
 const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'leitura';
 function shortName(title){
@@ -35,7 +36,7 @@ export function planReading(book,chapters){
     const list=groups.get(group).sections;
     let base=channelName(name),label=base,n=2;
     while(list.some(s=>s.name===label))label=base+'-'+n++;
-    const section={key:node.chapterId+':'+node.anchor,title:node.title,name:label,group,html:[]};
+    const section={key:node.chapterId+':'+node.anchor,title:cleanTitle(node.title),name:label,group,html:[]};
     if(starts.has(section.key))throw new Error('Âncora duplicada no índice.');
     starts.set(section.key,section);list.push(section);sections.push(section);
   }
