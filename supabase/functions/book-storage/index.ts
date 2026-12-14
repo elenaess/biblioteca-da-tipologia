@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { AwsClient } from "npm:aws4fetch@1.0.20";
+import { listedObjectSize } from "../_shared/r2-object-size.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -102,9 +103,26 @@ Deno.serve(async (req) => {
       const response = await fetch(check.url, { method: "HEAD", redirect: "error" });
       if (!response.ok)
         return json({ error: "Verificação do arquivo no R2 falhou (HEAD HTTP " + response.status + "). Confira as permissões de leitura e escrita do token." }, 409);
-      const length = response.headers.get("content-length");
-      if (length === null || Number(length) !== body.size)
-        return json({ error: "O tamanho do arquivo no R2 não corresponde ao original. Esperado: " + body.size + " bytes; recebido: " + (length ?? "indisponível") + "." }, 409);
+      let length = response.headers.get("content-length");
+      // Some edge runtimes omit Content-Length on HEAD. Read the exact object's
+      // stored size from S3 ListObjectsV2 instead of rejecting a valid upload.
+      if (length === null || !/^\d+$/.test(length) || Number(length) === 0) {
+        const key = "books/" + path;
+        const query = new URLSearchParams({
+          "list-type": "2", "max-keys": "1", prefix: key, "X-Amz-Expires": "60",
+        });
+        const signedList = await r2.client.sign(new Request(r2.bucketUrl + "?" + query.toString()), { aws: { signQuery: true } });
+        const listed = await fetch(signedList.url, { redirect: "error" });
+        if (!listed.ok)
+          return json({ error: "Não foi possível consultar o tamanho do arquivo no R2 (ListObjectsV2 HTTP " + listed.status + ")." }, 409);
+        const xml = await listed.text();
+        const size = listedObjectSize(xml, key);
+        if (size === null)
+          return json({ error: "O arquivo enviado não foi localizado na listagem do R2 ou seu tamanho está indisponível." }, 409);
+        length = String(size);
+      }
+      if (Number(length) !== body.size)
+        return json({ error: "O tamanho do arquivo no R2 não corresponde ao original. Esperado: " + body.size + " bytes; recebido: " + length + "." }, 409);
       return json({ verified: true });
     }
 
