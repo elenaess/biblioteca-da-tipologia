@@ -4,6 +4,7 @@ const value=s=>/^\d+$/.test(s)?Number(s):/^[a-z]$/.test(s)?s.charCodeAt(0)-96:ro
 const family=s=>/^\d+$/.test(s)?'number':/^[a-z]$/.test(s)?'letter':'roman';
 const label='(?:'+roman+'|\\d{1,2}|[a-z])';
 export function cleanTitle(title){
+  title=title.replace(/\s*\{DISCLAIMER\}\s*$/iu,'').trim();
   const standalone=/^\s*Liber\s+(One|Duo|Tertius|Tirtus|Primus|Secundus|I|II|III|1|2|3)\s*$/iu.exec(title);
   if(standalone){const key=standalone[1].toLowerCase();return 'Parte '+({one:1,primus:1,i:1,'1':1,duo:2,secundus:2,ii:2,'2':2,tertius:3,tirtus:3,iii:3,'3':3})[key];}
   return title.replace(/^\s*(?:Liber|Livro)\s+(?:[IVXLCDM]+|One|Duo|Tertius|Tirtus|Primus|Secundus|Tres|Três|Three|Two|[0-9]+)\s*[-—–:]\s*/iu,'')
