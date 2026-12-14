@@ -26,11 +26,12 @@ export default function BookCover({
   const language = resolveBookLanguage(book.language || "");
   const label = book.language?.trim() ? bookLanguageLabel(book.language, locale) : t("common.notProvidedMasc");
   const tone = tones[book.title.charCodeAt(0) % tones.length];
+  const hasImage = Boolean(book.cover_url && !failed);
   return (
     <div className="book-cover-with-language">
     <div
-      className={"book-cover " + (small ? "small" : "")}
-      style={{ backgroundColor: tone }}
+      className={"book-cover" + (small ? " small" : "") + (hasImage ? " has-image" : "")}
+      style={hasImage ? undefined : { backgroundColor: tone }}
     >
       {book.cover_url && !failed ? (
         <img
