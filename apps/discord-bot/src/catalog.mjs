@@ -25,13 +25,13 @@ export function createCatalog(url, key) {
     const list = await rows('book_readers', {
       select: 'book_id,revision,format,toc,books!inner(id,title,authors,topics,status)',
       format: 'in.(markdown,txt)', processing_status: 'eq.ready',
-      'books.status': 'eq.published', 'books.topics': 'cs.{eneagrama}', order: 'book_id.asc'
+      'books.status': 'eq.published', order: 'book_id.asc'
     });
     return list.map(({books: book, ...reader}) => ({...book, ...reader})).sort((a,b) => a.title.localeCompare(b.title, 'pt-BR'));
   }
   async function book(id) {
     const entry = (await books()).find(b => b.id === id);
-    if (!entry) throw new Error('Livro não disponível: selecione uma leitura rápida publicada de eneagrama.');
+    if (!entry) throw new Error('Livro não disponível: selecione uma leitura rápida publicada.');
     return entry;
   }
   async function chapters(entry, includeText = false) {
