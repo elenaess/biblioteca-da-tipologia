@@ -2,6 +2,8 @@ import {Client,GatewayIntentBits,Events,SlashCommandBuilder,PermissionFlagsBits,
 import {createCatalog} from './catalog.mjs';
 import {formatReading} from './formatter.mjs';
 import {Publisher,sendOptions} from './publisher.mjs';
+import {planReading,describePlan,organizeGuild} from './organizer.mjs';
+let organizing=false;
 const {DISCORD_TOKEN,DISCORD_GUILD_ID,SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY}=process.env;
 if(!DISCORD_TOKEN||!DISCORD_GUILD_ID||!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY)throw new Error('Preencha o arquivo .env conforme .env.example.');
 const allow=new Set((process.env.DISCORD_CHANNEL_IDS||'').split(',').map(s=>s.trim()).filter(Boolean));
@@ -17,6 +19,7 @@ const commands=[
   bookOption(cmd('buscar','Listar capítulos de um livro')),
   chapterOption(bookOption(cmd('visualizar','Gerar prévia privada da publicação'))),
   chapterOption(bookOption(cmd('publicar','Publicar uma leitura no canal atual'))).addBooleanOption(o=>o.setName('confirmar').setDescription('Confirmo o envio e tenho autorização para distribuir o texto').setRequired(false)),
+  bookOption(cmd('organizar','Criar categorias e canais temáticos a partir do índice do livro')).addBooleanOption(o=>o.setName('confirmar').setDescription('Confirmo a criação dos canais e a distribuição autorizada')).addBooleanOption(o=>o.setName('publicar').setDescription('Enviar textos nos canais (padrão: sim)')),
   cmd('status','Consultar o estado da publicação neste canal'),
   cmd('pausar','Pausar a publicação'),
   cmd('retomar','Retomar uma publicação pausada'),
@@ -81,6 +84,33 @@ client.on(Events.InteractionCreate,async i=>{
       const {messages}=await reading(i);
       await i.editReply({content:'Prévia: '+messages.length+' mensagens. O arquivo contém a divisão completa.',files:[file('previa.md',messages.join('\n\n-----\n\n'))]});
       await i.followUp({content:messages[0],...ephemeral,...sendOptions,flags:MessageFlags.Ephemeral|MessageFlags.SuppressEmbeds});return;
+    }
+    if(name==='organizar'){
+      if(!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels))throw new Error('Você precisa da permissão Gerenciar canais.');
+      const entry=await catalog.book(i.options.getString('livro',true));
+      const plan=planReading(entry,await catalog.chapters(entry,true));
+      const total=plan.reduce((n,g)=>n+g.sections.length,0);
+      const messages=plan.reduce((n,g)=>n+g.sections.reduce((m,s)=>m+s.messages.length,0),0);
+      if(!i.options.getBoolean('confirmar')){
+        await i.editReply({content:plan.length+' categorias, '+total+' canais e '+messages+' mensagens previstas. Nada foi criado. Use /organizar confirmar: verdadeiro para executar.',files:[file('estrutura.txt',describePlan(plan))]});return;
+      }
+      if(allow.size)throw new Error('Para organizar novos canais, deixe DISCORD_CHANNEL_IDS vazio no .env e reinicie o bot. Isso também libera os comandos manuais nos canais acessíveis.');
+      if(organizing)throw new Error('Já existe uma organização em andamento. Aguarde a conclusão ou pausa.');
+      organizing=true;
+      const publish=i.options.getBoolean('publicar')??true;
+      try{await i.editReply('Organizando '+total+' canais. '+(publish?'O envio será sequencial. Consulte /status em cada canal.':'Somente a estrutura será criada.'));}
+      catch(e){organizing=false;throw e;}
+      organizeGuild({guild:i.guild,book:entry,plan,publisher,publish,onReady:async n=>{
+        console.log('Estrutura pronta: '+n+' canais.');
+        await i.followUp({content:'Estrutura pronta: '+n+' canais.',...ephemeral}).catch(()=>{});
+      }}).then(async result=>{
+        const msg='Organização concluída: '+result.channels+' canais; '+result.published+' publicados.';
+        console.log(msg);await i.followUp({content:msg,...ephemeral}).catch(()=>{});
+      }).catch(async e=>{
+        console.error('Organização interrompida:',e.message);
+        await i.followUp({content:'Organização interrompida: '+String(e.message).slice(0,900),...ephemeral}).catch(()=>{});
+      }).finally(()=>{organizing=false;});
+      return;
     }
     if(!i.channel||![ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(i.channel.type)||(allow.size&&!allow.has(id)))throw new Error('Use um canal de texto autorizado.');
     if(name==='status'){await i.editReply(status(publisher.get(id)));return;}
