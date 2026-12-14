@@ -34,7 +34,7 @@ test("Reader chapters follow book visibility; progress stays private and only ed
     const manifest = {
       revision,
       source_path: book + "/" + revision + ".epub",
-      format: "epub",
+      format: "markdown",
       processing_status: "ready",
       chapters: [{ id: "c1", order: 0, title: "A", textLength: 20 }],
       toc: [],
@@ -58,6 +58,7 @@ test("Reader chapters follow book visibility; progress stays private and only ed
       ]),
     );
     await as(a);
+    await assert.rejects(db.query("select public.save_book_reader($1,$2,$3)", [book,{...manifest,format:"epub"},chapters]));
     await db.query("select public.save_book_reader($1,$2,$3)", [
       book,
       manifest,
@@ -77,6 +78,10 @@ test("Reader chapters follow book visibility; progress stays private and only ed
       (await db.query("select * from public.book_chapters")).rows.length,
       1,
     );
+    await as(a);
+    await db.query("update public.books set source_type='drive',drive_id='abcdefghijklmnopqrstuv',file_path=null,file_name=null,file_size=null where id=$1",[book]);
+    assert.equal((await db.query<{source_path:string|null}>("select source_path from public.book_readers")).rows[0].source_path,null);
+    await db.query("select public.save_book_reader($1,$2,$3)", [book,{...manifest,source_path:null},chapters]);
     await as(a);
     await db.query(
       "insert into public.reading_progress(user_id,book_id,revision,chapter_id,progress,chapter_progress) values($1,$2,$3,$4,$5,$6)",

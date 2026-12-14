@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isQuickReaderFormat } from "../../domain/src/reader";
 import type {
   NormalizedBook,
   ReaderManifest,
@@ -14,16 +15,7 @@ export class ReaderRepository {
       .eq("book_id", bookId)
       .maybeSingle();
     if (error) throw error;
-    if (data) {
-      const { data: b, error: e } = await this.client
-        .from("books")
-        .select("file_path")
-        .eq("id", bookId)
-        .single();
-      if (e) throw e;
-      if (data.source_path !== b.file_path) return null;
-    }
-    return data;
+    return data && isQuickReaderFormat(data.format) ? data : null;
   }
   async chapter(bookId: string, id: string): Promise<ReaderChapter> {
     const { data, error } = await this.client
@@ -136,14 +128,20 @@ export class ReaderRepository {
     return this.client.storage.from("book-assets").getPublicUrl(path).data
       .publicUrl;
   }
+  async remove(bookId: string) {
+    const { error } = await this.client.from("book_readers").delete().eq("book_id", bookId);
+    if (error) throw error;
+  }
   async publish(
     bookId: string,
-    sourcePath: string,
+    sourcePath: string | null,
     revision: string,
     book: NormalizedBook | null,
     format: string,
     message = "",
+    sourceName?: string,
   ) {
+    if (!isQuickReaderFormat(format)) throw new Error("Quick reading accepts Markdown or TXT only.");
     const { error } = await this.client.rpc("save_book_reader", {
       p_book: bookId,
       p_manifest: {
@@ -152,7 +150,7 @@ export class ReaderRepository {
         format,
         processing_status: book ? "ready" : "failed",
         message,
-        metadata: book?.metadata || {},
+        metadata: { ...book?.metadata, ...(sourceName ? { sourceName } : {}) },
         toc: book?.toc || [],
         chapters: book?.chapters.map(({ html, plainText, ...c }) => c) || [],
       },

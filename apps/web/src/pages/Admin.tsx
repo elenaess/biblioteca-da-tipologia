@@ -18,7 +18,7 @@ import {
   type Role,
 } from "../../../../packages/domain/src";
 import { ReaderRepository } from "../../../../packages/data/src/reader";
-import type { NormalizedBook } from "../../../../packages/domain/src/reader";
+import { isQuickReaderFormat, type NormalizedBook, type ReaderManifest, type QuickReaderFormat } from "../../../../packages/domain/src/reader";
 import { bookFormat, parseBook } from "../book-parser";
 import { usePublication } from "../usePublication";
 import RichEditor from "../components/RichEditor";
@@ -260,12 +260,23 @@ function BookEditorForm() {
       },
   );
   const [prepared, setPrepared] = useState<{
-    book: NormalizedBook | null;
+    book: NormalizedBook;
     revision: string;
-    format: string;
-    message: string;
+    format: QuickReaderFormat;
+    name: string;
   } | null>(null);
+  const [existingQuick, setExistingQuick] = useState<ReaderManifest | null>(null);
+  const [removeQuick, setRemoveQuick] = useState(false);
+  const [quickProcessing, setQuickProcessing] = useState("");
   const [processing, setProcessing] = useState("");
+  useEffect(() => {
+    if (!repository || !id || id === "novo") return;
+    let active = true;
+    void new ReaderRepository(repository.client).manifest(id).then(manifest => {
+      if (active && manifest?.processing_status === "ready") setExistingQuick(manifest);
+    }).catch(() => { if (active) setQuickProcessing(t("admin.quickLookupFailed")); });
+    return () => { active = false; };
+  }, [id]);
   const [drive, setDrive] = useState(b.drive_id ? driveUrl(b) : "");
   const [authors, setAuthors] = useState(b.authors.join("; "));
   const [translators, setTranslators] = useState(b.translators.join("; "));
@@ -311,15 +322,18 @@ function BookEditorForm() {
           .map((x) => x.trim())
           .filter(Boolean),
       });
-      if (prepared && b.source_type === "upload" && b.file_path)
-        await new ReaderRepository(repository!.client).publish(
+      const readers = new ReaderRepository(repository!.client);
+      if (prepared && !removeQuick)
+        await readers.publish(
           b.id,
-          b.file_path,
+          b.source_type === "upload" ? b.file_path : null,
           prepared.revision,
           prepared.book,
           prepared.format,
-          prepared.message,
+          "",
+          prepared.name,
         );
+      else if (removeQuick) await readers.remove(b.id);
       await reload();
       notice(t("admin.bookSaved"));
       nav("/admin");
@@ -361,84 +375,50 @@ function BookEditorForm() {
       setUploading(false);
     }
   }
-  async function pdf(file?: File) {
-    if (!file || uploading) return;
+  async function original(file?: File) {
+    if (!file || uploading || busy) return;
     setUploading(true);
     try {
-      const format = bookFormat(file.name),
-        revision = crypto.randomUUID();
+      const format = bookFormat(file.name);
+      if (format === "pdf" && new TextDecoder().decode(await file.slice(0,5).arrayBuffer()) !== "%PDF-")
+        throw Error(t("admin.invalidPdf"));
       setProcessing(t("admin.uploading"));
       const uploaded = await repository!.uploadBook(file, b.id, format, r2Enabled ? "r2" : "supabase");
-      let result: NormalizedBook | null = null,
-        message = "";
-      try {
-        result = await parseBook(
-          file,
-          (bytes, mime) =>
-            new ReaderRepository(repository!.client).asset(
-              b.id,
-              revision,
-              bytes,
-              mime,
-            ),
-          (value) => setProcessing(localizeEditorMessage(locale, value)),
-        );
-      } catch (error) {
-        message =
-          error instanceof Error
-            ? localizeEditorMessage(locale, error.message, "admin.prepareFailed")
-            : t("admin.prepareFailed");
-      }
-      setPrepared({ book: result, revision, format, message });
-      setB((x) => ({
-        ...x,
-        ...uploaded,
+      setB(x => ({
+        ...x, ...uploaded,
         file_provider: "file_provider" in uploaded ? uploaded.file_provider : x.file_provider !== undefined ? "supabase" : undefined,
-        source_type: "upload",
-        title:
-          x.title ||
-          result?.metadata.title ||
-          file.name.replace(/\.[^.]+$/, ""),
-        language: x.language || result?.metadata.language || "",
+        source_type: "upload", title: x.title || file.name.replace(/\.[^.]+$/, ""),
       }));
-      if (!authors && result?.metadata.author)
-        setAuthors(result.metadata.author);
-      if (result?.metadata.coverUrl && !b.cover_url) {
-        const base = repository!.client.storage
-          .from("book-assets")
-          .getPublicUrl("").data.publicUrl;
-        const path = result.metadata.coverUrl.slice(base.length);
-        const { data: blob } = await repository!.client.storage
-          .from("book-assets")
-          .download(path);
-        if (blob) {
-          set(
-            "cover_url",
-            await repository!.uploadImage(
-              new File([blob], "capa." + (blob.type.split("/")[1] || "png"), {
-                type: blob.type,
-              }),
-            ),
-          );
-        }
-      }
-      setProcessing(
-        result
-          ? t("admin.chaptersReady", { count: result.chapters.length })
-          : message,
-      );
-      notice(
-        result
-          ? t("admin.bookReady")
-          : t("admin.originalReady"),
-      );
+      setProcessing(t("admin.originalOnlyReady"));
     } catch (e) {
       const message = e instanceof Error ? localizeEditorMessage(locale, e.message, "admin.uploadFailed") : t("admin.uploadFailed");
       setProcessing(message);
       notice(message);
-    } finally {
-      setUploading(false);
-    }
+    } finally { setUploading(false); }
+  }
+
+  async function quick(file?: File) {
+    if (!file || uploading || busy) return;
+    setUploading(true);
+    setQuickProcessing(t("admin.processing"));
+    try {
+      const format = bookFormat(file.name);
+      if (!isQuickReaderFormat(format)) throw Error(t("admin.quickFormats"));
+      const revision = crypto.randomUUID();
+      const result = await parseBook(file,
+        async () => { throw Error(t("admin.quickFormats")); },
+        value => setQuickProcessing(localizeEditorMessage(locale, value)));
+      if (!result.chapters.length || result.chapters.length > 2000 ||
+          result.chapters.some(chapter => new TextEncoder().encode(chapter.html).length > 2000000))
+        throw Error(t("admin.quickTooLarge"));
+      setPrepared({ book: result, revision, format, name: file.name });
+      setRemoveQuick(false);
+      setQuickProcessing(t("admin.chaptersReady", { count: result.chapters.length }));
+    } catch (e) {
+      const message = e instanceof Error ? localizeEditorMessage(locale, e.message, "admin.prepareFailed") : t("admin.prepareFailed");
+      setQuickProcessing(message);
+      notice(message);
+    } finally { setUploading(false); }
   }
   async function cover(file?: File) {
     if (!file || uploading) return;
@@ -523,9 +503,9 @@ function BookEditorForm() {
           />
         </label>
         <fieldset>
-          <legend>{t("admin.bookFile")}</legend>
+          <legend>{t("admin.originalFile")}</legend>
           <p>
-            {t("admin.fileHint")}
+            {t("admin.originalHint")}
           </p>
           <label>
             {t("admin.source")}
@@ -556,10 +536,10 @@ function BookEditorForm() {
               <LocalizedFileInput
                 disabled={uploading || busy}
                 accept=".pdf,.epub,.html,.htm,.md,.markdown,.txt"
-                onFile={file => void pdf(file)}
+                onFile={file => void original(file)}
               />
               <small>
-                {t("admin.formats")}
+                {t("admin.originalFormats")}
               </small>
               {b.file_name && (
                 <strong>
@@ -575,6 +555,22 @@ function BookEditorForm() {
             </button>
           )}
           {processing && <p role="status">{processing}</p>}
+        </fieldset>
+        <fieldset>
+          <legend>{t("admin.quickFile")}</legend>
+          <p>{t("admin.quickHint")}</p>
+          <label className="upload-field">
+            <Upload size={18}/>
+            {prepared || (existingQuick && !removeQuick) ? t("admin.replaceFile") : t("admin.uploadFile")}
+            <LocalizedFileInput accept=".md,.markdown,.txt" disabled={uploading || busy} onFile={file => void quick(file)}/>
+            <small>{t("admin.quickFormats")}</small>
+            {!removeQuick && (prepared || existingQuick) && <strong>{prepared?.name || existingQuick?.metadata?.sourceName || t("admin.quickExisting")} · {(prepared?.format || existingQuick?.format) === "markdown" ? "MD" : "TXT"}</strong>}
+          </label>
+          {!removeQuick && (prepared || existingQuick) && <button type="button" className="button secondary" disabled={uploading || busy} onClick={() => {
+            setPrepared(null); setRemoveQuick(true); setQuickProcessing(t("admin.quickRemovePending"));
+          }}><Trash2 size={16}/>{t("admin.quickRemove")}</button>}
+          {removeQuick && <button type="button" className="button secondary" disabled={uploading || busy} onClick={() => { setRemoveQuick(false); setQuickProcessing(""); }}>{t("common.back")}</button>}
+          {quickProcessing && <p role="status">{quickProcessing}</p>}
         </fieldset>
         <label className="upload-field">
           <Upload size={18} />

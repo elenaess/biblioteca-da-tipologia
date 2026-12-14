@@ -1,4 +1,8 @@
 export type ReaderFormat = "epub" | "pdf" | "html" | "markdown" | "txt";
+export type QuickReaderFormat = "markdown" | "txt";
+export function isQuickReaderFormat(format: unknown): format is QuickReaderFormat {
+  return format === "markdown" || format === "txt";
+}
 export interface TocItem {
   id: string;
   title: string;
@@ -31,6 +35,7 @@ export interface ReaderManifest {
   book_id: string;
   revision: string;
   format: ReaderFormat;
+  metadata?: NormalizedBook["metadata"] & { sourceName?: string };
   processing_status: "pending" | "processing" | "ready" | "failed";
   message: string;
   toc: TocItem[];

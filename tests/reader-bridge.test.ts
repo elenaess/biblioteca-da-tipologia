@@ -38,7 +38,7 @@ test("Shared native reader loads chapters through its bridge without receiving a
               ? {
                   book_id: "book",
                   revision: "revision",
-                  format: "html",
+                  format: "markdown",
                   processing_status: "ready",
                   message: "",
                   toc: [

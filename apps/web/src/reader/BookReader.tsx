@@ -9,6 +9,7 @@ import type {
 import {
   flattenToc,
   readingProgress,
+  isQuickReaderFormat,
 } from "../../../../packages/domain/src/reader";
 import { sanitizeReaderHtml } from "../book-parser/sanitizer";
 import { ArrowLeft, List, Settings2, ExternalLink, X, Search, ChevronDown } from "lucide-react";
@@ -86,8 +87,9 @@ export default function BookReader({
     void Promise.all([api.manifest(), api.position().catch(() => null)])
       .then(([m, p]) => {
         if (!alive) return;
-        setManifest(m);
-        if (!m || m.processing_status !== "ready" || !m.chapters.length) return;
+        const quick = m && isQuickReaderFormat(m.format) ? m : null;
+        setManifest(quick);
+        if (!m || !quick || m.processing_status !== "ready" || !m.chapters.length) return;
         const saved = p?.revision === m.revision ? p : null;
         const chapter =
           initial?.chapterId || saved?.chapterId || m.chapters[0]?.id;
