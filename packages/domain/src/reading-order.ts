@@ -6,7 +6,7 @@ export type ReadingStep<T> = { position: number; book: T };
 
 const enneatype = (n: number, theme: string): Slot => [
   new RegExp("^(?:eneatipo|enneatipo|enneatype|ennea type|eneatype|eneagrama|enneagram|e|tipo|type)\\s*" + n + "(?:\\b|$)"),
-  new RegExp("^(?:" + theme + ")(?:\\s|$)"),
+  new RegExp("^(?:" + n + "\\s+)?(?:" + theme + ")(?:\\s|$)"),
 ];
 
 // Each slot identifies a work rather than a specific edition.
@@ -15,7 +15,7 @@ export const READING_ORDER: Readonly<Record<string, readonly Slot[]>> = {
     [/carater (?:e |and |y )?neurose/, /caracter (?:y )?neurosis/, /character (?:and )?neurosis/],
     [/27 (?:personajes|personagens|characters) (?:en busca|em busca|in search)/],
     [/sanar las mentes/, /curar (?:as )?mentes/, /healing (?:the )?mind/, /heal (?:the )?mind/],
-    [/eneagrama (?:da|de la|de) sociedad[e]?/, /enneagram of society/, /societal enneagram/],
+    [/eneagrama (?:da|de la|de) sociedad[e]?/, /enneagram of society/, /societal enneagram/, /social enneagram/],
     enneatype(1, "ira|wrath|anger"),
     enneatype(2, "orgulho|orgullo|pride"),
     enneatype(3, "vaidade|vanidad|vanity"),
@@ -37,13 +37,13 @@ export const READING_ORDER: Readonly<Record<string, readonly Slot[]>> = {
   protoanalise: [
     [/eneagrama (?:das|de las) fixac(?:oes|iones)/, /enneagram of (?:the )?fixations/],
     [/eneagramas? (?:das|de las) formas divinas/, /enneagrams? of (?:the )?divine forms/],
-    [/entrevistas? (?:com|con|de) oscar (?:i|o)chazo/, /interviews? (?:with|of) oscar (?:i|o)chazo/],
+    [/entrevistas? (?:com|con|de) oscar (?:i|o)chazo/, /interviews? (?:with|of|com|con) oscar (?:i|o)chazo/],
   ],
   psicossofia: [[/sintaxe do amor/, /sintaxis del amor/, /syntax of love/, /синтаксис любви/]],
   neurotype: [[/(?:as )?bases (?:do|del|de) neurotype/, /(?:basics|foundations|fundamentals) of neurotype/, /neurotype (?:basics|foundations)/]],
   jung: [
     [/tipos psicologicos/, /psychological types/, /психологические типы/],
-    [/(?:exposicao|exposicion) (?:da|de la) psicologia de c ?g ?jung/, /exposition of (?:the )?psychology of c ?g ?jung/, /(?:an? )?introduction to (?:c ?g ?)?jung'?s psychology/],
+    [/(?:exposicao|exposicion) (?:da|de la) psicologia de c ?g ?jung/, /exposition of (?:the )?psychology of c ?g ?jung/, /(?:an? )?introduction to (?:c ?g ?)?jung s psychology/],
     [/fundamentos (?:da|de la) psicologia complexa/, /(?:foundations|fundamentals) of complex psychology/, /grundlagen der komplexen psychologie/],
   ],
 };
