@@ -8,6 +8,7 @@ import { sanitizeHtml } from "../rich-content";
 import { resolveWebPublicationHtml } from "../publication-images";
 import { useLocale } from "../i18n/LocaleContext";
 import Comments from "../components/Comments";
+import ReadingOrder from "../components/ReadingOrder";
 export function Publications({ base = false }: { base?: boolean }) {
   const { publications, preview, role } = useLibrary(); const { locale, t } = useLocale(); const [topic,setTopic]=useState("");
   const list=publications.filter((p)=>(base?p.kind==="base_text":p.kind!=="base_text")&&(!topic||p.topics.includes(topic)));
@@ -15,6 +16,7 @@ export function Publications({ base = false }: { base?: boolean }) {
     <div className="topic-tabs"><button className={!topic?"active":""} onClick={()=>setTopic("")}>{t("library.allTopics")}</button>{TOPICS.map((x)=><button key={x.id} className={topic===x.id?"active":""} onClick={()=>setTopic(x.id)}>{topicLabelLocalized(x.id, locale)}</button>)}</div>
     <div className="publication-list">{list.map((p,i)=><div className="publication-item" key={p.id}><Link className="publication-card" to={"/texto/"+p.id}><span className="publication-number">{String(i+1).padStart(2,"0")}</span><div><span className="book-category">{p.topics.map((x)=>topicLabelLocalized(x,locale)).join(" · ")}</span><h2 data-no-i18n>{p.title}</h2><p data-no-i18n>{p.summary}</p><span className="muted" data-no-i18n>{p.author_name||t("publication.archiveText")}{p.status==="draft"?" · "+t("common.draft"):""}</span></div><ArrowUpRight size={23}/></Link>{canManage(role)&&<Link className="edit-pencil" to={"/admin/texto/"+p.id} aria-label={t("common.edit")+" "+p.title} title={t("common.edit")}><Pencil size={17}/></Link>}</div>)}</div>
     {!list.length&&<div className="empty"><FileText size={32}/><h2>{t("publication.emptyTitle")}</h2><p>{t("publication.empty")}</p>{preview&&<Link className="button secondary" to="/editor">{t("common.edit")}</Link>}</div>}
+    {base && <ReadingOrder topic={topic}/>}
   </>;
 }
 export function PublicationDetail(){

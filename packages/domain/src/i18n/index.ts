@@ -34,19 +34,21 @@ export function dateLocale(locale: Locale): "pt-BR" | "en-US" | "es-MX" {
   return locale === "en" ? "en-US" : locale === "es" ? "es-MX" : "pt-BR";
 }
 
-const languageAliases: Record<string, Locale> = {
+export type BookLanguageCode = Locale | "ru";
+const languageAliases: Record<string, BookLanguageCode> = {
   pt: "pt", "pt-br": "pt", "pt-pt": "pt", portugues: "pt", português: "pt", portuguese: "pt", portugués: "pt",
   en: "en", "en-us": "en", "en-gb": "en", english: "en", ingles: "en", inglês: "en", inglés: "en",
   es: "es", "es-mx": "es", "es-es": "es", spanish: "es", espanhol: "es", español: "es", espanol: "es",
+  ru: "ru", rus: "ru", russian: "ru", russo: "ru", ruso: "ru", русский: "ru", "русский язык": "ru",
 };
 
 function normalizeLanguageName(raw: string): string {
   return raw.trim().toLowerCase();
 }
 
-function resolveContentLocale(raw: string): Locale | null {
-  const normalized = normalizeLanguageName(raw);
-  return languageAliases[normalized] ?? normalizeLocale(normalized);
+export function resolveBookLanguage(raw: string): BookLanguageCode | null {
+  const normalized = normalizeLanguageName(raw).replace(/_/g, "-");
+  return languageAliases[normalized] ?? (normalized.split("-")[0] === "ru" ? "ru" : normalizeLocale(normalized));
 }
 
 export function prioritizeBooksByLocale<T extends { language: string }>(
@@ -54,20 +56,20 @@ export function prioritizeBooksByLocale<T extends { language: string }>(
   locale: Locale,
 ): T[] {
   return [...books].sort((a, b) => {
-    const aMatches = resolveContentLocale(a.language) === locale;
-    const bMatches = resolveContentLocale(b.language) === locale;
+    const aMatches = resolveBookLanguage(a.language) === locale;
+    const bMatches = resolveBookLanguage(b.language) === locale;
 
     return Number(bMatches) - Number(aMatches);
   });
 }
 
 export function bookLanguageLabel(raw: string, locale: Locale): string {
-  const resolved = languageAliases[normalizeLanguageName(raw)];
+  const resolved = resolveBookLanguage(raw);
   if (!resolved) return raw;
-  const labels: Record<Locale, Record<Locale, string>> = {
-    pt: { pt: "Português", en: "Inglês", es: "Espanhol" },
-    en: { pt: "Portuguese", en: "English", es: "Spanish" },
-    es: { pt: "Portugués", en: "Inglés", es: "Español" },
+  const labels: Record<Locale, Record<BookLanguageCode, string>> = {
+    pt: { pt: "Português", en: "Inglês", es: "Espanhol", ru: "Russo" },
+    en: { pt: "Portuguese", en: "English", es: "Spanish", ru: "Russian" },
+    es: { pt: "Portugués", en: "Inglés", es: "Español", ru: "Ruso" },
   };
   return labels[locale][resolved];
 }

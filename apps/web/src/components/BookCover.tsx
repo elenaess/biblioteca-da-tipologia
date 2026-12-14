@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Book } from "../../../../packages/domain/src";
-import { topicLabel } from "../../../../packages/domain/src";
+import { useLocale } from "../i18n/LocaleContext";
+import { topicLabel, resolveBookLanguage, bookLanguageLabel } from "../../../../packages/domain/src";
 const tones = [
   "#78513e",
   "#566049",
@@ -17,8 +18,12 @@ export default function BookCover({
   small?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const { locale, t } = useLocale();
+  const language = resolveBookLanguage(book.language || "");
+  const label = book.language?.trim() ? bookLanguageLabel(book.language, locale) : t("common.notProvidedMasc");
   const tone = tones[book.title.charCodeAt(0) % tones.length];
   return (
+    <div className="book-cover-with-language">
     <div
       className={"book-cover " + (small ? "small" : "")}
       style={{ backgroundColor: tone }}
@@ -43,6 +48,8 @@ export default function BookCover({
           <span className="cover-caption">CAPA A CADASTRAR</span>
         </div>
       )}
+    </div>
+      <span className={"book-language-strip language-" + (language || "other")} title={t("book.language") + ": " + label}>{label}</span>
     </div>
   );
 }

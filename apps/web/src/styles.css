@@ -532,10 +532,11 @@ footer {
   border: 1px solid var(--line);
   border-radius: 6px;
 }
-.books.list .book-cover {
+.books.list .book-cover-with-language {
   width: 72px;
   flex-shrink: 0;
 }
+.books.list .book-language-strip { font-size: 9px; padding-inline: 2px; }
 .books.list .type-cover {
   padding: 6px;
   border: 0;
@@ -1514,7 +1515,7 @@ textarea {
     text-align: center;
     gap: 28px;
   }
-  .book-detail > .book-cover {
+  .book-detail > .book-cover-with-language {
     width: 200px;
     margin: auto;
   }
@@ -2387,3 +2388,22 @@ button:active, .button:active, .edit-pencil:active { transform: scale(.98); }
 }
 .header-nav svg, .sidebar-nav svg { stroke-width: 2; }
 .header-nav .active svg, .sidebar-nav .active svg { stroke-width: 2.4; }
+
+/* Language strips and reading-order rails */
+.book-cover-with-language { min-width: 0; align-self: start; }
+.book-language-strip { display: block; width: 100%; margin-top: 4px; border-radius: 2px 2px 4px 4px; padding: 4px 5px; text-align: center; font-size: 11px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; background: #ddd7cc; color: #443d35; }
+.book-language-strip.language-pt { background: #e9c663; color: #392c10; }
+.book-language-strip.language-es { background: #537d5b; color: #fff; }
+.book-language-strip.language-en { background: #a54640; color: #fff; }
+.book-language-strip.language-ru { background: #76528b; color: #fff; }
+.reading-order { margin: 40px 0 20px; padding-top: 24px; border-top: 1px solid var(--line); min-width: 0; }
+.reading-order > h2 { margin: 0 0 8px; font-size: 24px; }
+.reading-order > p { margin: 0 0 18px; color: var(--muted); }
+.reading-order-group { min-width: 0; margin: 0 0 20px; }
+.reading-order-group > h3 { font-size: 15px; margin: 0 0 12px; color: var(--muted); }
+.reading-order-rail { list-style: none; padding: 0 2px 15px; margin: 0; display: flex; gap: 18px; overflow-x: auto; overscroll-behavior-inline: contain; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.reading-order-rail > li { flex: 0 0 140px; min-width: 0; scroll-snap-align: start; }
+.reading-order-number { display: block; color: var(--accent); font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+.reading-order-title { display: block; font-size: 13px; line-height: 1.4; font-weight: 600; margin: 8px 0 2px; overflow-wrap: anywhere; }
+.reading-order-rail .book-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 650px) { .reading-order-rail { gap: 14px; } .reading-order-rail > li { flex-basis: 120px; } }
