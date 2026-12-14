@@ -1,0 +1,116 @@
+import {Client,GatewayIntentBits,Events,SlashCommandBuilder,PermissionFlagsBits,MessageFlags,AttachmentBuilder,ChannelType} from 'discord.js';
+import {createCatalog} from './catalog.mjs';
+import {formatReading} from './formatter.mjs';
+import {Publisher,sendOptions} from './publisher.mjs';
+const {DISCORD_TOKEN,DISCORD_GUILD_ID,SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY}=process.env;
+if(!DISCORD_TOKEN||!DISCORD_GUILD_ID||!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY)throw new Error('Preencha o arquivo .env conforme .env.example.');
+const allow=new Set((process.env.DISCORD_CHANNEL_IDS||'').split(',').map(s=>s.trim()).filter(Boolean));
+const catalog=createCatalog(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const client=new Client({intents:[GatewayIntentBits.Guilds],allowedMentions:{parse:[]}});
+const publisher=new Publisher(client,process.env.BOT_DATA_DIR||'./data');
+await publisher.load();
+const cmd=(name,description)=>new SlashCommandBuilder().setName(name).setDescription(description).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
+const bookOption=c=>c.addStringOption(o=>o.setName('livro').setDescription('Selecione um livro de eneagrama').setRequired(true).setAutocomplete(true));
+const chapterOption=c=>c.addStringOption(o=>o.setName('capitulo').setDescription('Capítulo; vazio publica todo o livro').setAutocomplete(true));
+const commands=[
+  cmd('biblioteca','Listar leituras rápidas disponíveis'),
+  bookOption(cmd('buscar','Listar capítulos de um livro')),
+  chapterOption(bookOption(cmd('visualizar','Gerar prévia privada da publicação'))),
+  chapterOption(bookOption(cmd('publicar','Publicar uma leitura no canal atual'))).addBooleanOption(o=>o.setName('confirmar').setDescription('Confirmo o envio e tenho autorização para distribuir o texto').setRequired(false)),
+  cmd('status','Consultar o estado da publicação neste canal'),
+  cmd('pausar','Pausar a publicação'),
+  cmd('retomar','Retomar uma publicação pausada'),
+  cmd('sincronizar','Verificar se a leitura publicada tem nova revisão'),
+  cmd('desfazer','Apagar apenas as mensagens registradas desta publicação').addBooleanOption(o=>o.setName('confirmar').setDescription('Confirmar a remoção').setRequired(true)),
+  cmd('resolver','Resolver envio incerto após falha ou reinício').addStringOption(o=>o.setName('resultado').setDescription('Confira o canal antes de escolher').setRequired(true).addChoices({name:'Mensagem não enviada',value:'nao'},{name:'Mensagem enviada',value:'enviada'})).addStringOption(o=>o.setName('mensagem').setDescription('ID da mensagem, se foi enviada'))
+];
+const isAuthorized=i=>i.guildId===DISCORD_GUILD_ID&&i.memberPermissions?.has(PermissionFlagsBits.ManageGuild);
+const ephemeral={flags:MessageFlags.Ephemeral,allowedMentions:{parse:[]}};
+const normalized=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const choices=(list,q)=>list.filter(x=>normalized(x.name).includes(normalized(q))).slice(0,25).map(x=>({name:x.name.slice(0,100),value:x.value}));
+const file=(name,text)=>new AttachmentBuilder(Buffer.from(text,'utf8'),{name});
+function status(job){return job?job.title+'\nEstado: '+job.status+'\nMensagens: '+job.ids.length+'/'+job.messages.length+(job.pending?'\nHá um envio incerto.':''):'Não há publicação registrada neste canal.';}
+async function reading(i){
+  const entry=await catalog.book(i.options.getString('livro',true));
+  const chapter=i.options.getString('capitulo');
+  let chapters=await catalog.chapters(entry,true);
+  if(chapter)chapters=chapters.filter(c=>c.id===chapter);
+  if(!chapters.length||!chapters.some(c=>c.plain_text?.trim()||c.html?.trim()))throw new Error('Nenhum capítulo disponível.');
+  return {entry,chapter,messages:formatReading(entry,chapters)};
+}
+async function launch(i,id){
+  await i.editReply('Envio iniciado. Use /status, /pausar ou /retomar neste canal.');
+  publisher.start(id,async msg=>{await i.followUp({content:msg,...ephemeral}).catch(()=>{});}).catch(async e=>{
+    console.error('Publicação interrompida:',e.message);
+    await i.followUp({content:'Envio interrompido. Consulte /status. '+String(e.message).slice(0,500),...ephemeral}).catch(()=>{});
+  });
+}
+client.once(Events.ClientReady,async c=>{
+  try{const guild=await c.guilds.fetch(DISCORD_GUILD_ID);await guild.commands.set(commands.map(x=>x.toJSON()));console.log('Biblioteca conectada: '+c.user.tag);}
+  catch(e){console.error('Falha ao registrar comandos:',e.message);process.exitCode=1;client.destroy();}
+});
+client.on(Events.InteractionCreate,async i=>{
+  if(i.isAutocomplete()){
+    try{
+      if(!isAuthorized(i)){await i.respond([]);return;}
+      const focus=i.options.getFocused(true);
+      if(focus.name==='livro'){
+        const list=await catalog.books();await i.respond(choices(list.map(b=>({name:b.title,value:b.id})),focus.value));
+      }else{
+        const entry=await catalog.book(i.options.getString('livro',true));const list=await catalog.chapters(entry);
+        await i.respond(choices(list.filter(c=>!c.error&&c.id.length<=100).map(c=>({name:(c.order+1)+'. '+c.title,value:c.id})),focus.value));
+      }
+    }catch{await i.respond([]).catch(()=>{});}
+    return;
+  }
+  if(!i.isChatInputCommand())return;
+  if(!isAuthorized(i)){await i.reply({content:'Comando restrito à administração do servidor configurado.',...ephemeral});return;}
+  try{
+    await i.deferReply(ephemeral);
+    const name=i.commandName,id=i.channelId;
+    if(name==='biblioteca'){
+      const books=await catalog.books();
+      const text=books.map(b=>b.title+' — '+b.authors.join(', ')+' ['+b.format+']').join('\n');
+      await i.editReply({content:books.length+' leituras rápidas de eneagrama. Use /publicar ou /visualizar para selecionar.',files:books.length?[file('biblioteca.txt',text)]:[]});return;
+    }
+    if(name==='buscar'){
+      const entry=await catalog.book(i.options.getString('livro',true));const chapters=await catalog.chapters(entry);
+      await i.editReply({content:entry.title+' — '+chapters.length+' capítulos.',files:[file('capitulos.txt',chapters.map(c=>(c.order+1)+'. '+c.title).join('\n'))]});return;
+    }
+    if(name==='visualizar'){
+      const {messages}=await reading(i);
+      await i.editReply({content:'Prévia: '+messages.length+' mensagens. O arquivo contém a divisão completa.',files:[file('previa.md',messages.join('\n\n-----\n\n'))]});
+      await i.followUp({content:messages[0],...ephemeral,...sendOptions,flags:MessageFlags.Ephemeral|MessageFlags.SuppressEmbeds});return;
+    }
+    if(!i.channel||![ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(i.channel.type)||(allow.size&&!allow.has(id)))throw new Error('Use um canal de texto autorizado.');
+    if(name==='status'){await i.editReply(status(publisher.get(id)));return;}
+    if(name==='publicar'){
+      if(!i.options.getBoolean('confirmar'))throw new Error('Use /visualizar e depois /publicar com confirmar: verdadeiro. Publique apenas conteúdo cuja distribuição foi autorizada.');
+      const {entry,chapter,messages}=await reading(i);
+      await publisher.create(id,entry,chapter,messages);await launch(i,id);return;
+    }
+    if(name==='pausar'){await publisher.pause(id);await i.editReply('Pausa solicitada; uma mensagem em trânsito pode terminar.');return;}
+    if(name==='retomar'){
+      const job=publisher.get(id);if(!job)throw new Error('Nenhuma publicação.');
+      if(publisher.running.has(id)||['complete','deleting'].includes(job.status))throw new Error('Não é possível retomar neste estado.');
+      if(job.pending&&Date.now()-job.pending.at>60000)throw new Error('Use /resolver antes de retomar.');
+      await launch(i,id);return;
+    }
+    if(name==='resolver'){await publisher.resolve(id,i.options.getString('resultado',true),i.options.getString('mensagem'));await i.editReply('Envio conciliado. Use /retomar ou /desfazer.');return;}
+    if(name==='sincronizar'){
+      const job=publisher.get(id);if(!job)throw new Error('Nenhuma publicação registrada.');
+      const latest=await catalog.book(job.book);
+      await i.editReply(latest.revision===job.revision?'A leitura está atualizada.':'Há nova revisão. Confira /visualizar; para substituir, use /desfazer e depois /publicar. Nenhuma mensagem foi alterada.');return;
+    }
+    if(name==='desfazer'){
+      if(!i.options.getBoolean('confirmar'))throw new Error('Confirme a remoção.');
+      await publisher.undo(id);await i.editReply('Mensagens registradas removidas.');return;
+    }
+  }catch(e){
+    const content=String(e.message||'Erro inesperado.').slice(0,900);
+    console.error('Comando:',i.commandName,content);
+    if(i.deferred||i.replied)await i.editReply({content,allowedMentions:{parse:[]}}).catch(()=>{});
+    else await i.reply({content,...ephemeral}).catch(()=>{});
+  }
+});
+await client.login(DISCORD_TOKEN);
