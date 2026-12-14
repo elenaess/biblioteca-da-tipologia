@@ -29,5 +29,5 @@ test('aspas e texto escapado, conteúdo ativo ignorado',()=>{
 });
 test('tabelas e texto simples',()=>{
   const result=formatReading(book,[chapter('<table><tr><th>A</th><td>B</td></tr></table>'),{title:'TXT',html:'',plain_text:'Primeiro.\n\nSegundo.'}]).join('\n');
-  assert.ok(result.includes('**A**  |  B'));assert.ok(result.includes('Primeiro.\n\nSegundo.'));
+  assert.ok(result.includes('**A**  \\|  B'));assert.ok(result.includes('Primeiro.\n\nSegundo.'));
 });
