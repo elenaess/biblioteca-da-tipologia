@@ -264,6 +264,17 @@ function BookEditorForm() {
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [r2Enabled, setR2Enabled] = useState(false);
+  const [testingR2, setTestingR2] = useState(false);
+  async function testR2() {
+    if (!repository || testingR2) return;
+    setTestingR2(true);
+    try {
+      await repository.testR2Connection();
+      notice("Conexão com o bucket R2 confirmada.");
+    } catch (e) {
+      notice(e instanceof Error ? e.message : "Falha no teste de conexão R2.");
+    } finally { setTestingR2(false); }
+  }
   useEffect(() => {
     let active = true;
     void repository?.r2Available().then(value => { if (active) setR2Enabled(value); });
@@ -425,7 +436,9 @@ function BookEditorForm() {
           : "Original enviado. Confira o aviso do leitor e salve a ficha.",
       );
     } catch (e) {
-      notice(e instanceof Error ? e.message : "Não foi possível enviar o PDF.");
+      const message = e instanceof Error ? e.message : "Não foi possível enviar o arquivo.";
+      setProcessing(message);
+      notice(message);
     } finally {
       setUploading(false);
     }
@@ -567,6 +580,9 @@ function BookEditorForm() {
             <div>
               {b.file_path && <p>Original atual: {b.file_provider === "r2" ? "Cloudflare R2" : "Supabase Storage"}</p>}
               <p>Novos envios: {r2Enabled ? "Cloudflare R2" : "Supabase Storage"}</p>
+              {r2Enabled && <button type="button" className="button secondary" disabled={testingR2 || busy || uploading} onClick={() => void testR2()}>
+                {testingR2 ? "Testando conexão…" : "Testar conexão R2"}
+              </button>}
               {r2Enabled && saved?.source_type === "upload" && saved.file_provider === "supabase" && saved.file_path === b.file_path && b.file_provider !== "r2" && (
                 <button type="button" className="button secondary" disabled={busy || uploading} onClick={() => void migrateOriginal()}>
                   <Upload size={17}/> Copiar original para o R2

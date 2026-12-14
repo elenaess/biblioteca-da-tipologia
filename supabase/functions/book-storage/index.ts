@@ -35,6 +35,7 @@ function config() {
   if (!/^[a-f0-9]{32}$/i.test(account) || !/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket) || !accessKeyId || !secretAccessKey) return null;
   return {
     client: new AwsClient({ accessKeyId, secretAccessKey, region: "auto", service: "s3" }),
+    bucketUrl: "https://" + account + ".r2.cloudflarestorage.com/" + bucket,
     base: "https://" + account + ".r2.cloudflarestorage.com/" + bucket + "/books/",
   };
 }
@@ -42,8 +43,10 @@ function config() {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (req.method !== "POST") return json({ error: "Método inválido." }, 405);
+  let stage = "request";
   try {
     const body = await req.json();
+    stage = typeof body?.action === "string" && ["status", "diagnose", "prepare", "verify", "read", "delete"].includes(body.action) ? body.action : "request";
     const url = Deno.env.get("SUPABASE_URL")!;
     const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
     const token = req.headers.get("Authorization")?.match(/^Bearer (.+)$/i)?.[1];
@@ -67,7 +70,18 @@ Deno.serve(async (req) => {
       const { error } = await db.from("books").select("file_provider").limit(1);
       return json({ available: !error });
     }
-    if (!r2) return json({ error: "R2 não configurado." }, 503);
+    if (!r2) return json({ error: "R2 não configurado. Confira Account ID, nome do bucket e as duas chaves S3." }, 503);
+    if (action === "diagnose") {
+      // Read-only check of bucket access. Do not return object names or signed URLs.
+      const check = await r2.client.sign(new Request(r2.bucketUrl + "?list-type=2&max-keys=1&prefix=books%2F&X-Amz-Expires=60"), { aws: { signQuery: true } });
+      const result = await fetch(check.url, { redirect: "error" });
+      if (!result.ok) {
+        const xml = await result.text();
+        const code = xml.match(/<Code>([A-Za-z0-9_]+)<\/Code>/)?.[1] || "";
+        return json({ error: "Teste de conexão R2: HTTP " + result.status + (code ? " (" + code + ")" : "") + ". Confira o bucket, a conta e as permissões do token." }, 502);
+      }
+      return json({ connected: true });
+    }
     const objectUrl = (path: string) => r2.base + path.split("/").map(encodeURIComponent).join("/");
 
     if (action === "prepare" || action === "verify") {
@@ -84,9 +98,13 @@ Deno.serve(async (req) => {
         }), { aws: { signQuery: true, allHeaders: true } });
         return json({ url: signed.url });
       }
-      const response = await r2.client.fetch(objectUrl(path), { method: "HEAD" });
-      if (!response.ok || Number(response.headers.get("content-length")) !== body.size)
-        return json({ error: "O arquivo não foi confirmado no R2." }, 409);
+      const check = await r2.client.sign(new Request(objectUrl(path) + "?X-Amz-Expires=60", { method: "HEAD" }), { aws: { signQuery: true } });
+      const response = await fetch(check.url, { method: "HEAD", redirect: "error" });
+      if (!response.ok)
+        return json({ error: "Verificação do arquivo no R2 falhou (HEAD HTTP " + response.status + "). Confira as permissões de leitura e escrita do token." }, 409);
+      const length = response.headers.get("content-length");
+      if (length === null || Number(length) !== body.size)
+        return json({ error: "O tamanho do arquivo no R2 não corresponde ao original. Esperado: " + body.size + " bytes; recebido: " + (length ?? "indisponível") + "." }, 409);
       return json({ verified: true });
     }
 
@@ -119,6 +137,7 @@ Deno.serve(async (req) => {
     } catch { failed.push("Supabase"); }
     return json({ warning: failed.length ? "Ficha excluída; limpeza manual em " + failed.join(" e ") + ": " + path : null });
   } catch {
-    return json({ error: "Não foi possível concluir a operação de armazenamento." }, 500);
+    console.error("book-storage failed at", stage);
+    return json({ error: "Não foi possível concluir a etapa " + stage + " do armazenamento. Confira a configuração e a conexão." }, 500);
   }
 });

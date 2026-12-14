@@ -250,9 +250,24 @@ export class Repository {
   }
   private async r2Request<T>(body: Record<string, unknown>): Promise<T> {
     const { data, error } = await this.client.functions.invoke("book-storage", { body });
-    if (error) throw new Error("Não foi possível acessar o armazenamento R2. Confira a configuração e tente novamente.");
+    if (error) {
+      const stage = String(body.action || "request");
+      // Supabase wraps non-2xx replies in FunctionsHttpError; preserve our safe server diagnostic.
+      const context = (error as { context?: Response }).context;
+      let detail = "";
+      if (context && typeof context.json === "function") {
+        try {
+          const payload = await context.json();
+          if (typeof payload?.error === "string") detail = payload.error;
+        } catch { /* response may not be JSON */ }
+      }
+      throw new Error("R2 (" + stage + "): " + (detail || (context?.status ? "HTTP " + context.status : "Falha de conexão com a função Supabase.")));
+    }
     if (!data || data.error) throw new Error(data?.error || "Resposta inválida do armazenamento.");
     return data as T;
+  }
+  async testR2Connection() {
+    await this.r2Request<{ connected: boolean }>({ action: "diagnose" });
   }
   async r2Available(): Promise<boolean> {
     try {
@@ -264,10 +279,19 @@ export class Repository {
     const { url } = await this.r2Request<{ url: string }>({
       action: "prepare", path, size: bytes.size,
     });
-    const response = await fetch(url, {
-      method: "PUT", headers: { "Content-Type": mime }, body: bytes,
-    });
-    if (!response.ok) throw new Error("Falha ao enviar o arquivo ao R2.");
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: "PUT", headers: { "Content-Type": mime }, body: bytes,
+      });
+    } catch {
+      throw new Error("R2 (PUT): falha de rede ou CORS. Confira o domínio autorizado nas configurações do bucket.");
+    }
+    if (!response.ok) {
+      let code = "";
+      try { code = (await response.text()).match(/<Code>([A-Za-z0-9_]+)<\/Code>/)?.[1] || ""; } catch { /* body unavailable */ }
+      throw new Error("R2 (PUT): HTTP " + response.status + (code ? " (" + code + ")" : ""));
+    }
     await this.r2Request({ action: "verify", path, size: bytes.size });
   }
   async migrateBookToR2(id: string) {
