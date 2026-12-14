@@ -48,3 +48,9 @@ test("Google ownership verification is served as an unchanged public asset", () 
   assert.equal(read("public/google8abbab5149115e16.html"), "google-site-verification: google8abbab5149115e16.html");
   for (const kind of ["privacidade","termos"]) assert.doesNotMatch(read(kind+".html"), /<footer[^>]*>\s*<nav/);
 });
+
+test("privacy footer link is omitted on the guest login screen", () => {
+  assert.match(read("src/App.tsx"), /!\(location\.pathname === "\/conta" && !user\) && <a className="privacy-reference footer-privacy-reference"/);
+  assert.match(read("src/styles.css"), /\.library-footer \{[^}]*gap: 4px;/);
+  assert.match(read("src/styles.css"), /\.library-footer \.footer-privacy-reference \{[^}]*text-decoration: underline;/);
+});
