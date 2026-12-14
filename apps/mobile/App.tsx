@@ -82,8 +82,10 @@ function AppContent() {
   const [book, setBook] = useState<Book | null>(null);
   const [publication, setPublication] = useState<Omit<Publication, "html"> | null>(null);
   const [reader, setReader] = useState(false);
+  const [originalOnly, setOriginalOnly] = useState(false);
+  const [quickBook, setQuickBook] = useState<string | null>(null);
   const [readingProgress, setReadingProgress] = useState(0);
-  useEffect(()=>{let alive=true;setReadingProgress(0);if(book&&repository&&!reader){const r=new ReaderRepository(repository.client);void Promise.all([r.manifest(book.id),r.position(book.id).catch(()=>null),SecureStore.getItemAsync('reading.'+(user?.id||'guest')+'.'+book.id)]).then(([m,remote,raw])=>{let saved=remote;try{const local=JSON.parse(raw||'null');if(local&&(!saved||local.updatedAt>saved.updatedAt))saved=local;}catch{}if(alive&&saved?.revision===m?.revision)setReadingProgress(saved?.progress||0);}).catch(()=>{});}return()=>{alive=false;};},[book?.id,user?.id,reader]);
+  useEffect(()=>{let alive=true;setReadingProgress(0);setQuickBook(null);if(book&&repository&&!reader){const r=new ReaderRepository(repository.client);void Promise.all([r.manifest(book.id),r.position(book.id).catch(()=>null),SecureStore.getItemAsync('reading.'+(user?.id||'guest')+'.'+book.id)]).then(([m,remote,raw])=>{let saved=remote;try{const local=JSON.parse(raw||'null');if(local&&(!saved||local.updatedAt>saved.updatedAt))saved=local;}catch{}if(alive&&m?.processing_status==="ready"){setQuickBook(book.id);if(saved?.revision===m.revision)setReadingProgress(saved?.progress||0);}}).catch(()=>{});}return()=>{alive=false;};},[book?.id,user?.id,reader]);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [profileName, setProfileName] = useState("");
@@ -397,7 +399,7 @@ function AppContent() {
       )}
       <ScreenTransition transitionKey={`${reader ? "reader" : "page"}:${book?.id || publication?.id || tab}`}>
       {reader && book ? (
-        <SemanticReader book={book} onClose={()=>setReader(false)} />
+        <SemanticReader key={book.id+":"+originalOnly} book={book} originalOnly={originalOnly} onClose={()=>setReader(false)} />
       ) : book ? (
         <ScrollView contentContainerStyle={s.content}>
           {cover(book, true)}
@@ -425,9 +427,13 @@ function AppContent() {
               </View>
             ))}
           </View>
-          <Pressable style={s.primary} onPress={() => setReader(true)}>
+          {quickBook === book.id && <Pressable style={s.primary} onPress={() => {setOriginalOnly(false);setReader(true);}}>
             <AppIcon name="book-outline" size={20} color="#fff" />
-            <Text style={s.white}>{readingProgress>0&&readingProgress<.995?t("book.continueReading", { progress: Math.round(readingProgress*100) }):t("book.startReading")}</Text>
+            <Text style={s.white}>{readingProgress>0&&readingProgress<.995?t("book.quickContinue", { progress: Math.round(readingProgress*100) }):t("book.quickRead")}</Text>
+          </Pressable>}
+          <Pressable style={quickBook === book.id ? s.secondary : s.primary} onPress={() => {setOriginalOnly(true);setReader(true);}}>
+            <AppIcon name="book-outline" size={20} color={quickBook === book.id ? "#914732" : "#fff"}/>
+            <Text style={quickBook === book.id ? {color:"#914732",fontWeight:"600",fontSize:15} : s.white}>{t("book.openOriginal")}</Text>
           </Pressable>
           {book.description ? (
             <Text style={s.body}>{book.description}</Text>
