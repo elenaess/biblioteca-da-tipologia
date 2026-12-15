@@ -19,9 +19,11 @@ type GoogleIdentityApi = {
     cancel_on_tap_outside: boolean;
     context: "signin";
     use_fedcm_for_prompt: boolean;
+    use_fedcm_for_button?: boolean;
+    button_auto_select?: boolean;
   }) => void;
   prompt: (callback?: (notification: PromptMomentNotification) => void) => void;
-  renderButton: (parent: HTMLElement, options: {type: "standard"; theme: "outline"; size: "large"; text: "continue_with"; shape: "rectangular"; width: number; locale: string}) => void;
+  renderButton: (parent: HTMLElement, options: {type: "standard"; theme: "outline"; size: "large" | "medium"; text: "continue_with"; shape: "rectangular"; width: number; locale: string}) => void;
   cancel?: () => void;
 };
 
@@ -176,11 +178,14 @@ export async function renderGoogleLoginButton(parent: HTMLElement, clientId: str
   identity.initialize({
     client_id: clientId, nonce: hashedNonce, auto_select: false,
     cancel_on_tap_outside: true, context: "signin", use_fedcm_for_prompt: true,
+    // Returning users can sign in with one click through the browser-mediated flow.
+    use_fedcm_for_button: true, button_auto_select: true,
     callback: response => { if (active() && response.credential) onCredential({token:response.credential,nonce}); },
   });
   parent.replaceChildren();
   identity.renderButton(parent, {
-    type:"standard", theme:"outline", size:"large", text:"continue_with",
+    // Medium is an official non-personalized button: no account name or email.
+    type:"standard", theme:"outline", size:"medium", text:"continue_with",
     shape:"rectangular", width:Math.min(400,Math.max(200,Math.floor(parent.clientWidth || 280))),
     locale,
   });
