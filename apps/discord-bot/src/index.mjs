@@ -1,5 +1,5 @@
 import {charges} from './charges.mjs';
-import {choose,syncFilter} from './filter.mjs';
+import {recreateRoles,syncFilter} from './filter.mjs';
 import {reorder} from './reorder.mjs';
 import {Client,GatewayIntentBits,Events,SlashCommandBuilder,PermissionFlagsBits,MessageFlags,AttachmentBuilder,ChannelType,ContextMenuCommandBuilder,ApplicationCommandType} from 'discord.js';
 import {createCatalog} from './catalog.mjs';
@@ -28,7 +28,7 @@ const commands=[
     .addStringOption(o=>o.setName('livro').setDescription('Vazio inclui todos os eneatipos organizados').setAutocomplete(true))
     .addBooleanOption(o=>o.setName('confirmar').setDescription('Enviar as imagens pendentes. Sem confirmação, apenas prévia')),
   cmd('reorganizar','Padronizar os tipos e mover Dramatis para o fim').addBooleanOption(o=>o.setName('confirmar').setDescription('Confirma a prévia, inclusive a exclusão dos canais excedentes')),
-  cmd('filtro','Publicar o painel E1–E9 e configurar a visibilidade das leituras'),
+  cmd('recriar-cargos','Substituir os cargos antigos de leitura por E1–E9 para um bot externo').addBooleanOption(o=>o.setName('confirmar').setDescription('Confirma a substituição dos cargos após consultar a prévia')),
   new ContextMenuCommandBuilder().setName(EDIT_COMMAND).setType(ApplicationCommandType.Message).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
   cmd('editar','Editar uma mensagem publicada sem reenviar').addStringOption(o=>o.setName('mensagem').setDescription('ID ou link da mensagem neste canal').setRequired(true)),
   cmd('biblioteca','Listar leituras rápidas disponíveis'),
@@ -76,12 +76,7 @@ client.once(Events.ClientReady,async c=>{
 });
 client.on(Events.InteractionCreate,async i=>{
   if(i.guildId===DISCORD_GUILD_ID&&(i.isButton()||i.isStringSelectMenu())&&/^leituras:(abrir|salvar|todos|limpar)$/.test(i.customId)){
-    try{await choose(i,publisher);}
-    catch(e){
-      console.error('Filtro:',e.message);
-      const msg={content:'Não foi possível concluir a seleção. Abra o painel novamente ou avise a administração.',...ephemeral};
-      if(i.deferred||i.replied)await i.followUp(msg).catch(()=>{});else await i.reply(msg).catch(()=>{});
-    }
+    await i.reply({content:'Este painel foi desativado. Use o novo painel de cargos do servidor.',...ephemeral}).catch(()=>{});
     return;
   }
   if(i.isAutocomplete()){
@@ -131,7 +126,7 @@ client.on(Events.InteractionCreate,async i=>{
       try{return await charges(i,catalog,publisher,allow,file);}
       finally{cleaning=false;}
     }
-    if(name==='filtro'||name==='reorganizar'){
+    if(name==='recriar-cargos'||name==='reorganizar'){
       if(!i.memberPermissions.has(PermissionFlagsBits.ManageChannels))throw new Error('Você precisa de Gerenciar canais.');
       if(allow.size&&!allow.has(id))throw new Error('Use um canal autorizado.');
       if(organizing||fixingQuotes||capturingModel||publisher.running.size)throw new Error('Aguarde a operação atual terminar.');
@@ -139,10 +134,10 @@ client.on(Events.InteractionCreate,async i=>{
       try{
         if(name==='reorganizar')return await reorder(i,publisher,catalog,file);
         if(!i.memberPermissions.has(PermissionFlagsBits.ManageRoles))throw new Error('Você precisa de Gerenciar cargos.');
-        if(![ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(i.channel?.type)||!i.channel.permissionsFor(i.guild.roles.everyone)?.has(PermissionFlagsBits.ViewChannel))throw new Error('Use um canal de texto visível para todos.');
-        await i.editReply('Configurando os cargos e os canais de leitura…');
-        const result=await syncFilter(i.guild,publisher,i.channel);
-        return await i.editReply({content:'Painel publicado. Canais analisados: '+result.count+'. Avisos: '+result.warnings.length+'.',files:result.warnings.length?[file('permissoes.txt',result.warnings.join('\n'))]:[]});
+        const confirm=i.options.getBoolean('confirmar')===true;
+        const result=await recreateRoles(i.guild,publisher,confirm);
+        const text=result.done?'Cargos externos: '+result.roles.join(', ')+'. Canais configurados: '+result.count+'.':'Prévia: apagar '+(result.old.join(', ')||'nenhum cargo antigo')+'; criar '+result.roles.join(', ')+'; configurar '+result.count+' canais. Nenhum canal será apagado. Os membros deverão escolher os cargos novamente. Execute /recriar-cargos confirmar:true para aplicar.';
+        return await i.editReply({content:text,files:result.warnings.length?[file('permissoes.txt',result.warnings.join('\n'))]:[]});
       }finally{cleaning=false;}
     }
     if(name==='limpar-biblioteca'||name==='apagar-livro'){
