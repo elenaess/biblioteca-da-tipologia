@@ -1,3 +1,4 @@
+import {standardize,bookType,slot} from './types.mjs';
 import {load} from 'cheerio';
 import {ChannelType,PermissionFlagsBits} from 'discord.js';
 import {formatReading} from './formatter.mjs';
@@ -54,7 +55,7 @@ function sixLayout(toc,add){
   }
 }
 export function planReading(book,chapters){
-  const toc=book.toc;
+  const toc=book.toc,type=bookType(book);
   if(!chapters.length)throw new Error('Este livro não tem capítulos.');
   if(chapters.some(c=>c.error))throw new Error('Há capítulos com erro.');
   // TXT or unstructured works use actual chapter boundaries, never invented topics.
@@ -70,10 +71,12 @@ export function planReading(book,chapters){
       g.sections.push({key:c.id+':section-0',title,name,group:g.name,messages:formatReading({title,authors:[]},[{...c,title:''}])});
     }
     if(!groups.length)throw new Error('Nenhum conteúdo disponível.');
+    if(type){
+      const general={name:'E'+type,sections:groups.flatMap(g=>g.sections).map(s=>({...s,group:'E'+type}))};
+      return standardize([general],type);
+    }
     return groups;
   }
-  const type=/^Eneatipo\s+([1-9])\b/i.exec(book.title)?.[1]||
-    (/^E6\b/i.test(book.title)||toc.some(n=>/^Eneatipo\s+6\b/i.test(n.title))?'6':undefined);
   const isDP=/^dramatis personae\b/i.test(book.title);
   const general=type?'E'+type:isDP?'Dramatis Personae':genericCategory(book);
   const groups=new Map(),sections=[],starts=new Map();
@@ -106,13 +109,26 @@ export function planReading(book,chapters){
   }else if(type==='6'){
     sixLayout(toc,add);
   }else for(const [index,top] of toc.entries()){
-    const sub=type&&/(?:\bE\s*|\bEneatipo\s*)[1-9]\s+(Conservação|Sexual|Social)\s*$/iu.exec(top.title);
+    const sub=type&&!/^(?:introducao|contrastes|diferencas)/.test(norm(top.title))&&/(?:\bE\s*|\bEneatipo\s*)[1-9]\s+(Conservação|Sexual|Social)\s*$/iu.exec(top.title);
     if(sub){
       const group=({conservacao:'SP',sexual:'SX',social:'SO'})[norm(sub[1])]+type;
       add(group,top,'créditos');
       for(const child of top.children||[])add(group,child,shortName(child.title));
     }else if(type)add(general,top,shortName(top.title));
     else add(genericCategory(book,Math.floor(index/50)),top,top.title);
+  }
+  // Some editions nest bibliographies, notes or translations in an appendix.
+  if(type){
+    function visit(node){
+      for(const child of node.children||[]){
+        const key=child.chapterId+':'+child.anchor;
+        if(!starts.has(key)&&[4,5,6,7].includes(slot(child.title,type)))add(general,child,shortName(child.title));
+        visit(child);
+      }
+    }
+    for(const top of toc){
+      if(starts.get(top.chapterId+':'+top.anchor)?.group===general)visit(top);
+    }
   }
   // Traverse the actual DOM in chapter order. Only selected TOC anchors open
   // new channels; internal headings and continuation chunks stay in the same one.
@@ -139,7 +155,7 @@ export function planReading(book,chapters){
     s.messages=formatReading({title:s.title,authors:[]},[{title:'',html:rest,plain_text:''}]);
     delete s.html;
   }
-  return [...groups.values()];
+  return type?standardize([...groups.values()],type):[...groups.values()];
 }
 const marker=(book,s)=>'biblioteca:'+book.id+':'+s.key;
 export function describePlan(plan){
@@ -165,7 +181,7 @@ function sixChanges(book,plan,all,me){
       (bio&&/^autobiografia-[23]$/.test(channel.name))||
       (intro&&channel.name==='créditos')||
       (group.name==='SO6'&&s.name==='créditos'&&channel.name==='créditos-2');
-    const rename=generated&&channel.name!==s.name;
+    const rename=(generated||group.name==='E6')&&channel.name!==s.name;
     if(!move&&!rename)continue;
     if(!channel.permissionsFor(me)?.has(PermissionFlagsBits.ManageChannels))
       throw new Error('Sem permissão para ajustar #'+channel.name);
@@ -179,6 +195,11 @@ export async function organizeGuild({guild,book,plan,publisher,publish,onReady})
   const all=await guild.channels.fetch();
   if(/^dramatis personae\b/i.test(book.title)&&all.some(c=>c.type===ChannelType.GuildText&&c.topic?.startsWith('biblioteca:'+book.id+':')&&c.parent?.name!=='Dramatis Personae'))throw new Error('Há canais de Dramatis em outra categoria. Preserve/exporte as edições e remova a estrutura antiga antes de organizar novamente. Nada foi alterado.');
   const changes=sixChanges(book,plan,all,me);
+  for(const g of plan)if(/^E[1-9]$/.test(g.name))for(const s of g.sections){
+    const old=all.find(c=>c.type===ChannelType.GuildText&&c.topic===marker(book,s));
+    if(old&&old.name!==s.name&&!changes.has(old.id))
+      throw new Error('Use /reorganizar antes de publicar. Canal anterior: #'+old.name);
+  }
   const created=[];let needed=0;
   // Existing categories are reused only if a channel with our book marker is
   // inside them. An unrelated category with the same name is never adopted.
@@ -200,7 +221,7 @@ export async function organizeGuild({guild,book,plan,publisher,publish,onReady})
       const target=change?.name||s.name;
       if((!s.channel||change)&&staying.some(c=>c.id!==s.channel?.id&&c.name===target))throw new Error('Canal existente não será sobrescrito: '+s.name);
       if(s.channel&&!s.channel.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]))throw new Error('Permissões insuficientes em '+s.name);
-      if(s.channel&&publish){
+      if(s.channel&&publish&&!s.reserved){
         const job=publisher.get(s.channel.id);
         if(job&&(job.book!==book.id||job.chapter!==s.key||job.revision!==book.revision||job.status==='deleting'))throw new Error('Publicação existente diferente em #'+s.name+'. Resolva antes de continuar.');
         if(!job&&(await s.channel.messages.fetch({limit:1})).size)throw new Error('Canal contém mensagens sem registro: #'+s.name);
@@ -214,6 +235,7 @@ export async function organizeGuild({guild,book,plan,publisher,publish,onReady})
   for(const g of plan){
     const category=g.category||await guild.channels.create({name:g.name,type:ChannelType.GuildCategory,reason:'Biblioteca da Tipologia'});
     if(!g.category)await recordCreated(publisher,category,book.id);
+    const ordered=[];
     for(const s of g.sections){
       const channel=s.channel||await guild.channels.create({name:s.name,type:ChannelType.GuildText,parent:category.id,topic:marker(book,s),reason:'Biblioteca da Tipologia'});
       const change=changes.get(channel.id);
@@ -224,12 +246,17 @@ export async function organizeGuild({guild,book,plan,publisher,publish,onReady})
       });
       if(!s.channel)await recordCreated(publisher,channel,book.id);
       created.push({section:s,channel});
+      ordered.push(channel);
+    }
+    if(/^E[1-9]$/.test(g.name)&&ordered.some((c,i)=>i&&c.rawPosition<ordered[i-1].rawPosition)){
+      await guild.channels.setPositions(ordered.map((c,position)=>({channel:c.id,position})));
     }
   }
   await onReady(created.length);
   if(!publish)return {channels:created.length,published:0};
   let published=0;
   for(const {section:s,channel} of created){
+    if(s.reserved)continue;
     let job=publisher.get(channel.id);
     if(!job)job=await publisher.create(channel.id,book,s.key,s.messages);
     if(job.status!=='complete')await publisher.start(channel.id);

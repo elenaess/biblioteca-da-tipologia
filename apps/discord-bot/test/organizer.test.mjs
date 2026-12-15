@@ -25,7 +25,7 @@ test('TOC real agrupa subtipos e mantém continuação no canal correto',()=>{
  const passion=sp.sections[1].messages.join('\n');
  assert.match(passion,/Início/);assert.match(passion,/Continuação sem cabeçalho/);assert.match(passion,/Final da paixão/);
  assert.doesNotMatch(passion,/Preocupação\./);
- assert.match(plan[0].sections[1].messages.join('\n'),/Apêndice/);
+ assert.match(plan[0].sections.find(s=>s.name==='equivalências-acadêmicas').messages.join('\n'),/Apêndice/);
  assert.match(describePlan(plan),/# paixão/);
  assert.ok(plan.flatMap(g=>g.sections).flatMap(s=>s.messages).every(m=>m.length<=1950));
 });
@@ -57,12 +57,12 @@ function sixFixture(){
 test('E6 separa introdução, livros e autobiografias sem abreviar o texto',()=>{
  const {plan}=sixFixture();
  assert.deepEqual(plan.map(g=>g.name),['E6','SP6','SX6','SO6']);
- assert.deepEqual(plan[0].sections.map(s=>s.name),['medo','introdução','equivalências-acadêmicas']);
+ assert.deepEqual(plan[0].sections.map(s=>s.name),['medo','apresentação','prólogo','introdução','equivalências-acadêmicas','notas-e-referências','bibliografia']);
  for(const g of plan.slice(1)){
    assert.deepEqual(g.sections.map(s=>s.name),['créditos','paixão','emocionalidade-e-fantasia','amor','autobiografia']);
    assert.match(g.sections[1].messages.join(' '),/COMO O MEDO ATUA NO INSTINTO/);
  }
- for(const s of plan.flatMap(g=>g.sections))assert.ok(s.messages.join(' ').includes('Texto '+s.key.split(':')[0]));
+ for(const s of plan.flatMap(g=>g.sections).filter(s=>!s.reserved))assert.ok(s.messages.join(' ').includes('Texto '+s.key.split(':')[0]));
 });
 test('E6 corrige canais identificados sem reenviar nem sobrescrever nomes manuais',async()=>{
  const {book,plan}=sixFixture(),all=new Collection();

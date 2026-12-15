@@ -1,3 +1,4 @@
+import {bookType} from './types.mjs';
 import {readFile,writeFile,rename,mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -17,7 +18,7 @@ export async function recordCreated(p,c,bookId){
   await saveOwnership(p,entries);
 }
 function categoryNames(book){
-  const type=/^Eneatipo\s+([1-9])\b/i.exec(book?.title||'')?.[1];
+  const type=bookType(book||{title:''});
   return type?['E','SP','SX','SO'].map(x=>x+type):book?.title==='Dramatis Personae'?['Dramatis Personae',...Array.from({length:9},(_,i)=>'DP · E'+(i+1))]:[];
 }
 export function planCleanup({all,entries,jobs,guildId,books,allowed=new Set(),bookId=null}){

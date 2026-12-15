@@ -23,7 +23,7 @@ No Termux, instale git e nodejs-lts com pkg, clone o repositório e siga os pass
 
 ## Comandos
 
-Todos são restritos a quem tem Gerenciar Servidor no servidor configurado. O bot é dedicado e substitui os comandos de aplicação dessa mesma aplicação no servidor ao iniciar.
+Os comandos administrativos são restritos a quem tem Gerenciar Servidor no servidor configurado. O bot é dedicado e substitui os comandos de aplicação dessa mesma aplicação no servidor ao iniciar.
 
 - /biblioteca: lista os livros de todos os temas em arquivo privado.
 - /buscar livro: lista os capítulos.
@@ -53,7 +53,7 @@ Dê ao bot também a permissão **Gerenciar canais** (Manage Channels), e ao adm
 - /organizar livro confirmar: verdadeiro publicar: falso: cria somente a estrutura.
 - /organizar livro confirmar: verdadeiro: cria a estrutura e publica as seções na ordem do índice. Confirme somente quando tiver autorização de distribuição.
 
-E1/E4/E7/E9 ficam em categorias gerais E1 etc. e SP1/SX1/SO1 etc. Os nomes dos canais são abreviados a partir do índice real. Dramatis Personae usa uma única categoria com os 27 subtipos. Não cria subtipos ou temas sem fonte. As continuações técnicas do leitor ficam na mesma seção e não viram canais separados. O título completo é mostrado no início da seção.
+E1 a E9 ficam em categorias gerais E1 etc. e SP1/SX1/SO1 etc. Os nomes dos canais são abreviados a partir do índice real. Dramatis Personae usa uma única categoria com os 27 subtipos. Não cria subtipos ou temas sem fonte. As continuações técnicas do leitor ficam na mesma seção e não viram canais separados. O título completo é mostrado no início da seção.
 
 Não renomeia, exclui nem adota categorias preexistentes sem identificação. Os tópicos dos canais criados contêm uma marca de origem; não a remova. Se a criação falhar depois de criar uma categoria vazia e antes de criar seu primeiro canal, renomeie a categoria vazia antes de repetir o comando. Repetir o comando confirmado reutiliza canais identificados e não reenvia publicações concluídas na mesma revisão. Se a publicação tiver mudado de revisão, /desfazer no canal correspondente antes de publicar novamente. Em caso de envio incerto, use /resolver. Se interrompido, execute o comando novamente depois de resolver o problema. A execução longa registra progresso no terminal e em /status; o aviso privado final pode expirar. Canais novos herdam as permissões padrão do servidor/categoria; não são bloqueados para leitura automaticamente. A estrutura pode ser criada num servidor de testes primeiro.
 
@@ -90,3 +90,12 @@ A organização usa 30 canais: prefácio, introdução, índice e os 27 subtipos
 ## Remover apenas um livro
 
 Em um canal fora da estrutura do livro, como #geral, execute /apagar-livro livro: (selecione o livro). Confira a prévia e, em até dez minutos, repita /apagar-livro com o mesmo livro e confirmar: verdadeiro. A confirmação é independente da limpeza geral e de outros livros. Apaga somente canais identificados como pertencentes ao livro escolhido e suas categorias exclusivas; categorias compartilhadas, canais manuais e categorias antigas vazias sem identificação são preservados. Todas as mensagens dos canais excluídos são removidas irreversivelmente. O site, o Supabase e os modelos salvos não são alterados. Depois da limpeza bem-sucedida, use /organizar com o livro escolhido e confirmar: verdadeiro para publicar a revisão disponível no catálogo.
+
+## Tipos, ordem e seleção de leituras
+
+As categorias gerais E1 a E9 usam a paixão do tipo, apresentação, prólogo, introdução, equivalências acadêmicas, notas e referências e bibliografia, nessa ordem. Notas de tradução aparecem quando identificadas no índice, inclusive como posfácio do tradutor. Se faltar uma seção, o canal fica reservado e vazio. Em novas publicações, títulos adicionais ficam agrupados com seus textos. SP, SX e SO seguem o conteúdo disponível.
+
+- Use /reorganizar num canal comum. Confira o arquivo privado. Repita com confirmar verdadeiro em até dez minutos. A categoria Dramatis Personae vai para o fim com os filhos. Só são padronizados os canais gerais marcados dos livros identificados. Canais manuais e subtipos são preservados. Versões incompatíveis ficam de fora. A confirmação exclui permanentemente os canais excedentes listados e todas as suas mensagens, inclusive intervenções manuais. Não transfere nem republica mensagens antigas. Exporte o que quiser preservar antes de confirmar. Novas seções vazias podem ser preenchidas com /organizar quando houver conteúdo disponível.
+- Execute /filtro em um canal público fora dos canais de leitura. O bot e o administrador precisam de Gerenciar cargos e Gerenciar canais, além das permissões normais de publicação. Mantenha o cargo do bot acima dos nove cargos Biblioteca · E1 a E9. São cargos exclusivos, sem privilégios de servidor. Não lhes conceda outras permissões. Preserve o arquivo filtro-<servidor>.json no diretório de dados.
+- Cada leitor abre o menu, marca todas as opções que deseja manter ou usa Mostrar todos ou Limpar seleção. Os cargos não relacionados permanecem. O menu é privado, os cargos podem ser visíveis no perfil. Sem seleção, as leituras filtradas ficam ocultas. Administradores e pessoas com permissões explícitas adicionais podem continuar a vê-las.
+- O filtro atua nos canais de leitura marcados em E, SP, SX e SO e nos 27 canais de subtipo de Dramatis. Prefácio, introdução e índice de Dramatis continuam comuns. Canais privados preexistentes são preservados. O comando exibe as exceções. Repetir /filtro no mesmo canal atualiza o painel. Com o filtro ativo, /organizar atualiza as permissões antes do envio, e /reorganizar as revisa após a mudança.

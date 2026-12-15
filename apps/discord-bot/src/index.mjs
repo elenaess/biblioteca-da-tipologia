@@ -1,3 +1,5 @@
+import {choose,syncFilter} from './filter.mjs';
+import {reorder} from './reorder.mjs';
 import {Client,GatewayIntentBits,Events,SlashCommandBuilder,PermissionFlagsBits,MessageFlags,AttachmentBuilder,ChannelType,ContextMenuCommandBuilder,ApplicationCommandType} from 'discord.js';
 import {createCatalog} from './catalog.mjs';
 import {formatReading} from './formatter.mjs';
@@ -21,6 +23,8 @@ const cmd=(name,description)=>new SlashCommandBuilder().setName(name).setDescrip
 const bookOption=c=>c.addStringOption(o=>o.setName('livro').setDescription('Selecione um livro da Biblioteca').setRequired(true).setAutocomplete(true));
 const chapterOption=c=>c.addStringOption(o=>o.setName('capitulo').setDescription('Capítulo; vazio publica todo o livro').setAutocomplete(true));
 const commands=[
+  cmd('reorganizar','Padronizar os tipos e mover Dramatis para o fim').addBooleanOption(o=>o.setName('confirmar').setDescription('Confirma a prévia, inclusive a exclusão dos canais excedentes')),
+  cmd('filtro','Publicar o painel E1–E9 e configurar a visibilidade das leituras'),
   new ContextMenuCommandBuilder().setName(EDIT_COMMAND).setType(ApplicationCommandType.Message).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
   cmd('editar','Editar uma mensagem publicada sem reenviar').addStringOption(o=>o.setName('mensagem').setDescription('ID ou link da mensagem neste canal').setRequired(true)),
   cmd('biblioteca','Listar leituras rápidas disponíveis'),
@@ -67,6 +71,15 @@ client.once(Events.ClientReady,async c=>{
   catch(e){console.error('Falha ao registrar comandos:',e.message);process.exitCode=1;client.destroy();}
 });
 client.on(Events.InteractionCreate,async i=>{
+  if(i.guildId===DISCORD_GUILD_ID&&(i.isButton()||i.isStringSelectMenu())&&/^leituras:(abrir|salvar|todos|limpar)$/.test(i.customId)){
+    try{await choose(i,publisher);}
+    catch(e){
+      console.error('Filtro:',e.message);
+      const msg={content:'Não foi possível concluir a seleção. Abra o painel novamente ou avise a administração.',...ephemeral};
+      if(i.deferred||i.replied)await i.followUp(msg).catch(()=>{});else await i.reply(msg).catch(()=>{});
+    }
+    return;
+  }
   if(i.isAutocomplete()){
     try{
       if(!isAuthorized(i)){await i.respond([]);return;}
@@ -108,6 +121,20 @@ client.on(Events.InteractionCreate,async i=>{
     await i.deferReply(ephemeral);
     const name=i.commandName,id=i.channelId;
     if(cleaning)throw new Error('Limpeza em andamento.');
+    if(name==='filtro'||name==='reorganizar'){
+      if(!i.memberPermissions.has(PermissionFlagsBits.ManageChannels))throw new Error('Você precisa de Gerenciar canais.');
+      if(allow.size&&!allow.has(id))throw new Error('Use um canal autorizado.');
+      if(organizing||fixingQuotes||capturingModel||publisher.running.size)throw new Error('Aguarde a operação atual terminar.');
+      cleaning=true;
+      try{
+        if(name==='reorganizar')return await reorder(i,publisher,catalog,file);
+        if(!i.memberPermissions.has(PermissionFlagsBits.ManageRoles))throw new Error('Você precisa de Gerenciar cargos.');
+        if(![ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(i.channel?.type)||!i.channel.permissionsFor(i.guild.roles.everyone)?.has(PermissionFlagsBits.ViewChannel))throw new Error('Use um canal de texto visível para todos.');
+        await i.editReply('Configurando os cargos e os canais de leitura…');
+        const result=await syncFilter(i.guild,publisher,i.channel);
+        return await i.editReply({content:'Painel publicado. Canais analisados: '+result.count+'. Avisos: '+result.warnings.length+'.',files:result.warnings.length?[file('permissoes.txt',result.warnings.join('\n'))]:[]});
+      }finally{cleaning=false;}
+    }
     if(name==='limpar-biblioteca'||name==='apagar-livro'){
       if(!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels))throw new Error('Você precisa de Gerenciar canais.');
       if(organizing||fixingQuotes||capturingModel||publisher.running.size)throw new Error('Há uma operação em andamento. Conclua ou pause primeiro.');
@@ -212,6 +239,8 @@ client.on(Events.InteractionCreate,async i=>{
       try{await i.editReply('Organizando '+total+' canais. '+(publish?'O envio será sequencial. Consulte /status em cada canal.':'Somente a estrutura será criada.'));}
       catch(e){organizing=false;throw e;}
       organizeGuild({guild:i.guild,book:entry,plan,publisher,publish,onReady:async n=>{
+        const filter=await syncFilter(i.guild,publisher);
+        if(filter?.warnings.length)await i.followUp({...ephemeral,content:'Confira as exceções de visibilidade.',files:[file('permissoes.txt',filter.warnings.join('\n'))]});
         console.log('Estrutura pronta: '+n+' canais.');
         await i.followUp({content:'Estrutura pronta: '+n+' canais.',...ephemeral}).catch(()=>{});
       }}).then(async result=>{
