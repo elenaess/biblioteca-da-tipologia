@@ -13,7 +13,11 @@
   letter-spacing: .13em;
   font-size: .65rem;
   font-weight: 600;
-  margin: 0 0 14px;
+  margin: 0;
+  text-align: right;
+  justify-self: end;
+  line-height: 1.4;
+  max-width: 9.5rem;
 }
 .translator-profile-card {
   --translator-tint: #e7ded4;
@@ -45,7 +49,13 @@
 }
 .translator-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .translator-identity { min-width: 0; flex: 1; }
-.translator-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; }
+.translator-name-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+}
+.translator-name-group { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; min-width: 0; }
 .translator-identity h2 {
   margin: 0;
   font-size: 1.35rem;
@@ -106,6 +116,8 @@
   .translator-avatar { width: 52px; height: 52px; flex-basis: 52px; }
   .translator-identity h2 { font-size: 1.24rem; }
   .translator-profile-header { gap: 13px; }
+  .translator-name-group { gap: 4px 7px; }
+  .translator-credit-label { font-size: .58rem; letter-spacing: .075em; max-width: 7.3rem; }
   .translator-profile-footer { gap: 12px; margin-top: 14px; }
   .translator-profile-section + .comments { margin-top: 19px; }
 }
