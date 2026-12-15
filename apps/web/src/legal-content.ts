@@ -10,8 +10,8 @@ export const legalContent = {
       },
       {
         "id": "s2",
-        "title": "Login e dados do Google",
-        "html": "<p>Ao escolher entrar com Google, recebemos informações básicas de identidade disponibilizadas pela autenticação: identificador da conta, nome, endereço de e-mail, foto de perfil quando disponível e informações necessárias para validar a sessão. Esses dados servem para criar e identificar sua conta, autenticar o acesso e apresentar seu perfil.</p><p>A integração de login não solicita acesso ao conteúdo do Gmail, aos arquivos privados do Google Drive, aos contatos ou ao calendário. Não recebemos sua senha do Google. Não vendemos dados obtidos do Google nem os utilizamos para publicidade personalizada. Seu uso e eventual compartilhamento se limitam à prestação e proteção do serviço, conforme a <a href=\"https://developers.google.com/terms/api-services-user-data-policy\">política de dados de usuários das APIs do Google</a>.</p>"
+        "title": "Login e dados do Google e Discord",
+        "html": "<p>Ao escolher entrar com Google, recebemos informações básicas de identidade disponibilizadas pela autenticação: identificador da conta, nome, endereço de e-mail, foto de perfil quando disponível e informações necessárias para validar a sessão. Esses dados servem para criar e identificar sua conta, autenticar o acesso e apresentar seu perfil.</p><p>A integração de login não solicita acesso ao conteúdo do Gmail, aos arquivos privados do Google Drive, aos contatos ou ao calendário. Não recebemos sua senha do Google. Não vendemos dados obtidos do Google nem os utilizamos para publicidade personalizada. Seu uso e eventual compartilhamento se limitam à prestação e proteção do serviço, conforme a <a href=\"https://developers.google.com/terms/api-services-user-data-policy\">política de dados de usuários das APIs do Google</a>.</p><p>Ao entrar com Discord, recebemos o identificador da conta, nome de usuário, endereço de e-mail e avatar quando disponibilizados, para autenticar o acesso e apresentar o perfil. O login não solicita acesso às mensagens privadas, aos servidores ou aos contatos do Discord, nem à sua senha.</p>"
       },
       {
         "id": "s3",
@@ -26,12 +26,12 @@ export const legalContent = {
       {
         "id": "s5",
         "title": "Provedores e compartilhamento",
-        "html": "<p>Utilizamos serviços de terceiros conforme a necessidade de cada função:</p><ul><li><strong>Google:</strong> autenticação e acesso aos links externos de livros, quando utilizados.</li><li><strong>Supabase:</strong> autenticação, banco de dados, perfis, comentários, progresso e armazenamento.</li><li><strong>Cloudflare:</strong> hospedagem, entrega do site e armazenamento de originais no R2.</li><li><strong>Stripe, Pix e Ko-fi:</strong> processamento de contribuições voluntárias, conforme o método escolhido.</li><li><strong>GitHub:</strong> infraestrutura de publicação do projeto, inclusive hospedagem alternativa do site.</li></ul><p>O compartilhamento limita-se ao necessário para as funcionalidades, proteção de direitos e cumprimento de exigências legais. Alguns serviços podem tratar dados fora do Brasil; devem ser observados os mecanismos de transferência internacional previstos na LGPD. Consulte as políticas dos respectivos provedores ao utilizar seus serviços.</p>"
+        "html": "<p>Utilizamos serviços de terceiros conforme a necessidade de cada função:</p><ul><li><strong>Google:</strong> autenticação e acesso aos links externos de livros, quando utilizados.</li><li><strong>Discord:</strong> autenticação quando escolhida pelo usuário.</li><li><strong>Supabase:</strong> autenticação, banco de dados, perfis, comentários, progresso e armazenamento.</li><li><strong>Cloudflare:</strong> hospedagem, entrega do site e armazenamento de originais no R2.</li><li><strong>Stripe, Pix e Ko-fi:</strong> processamento de contribuições voluntárias, conforme o método escolhido.</li><li><strong>GitHub:</strong> infraestrutura de publicação do projeto, inclusive hospedagem alternativa do site.</li></ul><p>O compartilhamento limita-se ao necessário para as funcionalidades, proteção de direitos e cumprimento de exigências legais. Alguns serviços podem tratar dados fora do Brasil; devem ser observados os mecanismos de transferência internacional previstos na LGPD. Consulte as políticas dos respectivos provedores ao utilizar seus serviços.</p>"
       },
       {
         "id": "s6",
         "title": "Sessão, cookies e cache",
-        "html": "<p>O navegador utiliza armazenamento local e mecanismos de sessão para manter o login, lembrar o idioma e preferências, e melhorar o carregamento de capas publicadas. O Google e o Stripe podem utilizar tecnologias próprias durante a autenticação e o pagamento.</p><p>Você pode sair da conta, limpar os dados locais e ajustar permissões do navegador. Algumas funcionalidades deixam de funcionar quando o armazenamento essencial é bloqueado. Limpar o navegador não exclui automaticamente sua conta nem os dados mantidos no servidor.</p>"
+        "html": "<p>O navegador utiliza armazenamento local e mecanismos de sessão para manter o login, lembrar o idioma e preferências, e melhorar o carregamento de capas publicadas. O Google, o Discord e o Stripe podem utilizar tecnologias próprias durante a autenticação e o pagamento.</p><p>Você pode sair da conta, limpar os dados locais e ajustar permissões do navegador. Algumas funcionalidades deixam de funcionar quando o armazenamento essencial é bloqueado. Limpar o navegador não exclui automaticamente sua conta nem os dados mantidos no servidor.</p>"
       },
       {
         "id": "s7",
@@ -111,7 +111,7 @@ export const legalContent = {
       {
         "id": "s9",
         "title": "Privacidade",
-        "html": "<p>O tratamento de dados pessoais, incluindo informações recebidas pelo login do Google, está explicado na <a href=\"./privacidade.html\">Política de Privacidade</a>. Consulte-a para conhecer finalidades, compartilhamento, retenção e seus direitos.</p>"
+        "html": "<p>O tratamento de dados pessoais, incluindo informações recebidas pelo login do Google ou Discord, está explicado na <a href=\"./privacidade.html\">Política de Privacidade</a>. Consulte-a para conhecer finalidades, compartilhamento, retenção e seus direitos.</p>"
       },
       {
         "id": "s10",
