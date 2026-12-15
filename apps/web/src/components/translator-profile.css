@@ -1,82 +1,111 @@
-/* Editorial credit, integrated into the page like the reading comments. */
+/* Editorial signature: open layout, independent of comment styling. */
 .book-detail:has(+ .translator-profile-section) { margin-bottom: 22px; }
 .book-detail:has(+ .translator-profile-section) .source-note { margin-bottom: 0; }
 .translator-profile-section {
   max-width: 920px;
   border-top: 1px solid var(--line);
-  padding: 21px 0 0;
   margin: 22px 0 0;
+  padding: 22px 0 4px;
+}
+.translator-credit-label {
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  font-size: .65rem;
+  font-weight: 600;
+  margin: 0 0 14px;
 }
 .translator-profile-card {
   --translator-tint: #e7ded4;
   --translator-tone-ink: #664b3b;
-  display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
-  column-gap: 13px;
-  align-items: start;
   color: var(--ink);
 }
 .translator-tone-rose { --translator-tint: #f1dce4; --translator-tone-ink: #783c57; }
 .translator-tone-amber { --translator-tint: #f1e3c5; --translator-tone-ink: #79551d; }
 .translator-tone-blue { --translator-tint: #dce8ef; --translator-tone-ink: #35556e; }
 .translator-tone-green { --translator-tint: #e0e9d7; --translator-tone-ink: #415b37; }
-.translator-profile-header { display: contents; }
+.translator-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
 .translator-avatar {
-  grid-column: 1;
-  grid-row: 1 / span 3;
-  width: 46px;
-  height: 46px;
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
   display: grid;
   place-items: center;
   overflow: hidden;
   border-radius: 50%;
+  outline: 1px solid var(--line);
+  outline-offset: 3px;
   background: var(--translator-tint);
   color: var(--translator-tone-ink);
-  font: 400 21px "Libre Baskerville", Georgia, serif;
+  font: 400 23px "Libre Baskerville", Georgia, serif;
 }
-.translator-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.translator-identity { grid-column: 2; min-width: 0; }
+.translator-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.translator-identity { min-width: 0; flex: 1; }
+.translator-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; }
 .translator-identity h2 {
-  margin: 0 0 2px;
-  font-size: 1.1rem;
-  line-height: 1.3;
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 400;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 .translator-role {
   display: block;
+  margin-top: 3px;
   color: var(--muted);
-  font-size: .75rem;
+  font-size: .78rem;
   line-height: 1.35;
 }
-.translator-bio {
-  grid-column: 2;
-  margin: 8px 0 9px;
-  font-size: .875rem;
-  line-height: 1.65;
-  overflow-wrap: anywhere;
-}
 .translator-profile-footer {
-  grid-column: 2;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: flex-end;
+  gap: 16px;
+  margin: 15px 0 0;
+}
+.translator-bio {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  max-width: 66ch;
+  font-size: .88rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
 }
 .translator-type-tag {
   background: var(--translator-tint);
   color: var(--translator-tone-ink);
-  font-size: .7rem;
-  font-weight: 650;
+  font-size: .68rem;
+  font-weight: 600;
   border-radius: 999px;
   padding: 3px 9px;
   line-height: 1.4;
+  white-space: nowrap;
 }
-.translator-project-mark { width: 26px; height: 26px; color: var(--ink); opacity: .85; }
-.translator-profile-section + .comments { margin-top: 23px; }
+.translator-project-mark {
+  display: block;
+  flex: 0 0 28px;
+  margin-left: auto;
+  width: 28px;
+  height: 28px;
+  color: var(--ink);
+  opacity: .85;
+}
+.translator-luisa-mark {
+  background-color: currentColor;
+  -webkit-mask: url("/translators/luisa-symbol.png") center / contain no-repeat;
+  mask: url("/translators/luisa-symbol.png") center / contain no-repeat;
+}
+.translator-profile-section + .comments { margin-top: 22px; }
 @media (max-width: 480px) {
   .book-detail:has(+ .translator-profile-section) { margin-bottom: 18px; }
-  .translator-profile-section { padding-top: 17px; margin-top: 18px; }
-  .translator-profile-card { grid-template-columns: 42px minmax(0, 1fr); column-gap: 12px; }
-  .translator-avatar { width: 42px; height: 42px; font-size: 19px; }
+  .translator-profile-section { padding-top: 18px; margin-top: 18px; }
+  .translator-avatar { width: 52px; height: 52px; flex-basis: 52px; }
+  .translator-identity h2 { font-size: 1.24rem; }
+  .translator-profile-header { gap: 13px; }
+  .translator-profile-footer { gap: 12px; margin-top: 14px; }
   .translator-profile-section + .comments { margin-top: 19px; }
 }

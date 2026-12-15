@@ -5,10 +5,10 @@ export type TranslatorProfile = {
   tag: string;
   tone: "rose" | "amber" | "blue" | "green";
   avatar: string | null;
-  project: "ocarina" | null;
+  project: "ocarina" | "luisa" | null;
 };
 
-// Avatars can be assigned here once the approved photos are available.
+// Original portraits supplied by the library curators.
 export const translatorProfiles: Record<string, TranslatorProfile> = {
   elena: {
     name: "Elena",
@@ -16,7 +16,7 @@ export const translatorProfiles: Record<string, TranslatorProfile> = {
     bio: "Tradutora de arquivos gerais, especializada em Neurotype e Temporística. Ela adora coelhinhos.",
     tag: "SP1 SLI",
     tone: "rose",
-    avatar: null,
+    avatar: "/translators/elena.webp",
     project: "ocarina",
   },
   horus: {
@@ -25,7 +25,7 @@ export const translatorProfiles: Record<string, TranslatorProfile> = {
     bio: "Tradutor de arquivos de Sociônica e Jung, quando o assunto é performar, ele é o melhor.",
     tag: "SP3 ESE",
     tone: "amber",
-    avatar: null,
+    avatar: "/translators/horus.webp",
     project: null,
   },
   victor: {
@@ -34,7 +34,7 @@ export const translatorProfiles: Record<string, TranslatorProfile> = {
     bio: "Tradutor de arquivos de Eneagrama, ele é tudo, Siri, Guaxinim, ET, Gatos, Horizontes, Montanhas, Universos...",
     tag: "SP7 ILE",
     tone: "blue",
-    avatar: null,
+    avatar: "/translators/victor.webp",
     project: "ocarina",
   },
   luisa: {
@@ -43,8 +43,8 @@ export const translatorProfiles: Record<string, TranslatorProfile> = {
     bio: "Tradutora de arquivos gerais, com especialidade em Eneagrama e Protoanálise, seu vício em shoujo é de assustar.",
     tag: "SP2 ESI",
     tone: "green",
-    avatar: null,
-    project: null,
+    avatar: "/translators/luisa.webp",
+    project: "luisa",
   },
 };
 
@@ -52,7 +52,8 @@ export function findKnownTranslator(translators: readonly string[] | string | nu
   const names = typeof translators === "string" ? [translators] : translators ?? [];
   for (const name of names) {
     const key = name.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-    if (Object.prototype.hasOwnProperty.call(translatorProfiles, key)) return translatorProfiles[key];
+    const canonical = key === "babs" ? "luisa" : key;
+    if (Object.prototype.hasOwnProperty.call(translatorProfiles, canonical)) return translatorProfiles[canonical];
   }
   return null;
 }

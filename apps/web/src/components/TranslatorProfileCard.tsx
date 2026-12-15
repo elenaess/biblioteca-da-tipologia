@@ -20,18 +20,22 @@ export default function TranslatorProfileCard({ translators }: { translators: re
   const profile = findKnownTranslator(translators);
   if (!profile) return null;
   return <section className="translator-profile-section" aria-label={profile.role + ": " + profile.name} data-no-i18n>
+    <div className="translator-credit-label">Sobre a tradução</div>
     <article className={"translator-profile-card translator-tone-" + profile.tone}>
       <header className="translator-profile-header">
         <TranslatorAvatar key={profile.name + (profile.avatar ?? "")} name={profile.name} avatar={profile.avatar} />
         <div className="translator-identity">
-          <h2>{profile.name}</h2>
+          <div className="translator-name-row">
+            <h2>{profile.name}</h2>
+            <span className="translator-type-tag">{profile.tag}</span>
+          </div>
           <span className="translator-role">{profile.role}</span>
         </div>
       </header>
-      <p className="translator-bio">{profile.bio}</p>
       <div className="translator-profile-footer">
-        <span className="translator-type-tag">{profile.tag}</span>
+        <p className="translator-bio">{profile.bio}</p>
         {profile.project === "ocarina" && <OcarinaMark />}
+        {profile.project === "luisa" && <span className="translator-project-mark translator-luisa-mark" role="img" aria-label="Símbolo de Luísa" />}
       </div>
     </article>
   </section>;
