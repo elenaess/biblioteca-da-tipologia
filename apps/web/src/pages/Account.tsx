@@ -14,7 +14,7 @@ import { canManage } from "../../../../packages/domain/src";
 import { MAX_AVATAR_BYTES } from "../../../../packages/domain/src/avatar";
 import { useLocale } from "../i18n/LocaleContext";
 import LocaleFlags from "../i18n/LocaleFlags";
-import GoogleLoginButton from "../components/GoogleLoginButton";
+import GoogleLoginButton, { suppressGoogleOneTap } from "../components/GoogleLoginButton";
 
 export default function Account() {
   const {
@@ -36,6 +36,7 @@ export default function Account() {
 
   async function loginDiscord() {
     if (!client || discordBusy) return;
+    suppressGoogleOneTap();
     setDiscordBusy(true);
     try {
       const { error } = await client.auth.signInWithOAuth({
@@ -172,7 +173,7 @@ export default function Account() {
             </Link>
           )}
 
-          <button className="account-logout-button" type="button" onClick={logout}>
+          <button className="account-logout-button" type="button" onClick={() => { suppressGoogleOneTap(); void logout(); }}>
             <LogOut size={18} />
             {t("account.logout")}
           </button>
@@ -184,7 +185,7 @@ export default function Account() {
           </div>
           <h2 className="account-profile-name">{t("account.welcome")}</h2>
           <p className="account-guest-copy">{t("account.guestDescription")}</p>
-          <GoogleLoginButton login={login} notice={notice} disabled={preview}/>
+          <GoogleLoginButton login={login} notice={notice} disabled={preview || discordBusy}/>
           <button
             className="button google-button account-google-button"
             type="button"
