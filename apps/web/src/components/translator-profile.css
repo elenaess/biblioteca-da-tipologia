@@ -105,7 +105,16 @@
   color: var(--ink);
   opacity: .85;
 }
+/* Optical sizing: Ocarina has more internal whitespace than Luísa's emblem. */
+.translator-project-mark[aria-label="Ocarina"] {
+  flex-basis: 32px;
+  width: 32px;
+  height: 32px;
+}
 .translator-luisa-mark {
+  flex-basis: 24px;
+  width: 24px;
+  height: 24px;
   background-color: currentColor;
   -webkit-mask: url("/translators/luisa-symbol.png") center / contain no-repeat;
   mask: url("/translators/luisa-symbol.png") center / contain no-repeat;
