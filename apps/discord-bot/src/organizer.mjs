@@ -54,7 +54,7 @@ function sixLayout(toc,add){
     else add('E6',top,sixName(top.title));
   }
 }
-export function planReading(book,chapters){
+export function planReading(book,chapters,{images=false}={}){
   const toc=book.toc,type=bookType(book);
   if(!chapters.length)throw new Error('Este livro não tem capítulos.');
   if(chapters.some(c=>c.error))throw new Error('Há capítulos com erro.');
@@ -152,6 +152,9 @@ export function planReading(book,chapters){
     // One editorial title box per channel, followed by all text and subheadings.
     const index=s.generatedIndex?'<h2>Índice dos canais</h2><ul>'+sections.map(x=>'<li>#'+x.name+'</li>').join('')+'</ul><h2>Material complementar da obra</h2>':'';
     const rest=index+body.map(n=>$.html(n)).join('\n');
+    if(images&&/^piadas-e-charges(?:-\d+)?$/.test(s.name)&&/^(SP|SX|SO|E)[1-9]$/.test(s.group)){
+      s.images=$('img').toArray().map(img=>({src:img.attribs.src||'',alt:img.attribs.alt}));
+    }
     s.messages=formatReading({title:s.title,authors:[]},[{title:'',html:rest,plain_text:''}]);
     delete s.html;
   }

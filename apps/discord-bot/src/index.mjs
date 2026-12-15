@@ -1,3 +1,4 @@
+import {charges} from './charges.mjs';
 import {choose,syncFilter} from './filter.mjs';
 import {reorder} from './reorder.mjs';
 import {Client,GatewayIntentBits,Events,SlashCommandBuilder,PermissionFlagsBits,MessageFlags,AttachmentBuilder,ChannelType,ContextMenuCommandBuilder,ApplicationCommandType} from 'discord.js';
@@ -23,6 +24,9 @@ const cmd=(name,description)=>new SlashCommandBuilder().setName(name).setDescrip
 const bookOption=c=>c.addStringOption(o=>o.setName('livro').setDescription('Selecione um livro da Biblioteca').setRequired(true).setAutocomplete(true));
 const chapterOption=c=>c.addStringOption(o=>o.setName('capitulo').setDescription('Capítulo; vazio publica todo o livro').setAutocomplete(true));
 const commands=[
+  cmd('charges','Enviar apenas as imagens no fim dos canais de piadas e charges')
+    .addStringOption(o=>o.setName('livro').setDescription('Vazio inclui todos os eneatipos organizados').setAutocomplete(true))
+    .addBooleanOption(o=>o.setName('confirmar').setDescription('Enviar as imagens pendentes. Sem confirmação, apenas prévia')),
   cmd('reorganizar','Padronizar os tipos e mover Dramatis para o fim').addBooleanOption(o=>o.setName('confirmar').setDescription('Confirma a prévia, inclusive a exclusão dos canais excedentes')),
   cmd('filtro','Publicar o painel E1–E9 e configurar a visibilidade das leituras'),
   new ContextMenuCommandBuilder().setName(EDIT_COMMAND).setType(ApplicationCommandType.Message).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
@@ -121,6 +125,12 @@ client.on(Events.InteractionCreate,async i=>{
     await i.deferReply(ephemeral);
     const name=i.commandName,id=i.channelId;
     if(cleaning)throw new Error('Limpeza em andamento.');
+    if(name==='charges'){
+      if(organizing||fixingQuotes||capturingModel||publisher.running.size)throw new Error('Aguarde a operação atual terminar.');
+      cleaning=true;
+      try{return await charges(i,catalog,publisher,allow,file);}
+      finally{cleaning=false;}
+    }
     if(name==='filtro'||name==='reorganizar'){
       if(!i.memberPermissions.has(PermissionFlagsBits.ManageChannels))throw new Error('Você precisa de Gerenciar canais.');
       if(allow.size&&!allow.has(id))throw new Error('Use um canal autorizado.');

@@ -67,6 +67,10 @@ export class Publisher {
     this.running.add(id);job.status='deleting';
     try{
       await this.save();const channel=await this.channel(id);
+      while(job.chargeIds?.length){
+        try{await channel.messages.delete(job.chargeIds.at(-1));}catch(e){if(e.code!==10008)throw e;}
+        job.chargeIds.pop();await this.save();
+      }
       while(job.ids.length){
         const messageId=job.ids.at(-1);
         try{await channel.messages.delete(messageId);}catch(e){if(e.code!==10008)throw e;}
