@@ -7,6 +7,7 @@ import {
   NavLink,
   Link,
   useLocation,
+  matchPath,
 } from "react-router-dom";
 import {
   BookOpen,
@@ -51,6 +52,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
   const { user, profile, role, preview } = useLibrary();
   const { locale, t } = useLocale();
   const location = useLocation();
+  const isReading = Boolean(matchPath("/livro/:id/ler", location.pathname));
   const navPaths = ["/", "/textos-base", "/artigos", "/conta", ...(canManage(role) ? ["/admin"] : [])];
   const activeNav = navPaths.findIndex(path => path === "/" ? location.pathname === "/" : location.pathname === path || location.pathname.startsWith(path + "/"));
   const navStyle = {"--nav-count": navPaths.length, "--nav-index": Math.max(0, activeNav)} as CSSProperties;
@@ -59,7 +61,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
     window.scrollTo(0, 0);
   }, [location.pathname]);
   return (
-    <div className="app-shell">
+    <div className={isReading ? "app-shell is-reading" : "app-shell"}>
       <aside className="sidebar desktop-sidebar">
         <ShellLink direct={direct} className="header-brand desktop-wordmark-link" to="/" label={t("nav.library")}>
           <img className="desktop-wordmark-image locale-wordmark-image" src={wordmark} alt={t("nav.library")} />
