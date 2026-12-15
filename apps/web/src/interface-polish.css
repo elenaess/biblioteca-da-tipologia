@@ -116,8 +116,26 @@
   .site-header .account-link > span { display: inline; }
 }
 
-/* Keep the phone reading surface free of global bottom navigation. */
+/* Slide the phone navigation offscreen when entering the reader. */
 @media (max-width: 650px) {
-  .app-shell.is-reading .site-header > .header-nav { display: none; }
+  .app-shell .site-header > .header-nav {
+    transform: translateY(0);
+    opacity: 1;
+    visibility: visible;
+    transition: transform 260ms var(--bdt-motion-ease),
+      opacity 200ms ease, visibility 0s;
+  }
+  .app-shell.is-reading .site-header > .header-nav {
+    transform: translateY(calc(100% + max(8px, env(safe-area-inset-bottom, 0px)) + 36px));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 260ms var(--bdt-motion-ease),
+      opacity 200ms ease, visibility 0s linear 260ms;
+  }
   .app-shell.is-reading .main-shell { padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+@media (max-width: 650px) and (prefers-reduced-motion: reduce) {
+  .app-shell .site-header > .header-nav,
+  .app-shell.is-reading .site-header > .header-nav { transition: none; }
 }
