@@ -3,7 +3,7 @@ import {ChannelType,PermissionFlagsBits} from 'discord.js';
 import {formatReading} from './formatter.mjs';
 import {cleanTitle} from './editorial.mjs';
 import {recordCreated} from './cleanup.mjs';
-import {isSyntax,syntaxLayout,genericCategory} from './layout.mjs';
+import {isSyntax,syntaxLayout,genericCategory,dramatisLayout} from './layout.mjs';
 const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'leitura';
 function shortName(title){
@@ -65,19 +65,26 @@ export function planReading(book,chapters){
   }
   if(isSyntax(book)){
     for(const row of syntaxLayout(toc))add(row.group,row.node,row.name);
+  }else if(isDP){
+    for(const row of dramatisLayout(toc)){
+      add(row.group,row.nodes[0],row.name);
+      const section=sections.at(-1);
+      section.title=row.title;
+      section.keepHeadings=row.nodes.length>1||row.index||row.name==='introdução'||row.name==='prefácio';
+      section.generatedIndex=!!row.index;
+      for(const node of row.nodes.slice(1)){
+        if(!node.chapterId||!node.anchor)throw new Error('Seção sem referência no índice: '+node.title);
+        const key=node.chapterId+':'+node.anchor;
+        if(starts.has(key))throw new Error('Âncora duplicada no índice.');
+        starts.set(key,section);
+      }
+    }
   }else for(const [index,top] of toc.entries()){
     const sub=type&&/(?:\bE\s*|\bEneatipo\s*)[1-9]\s+(Conservação|Sexual|Social)\s*$/iu.exec(top.title);
     if(sub){
       const group=({conservacao:'SP',sexual:'SX',social:'SO'})[norm(sub[1])]+type;
       add(group,top,'créditos');
       for(const child of top.children||[])add(group,child,shortName(child.title));
-    }else if(isDP){
-      const n=/^([1-9])\./.exec(top.title)?.[1];
-      if(n){
-        const group='DP · E'+n;
-        add(group,top,'introdução');
-        for(const child of top.children||[])add(group,child,shortName(child.title));
-      }else add(general,top,shortName(top.title));
     }else if(type)add(general,top,shortName(top.title));
     else add(genericCategory(book,Math.floor(index/50)),top,top.title);
   }
@@ -99,9 +106,10 @@ export function planReading(book,chapters){
   for(const s of sections){
     const html=s.html.join('\n');
     const $=load(html,{},false);
-    const body=$.root().contents().toArray().filter(n=>!(n.name?.match(/^h[1-6]$/)&&n.attribs?.id===s.key.split(':').at(-1)));
+    const body=$.root().contents().toArray().filter(n=>s.keepHeadings||!(n.name?.match(/^h[1-6]$/)&&n.attribs?.id===s.key.split(':').at(-1)));
     // One editorial title box per channel, followed by all text and subheadings.
-    const rest=body.map(n=>$.html(n)).join('\n');
+    const index=s.generatedIndex?'<h2>Índice dos canais</h2><ul>'+sections.map(x=>'<li>#'+x.name+'</li>').join('')+'</ul><h2>Material complementar da obra</h2>':'';
+    const rest=index+body.map(n=>$.html(n)).join('\n');
     s.messages=formatReading({title:s.title,authors:[]},[{title:'',html:rest,plain_text:''}]);
     delete s.html;
   }
@@ -115,6 +123,7 @@ export async function organizeGuild({guild,book,plan,publisher,publish,onReady})
   const me=await guild.members.fetchMe();
   if(!me.permissions.has(PermissionFlagsBits.ManageChannels))throw new Error('Dê ao bot a permissão Gerenciar canais.');
   const all=await guild.channels.fetch();
+  if(/^dramatis personae\b/i.test(book.title)&&all.some(c=>c.type===ChannelType.GuildText&&c.topic?.startsWith('biblioteca:'+book.id+':')&&c.parent?.name!=='Dramatis Personae'))throw new Error('Há canais de Dramatis em outra categoria. Preserve/exporte as edições e remova a estrutura antiga antes de organizar novamente. Nada foi alterado.');
   const created=[];let needed=0;
   // Existing categories are reused only if a channel with our book marker is
   // inside them. An unrelated category with the same name is never adopted.
