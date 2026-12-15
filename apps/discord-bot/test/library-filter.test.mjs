@@ -75,17 +75,36 @@ test('prévia só inclui excedentes marcados e exige confirmação, Dramatis vai
  const catalog={books:async()=>[book],chapters:async()=>chapters},p={get:()=>null,dir:'/nonexistent'};
  const all=new Collection(),permissionsFor=()=>({has:()=>true});
  let end;
- all.set('dp',{type:4,name:'Dramatis Personae',id:'dp',permissionsFor,setPosition:async n=>{end=n;}});
- all.set('type',{type:4,name:'E1',id:'type',permissionsFor});
+ all.set('dp',{type:4,name:'Dramatis Personae',id:'dp',rawPosition:0,permissionsFor});
+ all.set('type',{type:4,name:'E1',id:'type',rawPosition:1,permissionsFor});
  for(let i=0;i<4;i++)all.set(String(i),{id:String(i),parentId:'type',name:'item'+i,topic:'biblioteca:'+id+':chapter-'+i+':section-0',type:0});
  all.set('manual',{id:'manual',parentId:'type',name:'chat',type:0});
  all.set('sp1',{id:'sp1',name:'sp1',type:0,parentId:'dp',topic:all.get('1').topic});
  assert.deepEqual((await preview(all,catalog,p)).channels.map(c=>c.id),['3']);
  all.get('type').name='Equipe';
- const i={user:{id:'u'},guild:{id:'g',channels:{fetch:async()=>all},members:{fetchMe:async()=>({})}},options:{getBoolean:()=>true},editReply:async()=>{}};
+ const i={user:{id:'u'},guild:{id:'g',channels:{fetch:async()=>all,setPositions:async rows=>{end=rows.find(x=>x.channel==='dp').position;}},members:{fetchMe:async()=>({})}},options:{getBoolean:()=>true},editReply:async()=>{}};
  await assert.rejects(reorder(i,p,catalog),/prévia/);
  i.options.getBoolean=()=>false;await reorder(i,p,catalog,()=>null);
  assert.equal(end,undefined);
  i.options.getBoolean=()=>true;await reorder(i,p,catalog);
  assert.equal(end,1);
+});
+test('ordena os blocos 9, 8, 1 a 7 com subtipos, sem alterar categorias manuais',async()=>{
+ const all=new Collection(),catalog={books:async()=>[]};
+ const expected=[9,8,1,2,3,4,5,6,7].flatMap(n=>['E','SP','SX','SO'].map(p=>p+n));
+ const initial=['Avisos','Dramatis Personae',...expected.slice().reverse(),'Equipe'];
+ for(const [rawPosition,name] of initial.entries()){
+   all.set(name,{id:name,type:4,name,rawPosition});
+   if(!['Avisos','Equipe'].includes(name))all.set('#'+name,{type:0,parentId:name,topic:'biblioteca:'+id+':chapter-1:section-0'});
+ }
+ const {order}=await preview(all,catalog,{});
+ assert.deepEqual(order.map(c=>c.name),[...expected,'Dramatis Personae']);
+ assert.equal(order[0].position,1);
+ assert.equal(order.at(-1).position,initial.length-1);
+ for(const row of order)all.get(row.channel).rawPosition=row.position;
+ all.get('Equipe').rawPosition=initial.length-2;
+ assert.ok((await preview(all,catalog,{})).order.every(c=>!c.changed));
+ for(const k of ['SP9','E8','SX1','E4','SO7'])all.delete(k);
+ const partial=await preview(all,catalog,{});
+ assert.deepEqual(partial.order.map(c=>c.name),[...expected.filter(x=>all.has(x)),'Dramatis Personae']);
 });
