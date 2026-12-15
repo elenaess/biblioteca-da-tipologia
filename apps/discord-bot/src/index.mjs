@@ -32,6 +32,7 @@ const commands=[
   bookOption(cmd('corrigir-formatacao','Corrigir citações, traços, listas e títulos nas mensagens existentes')).addBooleanOption(o=>o.setName('confirmar').setDescription('Aplicar sem republicar; vazio apenas verifica')),
   bookOption(cmd('salvar-modelo','Salvar o modelo editorial atual de um livro')).addStringOption(o=>o.setName('preferencias').setDescription('Regras adicionais de formatação e organização').setMaxLength(2000)),
   bookOption(cmd('verificar-modelo','Exportar comparação entre mensagens originais, atuais e modelo salvo')),
+  bookOption(cmd('apagar-livro','Apagar somente os canais e categorias do livro escolhido')).addBooleanOption(o=>o.setName('confirmar').setDescription('Confirma exclusão irreversível dos canais listados na prévia')),
   cmd('limpar-biblioteca','Apagar canais e categorias criados pelo bot, após prévia').addBooleanOption(o=>o.setName('confirmar').setDescription('Confirma exclusão irreversível dos canais listados na prévia')),
   cmd('status','Consultar o estado da publicação neste canal'),
   cmd('pausar','Pausar a publicação'),
@@ -107,7 +108,7 @@ client.on(Events.InteractionCreate,async i=>{
     await i.deferReply(ephemeral);
     const name=i.commandName,id=i.channelId;
     if(cleaning)throw new Error('Limpeza em andamento.');
-    if(name==='limpar-biblioteca'){
+    if(name==='limpar-biblioteca'||name==='apagar-livro'){
       if(!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels))throw new Error('Você precisa de Gerenciar canais.');
       if(organizing||fixingQuotes||capturingModel||publisher.running.size)throw new Error('Há uma operação em andamento. Conclua ou pause primeiro.');
       cleaning=true;
@@ -115,20 +116,25 @@ client.on(Events.InteractionCreate,async i=>{
         const entries=await readOwnership(publisher);
         const all=await i.guild.channels.fetch();
         const books=await catalog.books();
-        const plan=planCleanup({all,entries,jobs:publisher.jobs,guildId:i.guildId,books,allowed:allow});
-        const key=i.guildId+':'+i.user.id;
+        const bookId=name==='apagar-livro'?i.options.getString('livro',true):null;
+        const selected=bookId?books.find(b=>b.id===bookId):null;
+        if(bookId&&!selected)throw new Error('Selecione um livro disponível na Biblioteca.');
+        const label=selected?selected.title:'Biblioteca inteira';
+        const command='/'+name+(selected?' livro: '+selected.title:'');
+        const plan=planCleanup({all,entries,jobs:publisher.jobs,guildId:i.guildId,books,allowed:allow,bookId});
+        const key=i.guildId+':'+i.user.id+':'+name+':'+(bookId||'*');
         const hash=digestPlan(plan);
         if(!plan.channels.length&&!plan.categories.length){await i.editReply('Nenhuma estrutura identificada para excluir.');return;}
         if(!i.options.getBoolean('confirmar')){
           cleanupPreviews.set(key,{hash,expires:Date.now()+10*60*1000});
-          await i.editReply({content:'Prévia: '+plan.channels.length+' canais e '+plan.categories.length+' categorias. A exclusão inclui TODAS as mensagens desses canais e é irreversível. Confira a lista. Para aplicar em até 10 minutos, execute /limpar-biblioteca confirmar: verdadeiro em um canal fora da lista.',files:[file('limpeza-previa.txt',describeCleanup(plan))]});return;
+          await i.editReply({content:'Prévia — '+label+': '+plan.channels.length+' canais e '+plan.categories.length+' categorias. A exclusão inclui TODAS as mensagens desses canais e é irreversível. Confira a lista. Para aplicar em até 10 minutos, execute '+command+' confirmar: verdadeiro em um canal fora da lista.',files:[file('limpeza-previa.txt',describeCleanup(plan))]});return;
         }
         const previous=cleanupPreviews.get(key);
-        if(!previous||previous.expires<Date.now()||previous.hash!==hash)throw new Error('Faça uma nova prévia com /limpar-biblioteca; a estrutura pode ter mudado.');
+        if(!previous||previous.expires<Date.now()||previous.hash!==hash)throw new Error('Faça uma nova prévia com '+command+'; a estrutura pode ter mudado.');
         if(plan.channels.some(c=>c.id===id))throw new Error('Execute a confirmação em um canal que não será apagado, como #geral.');
         cleanupPreviews.delete(key);
         const result=await executeCleanup({guild:i.guild,publisher,plan,entries});
-        const msg='Limpeza: '+result.channels+' canais e '+result.categories+' categorias removidos. '+result.errors.length+' erros. Estado local arquivado em '+result.archive+'. Modelos e relatórios preservados.';
+        const msg='Limpeza — '+label+': '+result.channels+' canais e '+result.categories+' categorias removidos. '+result.errors.length+' erros. Estado local arquivado em '+result.archive+'. Modelos e relatórios preservados.';
         console.log(msg);await i.editReply({content:msg,files:result.errors.length?[file('erros-limpeza.txt',result.errors.join('\n'))]:[]}).catch(e=>console.error('Resposta da limpeza:',e.message));
       }finally{cleaning=false;}
       return;
