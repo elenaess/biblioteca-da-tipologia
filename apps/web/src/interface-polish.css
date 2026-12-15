@@ -115,3 +115,9 @@
   .site-header > .header-brand, .site-header > .header-nav { display: none; }
   .site-header .account-link > span { display: inline; }
 }
+
+/* Keep the phone reading surface free of global bottom navigation. */
+@media (max-width: 650px) {
+  .app-shell.is-reading .site-header > .header-nav { display: none; }
+  .app-shell.is-reading .main-shell { padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
