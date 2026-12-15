@@ -30,6 +30,29 @@ function shortName(title){
   return title.replace(/^(?:\d+|[IVXLCDM]+)[.\s—-]+/u,'').trim();
 }
 const channelName=s=>s.toLocaleLowerCase('pt-BR').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,85)||'leitura';
+// E6 uses different wording from E7 and gives each autobiography its own H1.
+function sixName(title){
+  const t=norm(cleanTitle(title));
+  if(/^eneatipo\s+6\b/.test(t))return 'medo';
+  if(/como o medo atua no instinto/.test(t))return 'paixão';
+  if(/emocoes e fantasia/.test(t))return 'emocionalidade-e-fantasia';
+  if(/literatura academica/.test(t))return 'equivalências-acadêmicas';
+  return shortName(title);
+}
+function sixLayout(toc,add){
+  const groups={conservacao:'SP6',sexual:'SX6',social:'SO6'};
+  for(const top of toc){
+    const title=norm(cleanTitle(top.title));
+    const sub=/^(?:e|eneatipo)\s*6\s+(conservacao|sexual|social)\s*$/.exec(title);
+    const bio=/^(?:e|eneatipo)\s*6\s+(conservacao|sexual|social)\s*[-—–:]\s*(?:uma )?autobiografia\b/.exec(title);
+    if(sub){
+      const group=groups[sub[1]];
+      add(group,top,'créditos');
+      for(const child of top.children||[])add(group,child,sixName(child.title));
+    }else if(bio)add(groups[bio[1]],top,'autobiografia');
+    else add('E6',top,sixName(top.title));
+  }
+}
 export function planReading(book,chapters){
   const toc=book.toc;
   if(!chapters.length)throw new Error('Este livro não tem capítulos.');
@@ -49,7 +72,8 @@ export function planReading(book,chapters){
     if(!groups.length)throw new Error('Nenhum conteúdo disponível.');
     return groups;
   }
-  const type=/^Eneatipo\s+([1-9])\b/i.exec(book.title)?.[1];
+  const type=/^Eneatipo\s+([1-9])\b/i.exec(book.title)?.[1]||
+    (/^E6\b/i.test(book.title)||toc.some(n=>/^Eneatipo\s+6\b/i.test(n.title))?'6':undefined);
   const isDP=/^dramatis personae\b/i.test(book.title);
   const general=type?'E'+type:isDP?'Dramatis Personae':genericCategory(book);
   const groups=new Map(),sections=[],starts=new Map();
@@ -79,6 +103,8 @@ export function planReading(book,chapters){
         starts.set(key,section);
       }
     }
+  }else if(type==='6'){
+    sixLayout(toc,add);
   }else for(const [index,top] of toc.entries()){
     const sub=type&&/(?:\bE\s*|\bEneatipo\s*)[1-9]\s+(Conservação|Sexual|Social)\s*$/iu.exec(top.title);
     if(sub){
@@ -119,11 +145,40 @@ const marker=(book,s)=>'biblioteca:'+book.id+':'+s.key;
 export function describePlan(plan){
   return plan.map(g=>g.name+'\n'+g.sections.map(s=>'  # '+s.name+' — '+s.messages.length+' mensagens').join('\n')).join('\n\n');
 }
+// Only migrate channels identified by the original book and section marker.
+// A custom channel name stays intact even when its category changes.
+function sixChanges(book,plan,all,me){
+  const changes=new Map();
+  if(!plan.some(g=>g.name==='E6')||!plan.some(g=>['SP6','SX6','SO6'].includes(g.name)))return changes;
+  for(const group of plan)for(const s of group.sections){
+    const hits=all.filter(c=>c.type===ChannelType.GuildText&&c.topic===marker(book,s));
+    if(hits.size>1)throw new Error('Canal duplicado: '+s.name);
+    const channel=hits.first();
+    if(!channel)continue;
+    const source=all.get(channel.parentId)?.name;
+    const move=source!==group.name;
+    const bio=s.name==='autobiografia'&&source==='E6';
+    const intro=s.name==='introdução'&&source==='SO6';
+    if(move&&!bio&&!intro)throw new Error('Confira a categoria de #'+channel.name+' antes de reorganizar o E6.');
+    const oldName=channelName(shortName(s.title));
+    const generated=channel.name===oldName||
+      (bio&&/^autobiografia-[23]$/.test(channel.name))||
+      (intro&&channel.name==='créditos')||
+      (group.name==='SO6'&&s.name==='créditos'&&channel.name==='créditos-2');
+    const rename=generated&&channel.name!==s.name;
+    if(!move&&!rename)continue;
+    if(!channel.permissionsFor(me)?.has(PermissionFlagsBits.ManageChannels))
+      throw new Error('Sem permissão para ajustar #'+channel.name);
+    changes.set(channel.id,{channel,move,rename,name:rename?s.name:channel.name});
+  }
+  return changes;
+}
 export async function organizeGuild({guild,book,plan,publisher,publish,onReady}){
   const me=await guild.members.fetchMe();
   if(!me.permissions.has(PermissionFlagsBits.ManageChannels))throw new Error('Dê ao bot a permissão Gerenciar canais.');
   const all=await guild.channels.fetch();
   if(/^dramatis personae\b/i.test(book.title)&&all.some(c=>c.type===ChannelType.GuildText&&c.topic?.startsWith('biblioteca:'+book.id+':')&&c.parent?.name!=='Dramatis Personae'))throw new Error('Há canais de Dramatis em outra categoria. Preserve/exporte as edições e remova a estrutura antiga antes de organizar novamente. Nada foi alterado.');
+  const changes=sixChanges(book,plan,all,me);
   const created=[];let needed=0;
   // Existing categories are reused only if a channel with our book marker is
   // inside them. An unrelated category with the same name is never adopted.
@@ -133,12 +188,17 @@ export async function organizeGuild({guild,book,plan,publisher,publish,onReady})
     if(owned.size>1||(!owned.size&&candidates.size))throw new Error('Categoria já existe sem identificação inequívoca: '+g.name+'. Renomeie-a ou escolha outro servidor.');
     g.category=owned.first()||null;
     const existing=g.category?all.filter(c=>c.parentId===g.category.id):new Map();
+    const staying=[...existing.values()].filter(c=>!changes.get(c.id)?.move);
+    let incoming=0;
     if(g.category&&!g.category.permissionsFor(me)?.has([PermissionFlagsBits.ManageChannels,PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]))throw new Error('Permissões insuficientes em '+g.name);
     for(const s of g.sections){
       const hits=[...existing.values()].filter(c=>c.type===ChannelType.GuildText&&c.topic===marker(book,s));
       if(hits.length>1)throw new Error('Canal duplicado: '+s.name);
       s.channel=hits[0]||null;
-      if(!s.channel&&[...existing.values()].some(c=>c.name===s.name))throw new Error('Canal existente não será sobrescrito: '+s.name);
+      const change=[...changes.values()].find(x=>x.channel.topic===marker(book,s));
+      if(change?.move){s.channel=change.channel;incoming++;}
+      const target=change?.name||s.name;
+      if((!s.channel||change)&&staying.some(c=>c.id!==s.channel?.id&&c.name===target))throw new Error('Canal existente não será sobrescrito: '+s.name);
       if(s.channel&&!s.channel.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]))throw new Error('Permissões insuficientes em '+s.name);
       if(s.channel&&publish){
         const job=publisher.get(s.channel.id);
@@ -147,7 +207,7 @@ export async function organizeGuild({guild,book,plan,publisher,publish,onReady})
       }
     }
     const newCount=g.sections.filter(s=>!s.channel).length;
-    if(existing.size+newCount>50)throw new Error('Categoria excederia 50 canais: '+g.name);
+    if(staying.length+incoming+newCount>50)throw new Error('Categoria excederia 50 canais: '+g.name);
     needed+=newCount+(g.category?0:1);
   }
   if(all.size+needed>500)throw new Error('O servidor excederia o limite de 500 canais.');
@@ -156,6 +216,12 @@ export async function organizeGuild({guild,book,plan,publisher,publish,onReady})
     if(!g.category)await recordCreated(publisher,category,book.id);
     for(const s of g.sections){
       const channel=s.channel||await guild.channels.create({name:s.name,type:ChannelType.GuildText,parent:category.id,topic:marker(book,s),reason:'Biblioteca da Tipologia'});
+      const change=changes.get(channel.id);
+      if(change)await channel.edit({
+        ...(change.move?{parent:category.id,lockPermissions:false}:{}),
+        ...(change.rename?{name:s.name}:{}),
+        reason:'Biblioteca da Tipologia — padronização do E6'
+      });
       if(!s.channel)await recordCreated(publisher,channel,book.id);
       created.push({section:s,channel});
     }
