@@ -10,17 +10,21 @@ try {
   await client.login(DISCORD_TOKEN);
   const guild = await client.guilds.fetch(DISCORD_GUILD_ID);
   const [all, roles, me] = await Promise.all([guild.channels.fetch(), guild.roles.fetch(), guild.members.fetchMe()]);
-  const categories = [...all.values()].filter(c => c?.type === ChannelType.GuildCategory && c.name.trim().toUpperCase() === 'E2');
-  if (categories.length !== 1) throw new Error('Esperava exatamente uma categoria chamada E2; encontrei ' + categories.length + '. Nada alterado.');
-  const category = categories[0];
+  const names = ['E2', 'SP2', 'SO2', 'SX2'];
+  const categories = names.map(name => {
+    const found = [...all.values()].filter(c => c?.type === ChannelType.GuildCategory && c.name.trim().toUpperCase() === name);
+    if (found.length !== 1) throw new Error('Esperava exatamente uma categoria chamada ' + name + '; encontrei ' + found.length + '. Nada alterado.');
+    return found[0];
+  });
+  const categoryIds = new Set(categories.map(c => c.id));
   const matches = [...roles.values()].filter(r => r.name === 'E2');
   if (matches.length !== 1) throw new Error('Esperava exatamente um cargo E2. Nada alterado.');
   const role = matches[0];
   checkRole(role, '2');
   if (!me.permissions.has([P.ManageRoles, P.ManageChannels])) throw new Error('O bot precisa de Gerenciar cargos e canais.');
 
-  const channels = [...all.values()].filter(c => c?.parentId === category.id && c.type === ChannelType.GuildText);
-  if (!channels.length) throw new Error('Nenhum canal de texto na categoria E2.');
+  const channels = [...all.values()].filter(c => categoryIds.has(c?.parentId) && c.type === ChannelType.GuildText);
+  if (!channels.length) throw new Error('Nenhum canal de texto nas categorias do E2.');
   const plan = [];
   const skipped = [];
   for (const c of channels) {
@@ -28,7 +32,7 @@ try {
     const allow = id => cache.get(id)?.allow.has(P.ViewChannel);
     const deny = id => cache.get(id)?.deny.has(P.ViewChannel);
     if (!c.permissionsFor(guild.roles.everyone)?.has(P.ViewChannel) && !allow(role.id)) {
-      skipped.push('#' + c.name + ': privado sem vínculo E2; preservado');
+      skipped.push(all.get(c.parentId).name + '/#' + c.name + ': privado sem vínculo E2; preservado');
       continue;
     }
     if (!c.permissionsFor(me)?.has([P.ViewChannel, P.ManageRoles])) throw new Error('Sem permissão em #' + c.name + '. Nada alterado.');
@@ -41,8 +45,8 @@ try {
     plan.push({ c, changes });
   }
 
-  console.log('Servidor: ' + guild.name + ' | Categoria: E2 (' + category.id + ')');
-  for (const {c, changes} of plan) console.log('#' + c.name + ': ' + (changes.length ? changes.length + ' ajustes de visualização' : 'já configurado'));
+  console.log('Servidor: ' + guild.name + ' | Categorias: ' + categories.map(c => c.name).join(', '));
+  for (const {c, changes} of plan) console.log(all.get(c.parentId).name + '/#' + c.name + ': ' + (changes.length ? changes.length + ' ajustes de visualização' : 'já configurado'));
   for (const line of skipped) console.log('IGNORADO: ' + line);
   console.log('Total: ' + channels.length + ' canais; ' + plan.filter(x => x.changes.length).length + ' para ajustar; ' + skipped.length + ' preservados.');
   if (!apply) {
@@ -54,7 +58,7 @@ try {
       }
       if (changes.length) console.log('OK #' + c.name);
     }
-    console.log('Concluído. Nenhuma categoria, cargo ou canal externo ao E2 foi editado.');
+    console.log('Concluído. Nenhuma categoria, cargo ou canal fora de E2, SP2, SO2 e SX2 foi editado.');
   }
 } finally {
   client.destroy();
