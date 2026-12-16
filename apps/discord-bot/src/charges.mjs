@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {ChannelType,PermissionFlagsBits as P} from 'discord.js';
 import {planReading} from './organizer.mjs';
 import {bookType} from './types.mjs';
+import {e5Fallback,isE5Vignette} from './e5-charges.mjs';
 
 const hash=value=>createHash('sha256').update(value).digest('hex').slice(0,22);
 const signatures={png:'89504e470d0a1a0a',jpeg:'ffd8ff',gif:'47494638',webp:'52494646'};
@@ -53,9 +54,14 @@ export async function charges(i,catalog,publisher,allow,file){
     let plan;
     try{plan=planReading(book,await catalog.chapters(book,true),{images:true});}
     catch(e){report.push(book.title+' — '+e.message);errors++;continue;}
+    const fallback=e5Fallback(book,catalog);
     for(const group of plan)for(const s of group.sections){
       if(!s.images)continue;
       const label=group.name+' / #'+s.name;
+      if(!s.images.length&&isE5Vignette(book,group.name,s)){
+        try{s.images=[await fallback(group.name)];}
+        catch(e){errors++;report.push(label+' — '+String(e.message).slice(0,240));continue;}
+      }
       if(!s.images.length){report.push(label+' — sem imagens no capítulo.');continue;}
       try{
         const matches=channels.filter(c=>c.topic===prefix+s.key);
