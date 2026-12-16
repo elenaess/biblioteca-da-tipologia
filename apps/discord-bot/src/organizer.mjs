@@ -31,6 +31,32 @@ function shortName(title){
   return title.replace(/^(?:\d+|[IVXLCDM]+)[.\s—-]+/u,'').trim();
 }
 const channelName=s=>s.toLocaleLowerCase('pt-BR').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,85)||'leitura';
+// The three E2 autobiographies are siblings of the subtype books in the reader.
+// Only numbered chapters open channels. Credits and internal headings stay inline.
+function twoLayout(toc,add){
+  const groups={conservacao:'SP2',sexual:'SX2',social:'SO2'};
+  function chapterName(title){
+    const t=norm(cleanTitle(title));
+    if(/necessidade neurotica/.test(t)){
+      const need=/\b(privilegio|seducao|ambicao)\b/.exec(t);
+      if(need)return {privilegio:'privilégio',seducao:'sedução',ambicao:'ambição'}[need[1]];
+    }
+    if(/personagens? historicas?/.test(t))return 'personagem-histórico';
+    return shortName(title);
+  }
+  for(const top of toc){
+    const t=norm(cleanTitle(top.title)).trim();
+    const match=/^(?:e|eneatipo)\s*2\s+(conservacao|sexual|social)(?:\s*[-—–:]\s*((?:uma )?autobiografia\b.*))?$/.exec(t);
+    if(!match){add('E2',top,shortName(top.title));continue;}
+    const group=groups[match[1]];
+    if(match[2]){add(group,top,'autobiografia');continue;}
+    add(group,top,'créditos');
+    for(const child of top.children||[]){
+      if(/^(?:\d+[.)]\s+|(?:uma )?autobiografia\b)/.test(norm(child.title.trim())))
+        add(group,child,chapterName(child.title));
+    }
+  }
+}
 // E6 uses different wording from E7 and gives each autobiography its own H1.
 function sixName(title){
   const t=norm(cleanTitle(title));
@@ -106,6 +132,8 @@ export function planReading(book,chapters,{images=false}={}){
         starts.set(key,section);
       }
     }
+  }else if(type==='2'){
+    twoLayout(toc,add);
   }else if(type==='6'){
     sixLayout(toc,add);
   }else for(const [index,top] of toc.entries()){
