@@ -24,7 +24,7 @@ import RenderHTML, { HTMLContentModel, HTMLElementModel } from "react-native-ren
 import AppIcon from "./src/AppIcon";
 import type { User } from "@supabase/supabase-js";
 import { client, repository } from "./src/client";
-import TabIcon from "./src/TabIcon";
+import BottomNav from "./src/BottomNav";
 import Comments from "./src/Comments";
 import {
   TOPICS,
@@ -57,10 +57,11 @@ import PublicationImage from "./src/PublicationImage";
 import { materializePublicationImageDimensions } from "./src/publication-html";
 import { readCatalogue, writeCatalogue, useCatalogueSearch } from "./src/native-core";
 import OfflinePdf from "./src/OfflinePdf";
-import CachedCover, { warmCover } from "./src/CachedCover";
+import { warmCover, coverIdentity } from "./src/CachedCover";
+import BookCover from "./src/BookCover";
 import { getReadingOrder } from "../../packages/domain/src/reading-order";
 import { findKnownTranslator } from "../web/src/components/translator-profiles";
-import { discordReadingUrl, LanguageStripe } from "./src/BookExtras";
+import { discordReadingUrl } from "./src/BookExtras";
 WebBrowser.maybeCompleteAuthSession();
 const colors = [
   "#78513e",
@@ -320,34 +321,14 @@ function AppContent() {
     setSchool("");
   };
   const cover = (b: Book, large = false) => (
-    <View
-      style={[
-        s.cover,
-        { backgroundColor: colors[b.title.charCodeAt(0) % colors.length] },
-        large
-          ? { width: 200, height: 300, alignSelf: "center" }
-          : { width: "100%", aspectRatio: 2 / 3 },
-      ]}
-    >
-      {b.cover_url ? (
-        <CachedCover key={b.id + ":" + b.cover_url} book={b}/>
-      ) : (
-        <View style={s.typeCover}>
-          <Text style={s.coverTopic}>{topicLabelLocalized(b.topics[0], locale)}</Text>
-          <View style={s.coverLine} />
-          <Text
-            numberOfLines={5}
-            style={[s.coverTitle, large && { fontSize: 29 }]}
-          >
-            {b.title}
-          </Text>
-          <Text style={s.coverAuthor}>
-            {b.authors.join(" · ") || "Biblioteca da Tipologia"}
-          </Text>
-          <Text style={s.coverNote}>CAPA A CADASTRAR</Text>
-        </View>
-      )}
-    </View>
+    <BookCover key={b.id + ":" + coverIdentity(b)} book={b} large={large}
+      fallbackColor={colors[b.title.charCodeAt(0) % colors.length] || colors[0]}
+      fallback={<View style={s.typeCover}>
+        <Text style={s.coverTopic}>{topicLabelLocalized(b.topics[0], locale)}</Text>
+        <View style={s.coverLine}/>
+        <Text numberOfLines={5} style={[s.coverTitle, large && { fontSize: 29 }]}>{b.title}</Text>
+        <Text style={s.coverAuthor}>{b.authors.join(" · ") || "Biblioteca da Tipologia"}</Text>
+      </View>}/>
   );
   const richHtml = useMemo(() => materializePublicationImageDimensions(html || ""), [html]);
   const publicationHTMLElementModels = useMemo(
@@ -397,32 +378,25 @@ function AppContent() {
   return (
     <SafeAreaView style={s.safe} edges={["top", "left", "right", "bottom"]}>
       <StatusBar style="dark" />
-      <View style={s.top}>
+      {(!reader || originalOnly) && <View style={s.top}>
         {book || publication ? (
-          <Pressable accessibilityLabel={t("common.back")} onPress={back} style={s.back}>
-            <AppIcon name="arrow-back" size={23} color="#352c25" />
-          </Pressable>
+          <>
+            <Pressable accessibilityLabel={t("common.back")} onPress={back} style={s.back}>
+              <AppIcon name="arrow-back" size={23} color="#352c25"/>
+            </Pressable>
+            <Text style={s.topLabel} numberOfLines={1}>{book?.title || publication?.title}</Text>
+            {canManage(role) && !reader && (
+              <Pressable accessibilityLabel={"Editar " + (book?.title || publication?.title)} style={s.user} onPress={() => book ? openEditor("livro", book.id) : publication && openEditor("texto", publication.id)}>
+                <AppIcon name="pencil-outline" size={20} color="#8f4632"/>
+              </Pressable>
+            )}
+          </>
         ) : (
-          <Pressable accessibilityLabel="Biblioteca da Tipologia — início" onPress={() => switchTab("library")} style={{flexDirection:"row",alignItems:"center"}}>
-            <Image source={locale === "en" ? require("../web/public/brand-wordmark-en.png") : locale === "es" ? require("../web/public/brand-wordmark-es.png") : require("../web/public/brand-wordmark-pt.png")} style={{width:180,height:48}} resizeMode="contain"/>
+          <Pressable accessibilityLabel="Biblioteca da Tipologia — início" onPress={() => switchTab("library")} style={s.brand}>
+            <Image source={require("./assets/brand-symbol.png")} style={s.logo}/>
           </Pressable>
         )}
-        <Text style={s.topLabel}>
-          {reader ? t("mobile.reading") : book ? t("mobile.book") : publication ? t("mobile.text") : ""}
-        </Text>
-        {canManage(role) && !reader && (book || publication) && (
-          <Pressable accessibilityLabel={"Editar " + (book?.title || publication?.title)} style={s.user} onPress={() => book ? openEditor("livro", book.id) : publication && openEditor("texto", publication.id)}>
-            <AppIcon name="pencil-outline" size={19} color="#8f4632" />
-          </Pressable>
-        )}
-        <Pressable
-          accessibilityLabel={t("nav.account")}
-          onPress={() => switchTab("account")}
-          style={s.user}
-        >
-          <AppIcon name="person-outline" size={20} color="#594a3b" />
-        </Pressable>
-      </View>
+      </View>}
       {!repository && !book && !publication && (
         <View style={s.preview}>
           <Text style={s.previewText}>
@@ -436,7 +410,6 @@ function AppContent() {
       ) : book ? (
         <ScrollView contentContainerStyle={s.content}>
           {cover(book, true)}
-          <View style={{alignSelf:"center", width:200}}><LanguageStripe language={book.language}/></View>
           <View style={s.tags}>
             {book.topics.map((t) => (
               <Text style={s.tag} key={t}>
@@ -569,6 +542,9 @@ function AppContent() {
                   value={query}
                   onChangeText={setQuery}
                   style={s.searchInput}
+                  placeholderTextColor="#8c7e6c"
+                  selectionColor="#bd967c"
+                  cursorColor="#914732"
                   accessibilityLabel={t("library.searchLabel")}
                 />
               </View>
@@ -633,7 +609,6 @@ function AppContent() {
               accessibilityLabel={"Ler " + item.title}
             >
               {cover(item)}
-              <LanguageStripe language={item.language}/>
               <Text style={s.category}>{topicLabelLocalized(item.topics[0], locale)}</Text>
               <Text numberOfLines={2} style={s.bookTitle}>
                 {item.title}
@@ -737,36 +712,12 @@ function AppContent() {
         />
       )}
       </ScreenTransition>
-      {!reader && (
-        <View style={s.bottom}>
-          {[
-            ["library", t("nav.library")],
-            ["texts", t("nav.readings")],
-            ["articles", t("nav.articles")],
-            ["account", t("nav.accountShort")],
-          ].map(([id, label]) => (
-            <Pressable
-              key={id}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === id }}
-              onPress={() => switchTab(id)}
-              style={s.navItem}
-            >
-              <View style={[s.tabSymbol, tab === id && s.tabSymbolActive]}>
-                <TabIcon tab={id} active={tab === id} />
-              </View>
-              <Text
-                style={[
-                  s.navText,
-                  tab === id && { color: "#914732", fontWeight: "700" },
-                ]}
-              >
-                {label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
+      {!reader && <BottomNav selected={tab} onSelect={switchTab} tabs={[
+        { id: "library", label: t("nav.library") },
+        { id: "texts", label: t("nav.readings") },
+        { id: "articles", label: t("nav.articles") },
+        { id: "account", label: t("nav.accountShort") },
+      ]}/>}
     </SafeAreaView>
   );
 }
@@ -781,26 +732,24 @@ const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#f4eee4" },
   top: {
     paddingHorizontal: 20,
-    height: 68,
+    height: 48,
     flexDirection: "row",
     alignItems: "center",
-    borderBottomWidth: 1,
-    borderColor: "#e0d4c3",
-    gap: 12,
+    gap: 10,
   },
-  brand: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
-  logo: { width: 44, height: 44, resizeMode: "contain" },
+  brand: { flexDirection: "row", alignItems: "center", minHeight: 44, minWidth: 44 },
+  logo: { width: 34, height: 34, resizeMode: "contain" },
   googleButton: { backgroundColor: "#fff", borderColor: "#747775", borderWidth: 1, borderRadius: 5, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, padding: 14, marginVertical: 16 },
   googleText: { color: "#1f1f1f", fontSize: 14, fontWeight: "500" },
   brandTitle: { fontFamily: "serif", fontSize: 21, color: "#352c25" },
   brandSub: { fontFamily: "serif", fontSize: 14, color: "#665543" },
-  topLabel: { flex: 1, fontSize: 11, letterSpacing: 2, color: "#7d6953" },
+  topLabel: { flex: 1, fontSize: 14, fontWeight: "600", color: "#594a3b" },
   back: { padding: 10, marginLeft: -10 },
   user: {
     width: 37,
     height: 37,
     borderRadius: 20,
-    backgroundColor: "#e5daca",
+    backgroundColor: "transparent",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -810,8 +759,8 @@ const s = StyleSheet.create({
     paddingVertical: 9,
   },
   previewText: { fontSize: 11, color: "#6e5b42" },
-  content: { padding: 20, paddingTop: 28, paddingBottom: 40 },
-  catalogue: { padding: 20, paddingTop: 28, paddingBottom: 30 },
+  content: { padding: 20, paddingTop: 16, paddingBottom: 40 },
+  catalogue: { padding: 20, paddingTop: 16, paddingBottom: 30 },
   eyebrow: {
     fontSize: 10,
     color: "#914732",
@@ -866,15 +815,6 @@ const s = StyleSheet.create({
   sectionHeading: { fontSize: 20, fontWeight: "700", letterSpacing: -0.5, color: "#352c25" },
   count: { fontSize: 12, color: "#766b60" },
   bookCard: { flex: 1, maxWidth: "47%", marginBottom: 28 },
-  cover: {
-    borderRadius: 5,
-    overflow: "hidden",
-    elevation: 3,
-    shadowColor: "#392719",
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.16,
-    shadowRadius: 8,
-  },
   typeCover: {
     flex: 1,
     alignItems: "center",
@@ -1010,25 +950,6 @@ const s = StyleSheet.create({
     marginTop: 22,
     fontSize: 16,
   },
-  bottom: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginHorizontal: 12,
-    marginBottom: 8,
-    paddingVertical: 7,
-    backgroundColor: "#fffaf2",
-    borderWidth: 1,
-    borderColor: "#ded2bf",
-    borderRadius: 26,
-    elevation: 5,
-    shadowColor: "#392b23",
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-  },
-  navItem: { flex: 1, alignItems: "center", gap: 5, paddingVertical: 7, borderRadius: 18 },
-  tabSymbol: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 5 },
-  tabSymbolActive: { backgroundColor: "#f1e0d1" },
-  navText: { fontWeight: "500", fontSize: 11, color: "#877965" },
   error: { padding: 15, color: "#963d2c" },
 });
 

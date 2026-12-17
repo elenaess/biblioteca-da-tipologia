@@ -1,6 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
-import { resolveBookLanguage } from "../../../packages/domain/src";
+import { languageStripeInfo } from "./language-stripe";
+import { useLocale } from "./i18n/LocaleProvider";
 export function discordReadingUrl(book: { title: string; source_title?: string | null; topics: readonly string[] }): string | null {
   const titles = [book.title, book.source_title || ""].map(title =>
     title.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
@@ -17,11 +18,14 @@ export function discordReadingUrl(book: { title: string; source_title?: string |
   return null;
 }
 
-export function LanguageStripe({language}:{language:string}) {
-  const code=resolveBookLanguage(language);
-  if (!code) return null;
-  const colors={pt:"#e0c45a",es:"#648260",en:"#a54f45",ru:"#8567a3"};
-  return <View style={{backgroundColor:colors[code],alignItems:"center",paddingVertical:3,borderBottomLeftRadius:3,borderBottomRightRadius:3}}>
-    <Text style={{fontSize:10,fontWeight:"700",color:code==="pt"?"#372e23":"#fff",letterSpacing:1.2}}>{code.toUpperCase()}</Text>
-  </View>;
+export function LanguageStripe({ language }: { language?: string | null }) {
+  const { locale } = useLocale();
+  const { label, color, textColor } = languageStripeInfo(language, locale === "en" ? "N/A" : "N/D");
+  return (
+    <View accessibilityLabel={language?.trim() || (locale === "pt" ? "Idioma não informado" : locale === "es" ? "Idioma no indicado" : "Language not specified")}
+      style={{ backgroundColor: color, alignItems: "center", justifyContent: "center",
+        height: 20, paddingHorizontal: 5, borderBottomLeftRadius: 5, borderBottomRightRadius: 5, overflow: "hidden" }}>
+      <Text numberOfLines={1} style={{ fontSize: 10, fontWeight: "700", color: textColor, letterSpacing: 1 }}>{label}</Text>
+    </View>
+  );
 }

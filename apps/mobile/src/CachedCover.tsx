@@ -59,7 +59,9 @@ export async function warmCover(book: Book): Promise<string | null> {
   pending.set(id,job);
   try { return await job; } finally { pending.delete(id); }
 }
-export default function CachedCover({book}:{book:Book}) {
+export function coverIdentity(book: Book) { return cacheId(book) || book.cover_url || book.id; }
+
+export default function CachedCover({book,onDimensions}:{book:Book;onDimensions?:(width:number,height:number)=>void}) {
   const [local,setLocal] = useState<string|null>(null);
   useEffect(()=>{
     let active=true;
@@ -67,6 +69,6 @@ export default function CachedCover({book}:{book:Book}) {
     void lookup(book).then(uri=>{if(active&&uri)setLocal(uri);}).catch(()=>{});
     return ()=>{active=false;};
   },[book.id,book.cover_url,book.status]);
-  return local ? <View style={StyleSheet.absoluteFill}><Image source={{uri:local}} style={StyleSheet.absoluteFill} resizeMode="contain" onError={()=>setLocal(null)}/></View>
-    : <ResilientRemoteImage uri={book.cover_url} style={StyleSheet.absoluteFill} resizeMode="contain" />;
+  return local ? <View style={StyleSheet.absoluteFill}><Image source={{uri:local}} style={StyleSheet.absoluteFill} resizeMode="contain" onLoad={({nativeEvent})=>onDimensions?.(nativeEvent.source.width,nativeEvent.source.height)} onError={()=>setLocal(null)}/></View>
+    : <ResilientRemoteImage uri={book.cover_url} style={StyleSheet.absoluteFill} resizeMode="contain" onDimensions={onDimensions}/>;
 }

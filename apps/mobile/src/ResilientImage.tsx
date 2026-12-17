@@ -19,11 +19,13 @@ function RemoteImage({
   style,
   fallback,
   resizeMode = "cover",
+  onDimensions,
 }: {
   uri?: string | null;
   style?: StyleProp<ViewStyle>;
   fallback?: React.ReactNode;
   resizeMode?: ImageResizeMode;
+  onDimensions?: (width: number, height: number) => void;
 }) {
   const valid = useMemo(() => isRemoteImageUrl(uri), [uri]);
   const [loaded, setLoaded] = useState(false);
@@ -39,13 +41,17 @@ function RemoteImage({
   if (!valid || failed) return <View style={[styles.frame, style]}>{fallbackNode}</View>;
   return (
     <View style={[styles.frame, style]}>
-      <View style={StyleSheet.absoluteFill}>{fallbackNode}</View>
+      {!loaded && <View style={StyleSheet.absoluteFill}>{fallbackNode}</View>}
       <Image
         source={{ uri: uri! }}
         style={[StyleSheet.absoluteFill, { opacity: loaded ? 1 : 0 }]}
         resizeMode={resizeMode}
         onLoadStart={() => setLoaded(false)}
-        onLoad={() => setLoaded(true)}
+        onLoad={({ nativeEvent }) => {
+          const { width, height } = nativeEvent.source;
+          onDimensions?.(width, height);
+          setLoaded(true);
+        }}
         onError={() => setFailed(true)}
       />
       {!loaded && !failed ? (
