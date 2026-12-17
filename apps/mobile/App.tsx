@@ -31,7 +31,7 @@ import {
   SCHOOLS,
   canManage,
   driveUrl,
-  filterBooks,
+  prioritizeBooksByLocale,
   topicLabel,
   topicLabelLocalized,
   bookLanguageLabel,
@@ -48,14 +48,19 @@ import * as SecureStore from "expo-secure-store";
 import SemanticReader from "./src/SemanticReader";
 import { MotionProvider, MotionPressable as Pressable, ScreenTransition } from "./src/Motion";
 import GoogleMark from "./src/GoogleMark";
-import { signInWithGoogleNative, signInWithGoogleBrowserFallback } from "./src/auth/google";
-import ResilientRemoteImage from "./src/ResilientImage";
+import { signInWithGoogleNative, signInWithGoogleBrowserFallback, signInWithBrowser } from "./src/auth/google";
 import { rewritePublicationHtml } from "./src/images-core";
 import { LocaleProvider, useLocale } from "./src/i18n/LocaleProvider";
 import LocaleFlag from "./src/i18n/LocaleFlag";
 import AccountPane from "./src/AccountPane";
 import PublicationImage from "./src/PublicationImage";
 import { materializePublicationImageDimensions } from "./src/publication-html";
+import { readCatalogue, writeCatalogue, useCatalogueSearch } from "./src/native-core";
+import OfflinePdf from "./src/OfflinePdf";
+import CachedCover, { warmCover } from "./src/CachedCover";
+import { getReadingOrder } from "../../packages/domain/src/reading-order";
+import { findKnownTranslator } from "../web/src/components/translator-profiles";
+import { discordReadingUrl, LanguageStripe } from "./src/BookExtras";
 WebBrowser.maybeCompleteAuthSession();
 const colors = [
   "#78513e",
@@ -97,10 +102,28 @@ function AppContent() {
     void WebBrowser.openBrowserAsync(web.replace(/\/$/, "") + "/#/admin/" + kind + "/" + id);
   }
   const { width } = useWindowDimensions();
-  const visible = useMemo(
-    () => filterBooks(books, query, topic, school),
-    [books, query, topic, school],
-  );
+  const { books: matches, searching } = useCatalogueSearch(books, query, topic, school);
+  const visible = useMemo(() => prioritizeBooksByLocale(matches, locale), [matches, locale]);
+  const [showTranslator, setShowTranslator] = useState(false);
+  useEffect(() => setShowTranslator(false), [book?.id]);
+  const translator = findKnownTranslator(book?.translators);
+  const readingRails = useMemo(() => (topic ? TOPICS.filter(x => x.id === topic) : TOPICS)
+    .map(x => ({ ...x, steps: getReadingOrder(books, x.id, locale) }))
+    .filter(x => x.steps.length), [books, topic, locale]);
+  // Warm only a small number of public covers; React Native's native image cache
+  // handles rendering and avoids a burst of network calls.
+  useEffect(() => {
+    let cancelled = false;
+    const covers = visible.filter(b => b.status === "published" && b.cover_url?.startsWith("https://"))
+      .slice(0, 12);
+    async function warm() {
+      for (let i = 0; i < covers.length && !cancelled; i += 3) {
+        await Promise.allSettled(covers.slice(i, i + 3).map(async b => { if (!await warmCover(b)) await Image.prefetch(b.cover_url!); }));
+      }
+    }
+    void warm();
+    return () => { cancelled = true; };
+  }, [visible]);
   const [attempt, setAttempt] = useState(0);
   const [body, setBody] = useState<{
     item: typeof publication; attempt: number; html?: string; failed?: boolean;
@@ -122,15 +145,24 @@ function AppContent() {
     if (!repository) return;
     const version = ++catalogueVersion.current;
     setRefreshing(true);
+    let live = false;
+    void readCatalogue().then(cached => {
+      if (!live && cached && version === catalogueVersion.current) {
+        setBooks(current => current.length ? current : cached.books);
+        setPublications(current => current.length ? current : cached.publications);
+      }
+    });
     try {
       const [b, p] = await Promise.all([
         repository.books(),
         repository.publicationSummaries(),
       ]);
       if (version !== catalogueVersion.current) return;
+      live = true;
       setBooks(b);
       setPublications(p);
       setError("");
+      void writeCatalogue(b, p).catch(() => {});
     } catch {
       if (version !== catalogueVersion.current) return;
       setError(
@@ -161,10 +193,10 @@ function AppContent() {
       setAvatarUrl(null);
       setProfileName(u?.user_metadata.full_name || "");
       setRole(null);
-      if (u) await client!.rpc("claim_owner");
-      if (!alive || current !== sequence) return;
       const catalogue = load();
       if (u) {
+        await client!.rpc("claim_owner");
+        if (!alive || current !== sequence) return;
         const [r, p] = await Promise.all([
           repository!.role().catch(() => null),
           repository!.profile(u.id).catch(() => null),
@@ -176,6 +208,7 @@ function AppContent() {
           );
           setProfileName(p?.display_name || u.user_metadata.full_name || "");
           setAvatarUrl(p?.avatar_url || null);
+          if (canManage(r)) void load();
         }
       }
       await catalogue;
@@ -244,6 +277,10 @@ function AppContent() {
       );
     }
   }
+  async function discordLogin() {
+    try { await signInWithBrowser("discord"); }
+    catch (e) { Alert.alert("Discord", e instanceof Error ? e.message : t("common.retry")); }
+  }
   async function saveProfile() {
     try {
       await repository?.saveProfile({ display_name: profileName.trim() });
@@ -293,11 +330,7 @@ function AppContent() {
       ]}
     >
       {b.cover_url ? (
-        <ResilientRemoteImage
-          uri={b.cover_url}
-          style={StyleSheet.absoluteFill}
-          resizeMode="cover"
-        />
+        <CachedCover key={b.id + ":" + b.cover_url} book={b}/>
       ) : (
         <View style={s.typeCover}>
           <Text style={s.coverTopic}>{topicLabelLocalized(b.topics[0], locale)}</Text>
@@ -370,8 +403,8 @@ function AppContent() {
             <AppIcon name="arrow-back" size={23} color="#352c25" />
           </Pressable>
         ) : (
-          <Pressable accessibilityLabel="Biblioteca da Tipologia — início" onPress={() => switchTab("library")}>
-            <Image source={require("./assets/brand-symbol.png")} style={s.logo} />
+          <Pressable accessibilityLabel="Biblioteca da Tipologia — início" onPress={() => switchTab("library")} style={{flexDirection:"row",alignItems:"center"}}>
+            <Image source={locale === "en" ? require("../web/public/brand-wordmark-en.png") : locale === "es" ? require("../web/public/brand-wordmark-es.png") : require("../web/public/brand-wordmark-pt.png")} style={{width:180,height:48}} resizeMode="contain"/>
           </Pressable>
         )}
         <Text style={s.topLabel}>
@@ -403,6 +436,7 @@ function AppContent() {
       ) : book ? (
         <ScrollView contentContainerStyle={s.content}>
           {cover(book, true)}
+          <View style={{alignSelf:"center", width:200}}><LanguageStripe language={book.language}/></View>
           <View style={s.tags}>
             {book.topics.map((t) => (
               <Text style={s.tag} key={t}>
@@ -415,8 +449,13 @@ function AppContent() {
             {book.authors.join(", ") || t("common.authorPending")}
           </Text>
           <View style={s.metadata}>
+            <View style={{width:"48%", marginBottom:20}}>
+              <Text style={s.metaLabel}>{t("book.translation")}</Text>
+              <Pressable disabled={!translator} onPress={() => setShowTranslator(v => !v)} accessibilityState={{expanded:showTranslator}}>
+                <Text style={[s.metaValue,translator && {textDecorationLine:"underline",textDecorationStyle:"dotted"}]}>{book.translators.join(", ") || t("common.notProvided")}</Text>
+              </Pressable>
+            </View>
             {[
-              [t("book.translation"), book.translators.join(", ") || t("common.notProvided")],
               [t("book.publication"), book.published_date || t("common.notProvided")],
               [t("book.language"), book.language ? bookLanguageLabel(book.language, locale) : t("common.notProvidedMasc")],
               [t("book.edition"), book.edition || t("common.notProvided")],
@@ -435,9 +474,23 @@ function AppContent() {
             <AppIcon name="book-outline" size={20} color={quickBook === book.id ? "#914732" : "#fff"}/>
             <Text style={quickBook === book.id ? {color:"#914732",fontWeight:"600",fontSize:15} : s.white}>{t("book.openOriginal")}</Text>
           </Pressable>
+          <OfflinePdf key={book.id} book={book}/>
+          {discordReadingUrl(book) && <Pressable onPress={() => void Linking.openURL(discordReadingUrl(book)!)} style={{paddingVertical:12}}>
+            <Text style={s.link}>{locale === "pt" ? "Difícil de ler? Leia no Discord" : locale === "es" ? "¿Difícil de leer? Lee en Discord" : "Hard to read? Read on Discord"} ↗</Text>
+          </Pressable>}
           {book.description ? (
             <Text style={s.body}>{book.description}</Text>
           ) : null}
+          {showTranslator && translator && <ScreenTransition transitionKey={translator.name}>
+            <View style={{borderTopWidth:1,borderBottomWidth:1,borderColor:"#d9ccba",paddingVertical:16,gap:8}}>
+              <View style={{flexDirection:"row",alignItems:"center",gap:12}}>
+                {translator.avatar && <Image source={{uri:projectConfig.webUrl.replace(/\/$/,"")+translator.avatar}} style={{height:44,width:44,borderRadius:22}}/>}
+                <View style={{flex:1}}><Text style={s.metaValue}>{translator.name}</Text><Text style={s.bookAuthor}>{translator.tag}</Text></View>
+                <Text style={s.metaLabel}>{locale==="pt"?"Sobre a tradução":locale==="es"?"Sobre la traducción":"About the translation"}</Text>
+              </View>
+              <Text style={s.body}>{translator.bio}</Text>
+            </View>
+          </ScreenTransition>}
           <Comments kind="book" id={book.id} userId={user?.id} role={role} />
         </ScrollView>
       ) : publication ? (
@@ -566,7 +619,7 @@ function AppContent() {
               )}
               <View style={s.section}>
                 <Text style={s.sectionHeading}>{t("library.explore")}</Text>
-                <Text style={s.count}>{visible.length} {visible.length === 1 ? t("library.bookOne") : t("library.bookMany")}</Text>
+                <Text style={s.count}>{searching ? "…" : visible.length} {visible.length === 1 ? t("library.bookOne") : t("library.bookMany")}</Text>
               </View>
               {error && <Text style={s.error}>{error}</Text>}
             </>
@@ -580,6 +633,7 @@ function AppContent() {
               accessibilityLabel={"Ler " + item.title}
             >
               {cover(item)}
+              <LanguageStripe language={item.language}/>
               <Text style={s.category}>{topicLabelLocalized(item.topics[0], locale)}</Text>
               <Text numberOfLines={2} style={s.bookTitle}>
                 {item.title}
@@ -591,11 +645,20 @@ function AppContent() {
           )}
           ListEmptyComponent={
             <View style={s.empty}>
-              <Text style={s.subtitle}>
-                {t("mobile.noBooks")}
-              </Text>
+              {searching ? <ActivityIndicator color="#914732"/> : <Text style={s.subtitle}>{t("mobile.noBooks")}</Text>}
             </View>
           }
+          ListFooterComponent={!query.trim() && readingRails.length ? <View style={{paddingTop:18,gap:20}}>
+            <Text style={s.sectionHeading}>{locale === "pt" ? "Ordem de leitura" : locale === "es" ? "Orden de lectura" : "Reading order"}</Text>
+            {readingRails.map(rail => <View key={rail.id}>
+              <Text style={[s.metaValue,{marginBottom:12}]}>{topicLabelLocalized(rail.id,locale)}</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:14}}>
+                {rail.steps.map(({position,book:entry}) => <Pressable key={entry.id} style={{width:108}} onPress={() => setBook(entry)}>
+                  {cover(entry)}<Text style={s.category}>{position}. {entry.title}</Text>
+                </Pressable>)}
+              </ScrollView>
+            </View>)}
+          </View> : null}
         />
       ) : tab === "texts" || tab === "articles" ? (
         <ScrollView
@@ -664,6 +727,8 @@ function AppContent() {
           onChangePhoto={changePhoto}
           onSaveProfile={saveProfile}
           onLogin={login}
+          onDiscordLogin={discordLogin}
+          onOpenWeb={(route) => void WebBrowser.openBrowserAsync(projectConfig.webUrl.replace(/\/$/,"") + "/#/" + route)}
           onOpenAdmin={() => {
             const web = process.env.EXPO_PUBLIC_WEB_URL || projectConfig.webUrl;
             void WebBrowser.openBrowserAsync(web.replace(/\/$/, "") + "/#/admin");
@@ -966,3 +1031,4 @@ const s = StyleSheet.create({
   navText: { fontWeight: "500", fontSize: 11, color: "#877965" },
   error: { padding: 15, color: "#963d2c" },
 });
+

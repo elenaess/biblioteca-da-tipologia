@@ -39,6 +39,8 @@ type Props = {
   onChangePhoto: () => void;
   onSaveProfile: () => void | Promise<void>;
   onLogin: () => void;
+  onDiscordLogin: () => void;
+  onOpenWeb: (route: string) => void;
   onOpenAdmin: () => void;
   onLogout: () => void;
 };
@@ -58,6 +60,8 @@ export default function AccountPane({
   onChangePhoto,
   onSaveProfile,
   onLogin,
+  onDiscordLogin,
+  onOpenWeb,
   onOpenAdmin,
   onLogout,
 }: Props) {
@@ -148,10 +152,21 @@ export default function AccountPane({
               <GoogleMark />
               <Text style={s.googleText}>{t("account.continueGoogle")}</Text>
             </Pressable>
+            <Pressable style={[s.googleButton,{marginTop:10}]} onPress={onDiscordLogin}>
+              <AppIcon name="discord" color="#5865F2" size={21}/>
+              <Text style={s.googleText}>{locale==="pt"?"Continuar com Discord":locale==="es"?"Continuar con Discord":"Continue with Discord"}</Text>
+            </Pressable>
+            <View style={{flexDirection:"row",flexWrap:"wrap",justifyContent:"center",gap:14,marginTop:16}}>
+              <Pressable onPress={() => onOpenWeb("termos")}><Text style={s.legal}>{locale==="pt"?"Termos de serviço":locale==="es"?"Términos":"Terms of service"}</Text></Pressable>
+              <Pressable onPress={() => onOpenWeb("privacidade")}><Text style={s.legal}>{locale==="pt"?"Política de privacidade":locale==="es"?"Privacidad":"Privacy policy"}</Text></Pressable>
+            </View>
           </>
         )}
       </View>
 
+      <Pressable style={[s.adminButton,{marginTop:20,backgroundColor:"#665340"}]} onPress={() => onOpenWeb("apoiar")}>
+        <Text style={s.adminText}>{t("nav.support")}</Text><AppIcon name="external-link" color="#fff8ed" size={16}/>
+      </Pressable>
       <View style={s.languageCard}>
         <Text style={s.languageTitle}>{t("account.language")}</Text>
         <Text style={s.languageHint}>{t("account.languageHint")}</Text>
@@ -179,6 +194,7 @@ export default function AccountPane({
 }
 
 const s = StyleSheet.create({
+  legal:{fontSize:12,color:"#766b60",textDecorationLine:"underline"},
   content: { padding: 20, paddingTop: 28, paddingBottom: 42 },
   eyebrow: { fontSize: 10, color: "#914732", letterSpacing: 2, fontWeight: "700", marginBottom: 12 },
   heading: { fontFamily: "serif", fontSize: 32, lineHeight: 38, color: "#352c25", marginBottom: 22 },
@@ -290,3 +306,4 @@ const s = StyleSheet.create({
   languageLabel: { fontSize: 12, color: "#766b60", textAlign: "center" },
   languageLabelActive: { color: "#914732", fontWeight: "700" },
 });
+

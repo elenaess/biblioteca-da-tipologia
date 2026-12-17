@@ -10,7 +10,11 @@ import {
 } from "react-native";
 import { isRemoteImageUrl } from "./images-core";
 
-export default function ResilientRemoteImage({
+export default function ResilientRemoteImage(props: Parameters<typeof RemoteImage>[0]) {
+  return <RemoteImage key={props.uri || ""} {...props}/>;
+}
+
+function RemoteImage({
   uri,
   style,
   fallback,
@@ -32,7 +36,7 @@ export default function ResilientRemoteImage({
       </View>
     </View>
   );
-  if (!valid || failed) return <>{fallbackNode}</>;
+  if (!valid || failed) return <View style={[styles.frame, style]}>{fallbackNode}</View>;
   return (
     <View style={[styles.frame, style]}>
       <View style={StyleSheet.absoluteFill}>{fallbackNode}</View>
@@ -57,3 +61,4 @@ const styles = StyleSheet.create({
   bookGlyph: { width: 54, height: 38, flexDirection: "row", opacity: 0.62 },
   bookHalf: { width: 25, height: 36, borderWidth: 2, borderColor: "#914732", borderTopLeftRadius: 9, borderBottomLeftRadius: 5, marginHorizontal: 1 },
 });
+

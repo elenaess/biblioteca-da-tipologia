@@ -51,13 +51,17 @@ export async function signInWithGoogleNative(): Promise<"success" | "cancelled">
   }
 }
 
-export async function signInWithGoogleBrowserFallback(): Promise<
-  "success" | "cancelled"
-> {
+export function signInWithGoogleBrowserFallback() { return signInWithBrowser("google"); }
+
+let browserLoginActive = false;
+export async function signInWithBrowser(provider: "google" | "discord"): Promise<"success" | "cancelled"> {
+  if (browserLoginActive) return "cancelled";
+  browserLoginActive = true;
+  try {
   if (!client) throw new Error("Supabase não está configurado neste build.");
   const redirectTo = projectConfig.mobileRedirectUrl;
   const { data, error } = await client.auth.signInWithOAuth({
-    provider: "google",
+    provider,
     options: { redirectTo, skipBrowserRedirect: true },
   });
   if (error) throw error;
@@ -75,4 +79,6 @@ export async function signInWithGoogleBrowserFallback(): Promise<
   const exchanged = await client.auth.exchangeCodeForSession(code);
   if (exchanged.error) throw exchanged.error;
   return "success";
+  } finally { browserLoginActive = false; }
 }
+
