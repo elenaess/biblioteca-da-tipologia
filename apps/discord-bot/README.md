@@ -105,3 +105,22 @@ As categorias gerais E1 a E9 usam a paixão do tipo, apresentação, prólogo, i
 Use /charges para conferir os destinos e /charges confirmar: verdadeiro para enviar as imagens ao fim de cada canal organizado de piadas e charges. A opção livro limita o envio a um eneatipo. Sem ela, o comando percorre todos os volumes de eneatipos disponíveis no catálogo com canais marcados. As imagens precisam estar na leitura rápida. O comando não extrai arquivos do PDF.
 
 O bot precisa de Ver canal, Ler histórico de mensagens, Enviar mensagens, Anexar arquivos e, para URLs HTTPS, Inserir links. O envio usa anexos para imagens embutidas e embeds para URLs. Não altera o texto existente. Ao repetir, o bot procura no histórico seus anexos de mesmo conteúdo ou embeds da mesma URL e pula os já encontrados. Confira o relatório privado para identificar fontes ausentes ou canais com erro. Quando existe um registro local da publicação, /desfazer também remove os anexos registrados por /charges.
+
+
+## Substituição pontual do E7 pelo Termux/Debian
+
+O script `scripts/replace-e7.mjs` busca a leitura Markdown vigente de **Eneatipo 7 - Gula** (ID verificado), prepara a estrutura E7/SP7/SX7/SO7 e exige um único cargo existente chamado E7. Ele não cria cargos, nem atribui cargos a membros, nem envia imagens. Categorias/canais com marcações incompatíveis ou canais manuais bloqueiam a exclusão.
+
+Na raiz de `apps/discord-bot`, use o mesmo `.env` configurado para o servidor e chave pública do Supabase, com `DISCORD_CHANNEL_IDS` vazio:
+
+```bash
+npm install
+node --env-file=.env scripts/replace-e7.mjs
+node --env-file=.env scripts/replace-e7.mjs --apply
+```
+
+O primeiro comando do script é somente prévia. Confira servidor, revisão, cargo e canais listados; a confirmação vale por 30 minutos e exige que o plano e a revisão não tenham mudado. A exclusão é irreversível e inclui todas as mensagens e imagens antigas nos canais listados. A publicação cria canais privados para o cargo E7 e o bot (administradores continuam com acesso), ordena os capítulos e reposiciona somente categorias de leitura marcadas em ordem numérica E/SP/SX/SO, com Dramatis Personae no fim. Não altera o conteúdo, os nomes ou os cargos dos demais livros. Categorias manuais preservam sua ordem relativa.
+
+Não rode outros comandos de publicação ou reorganização durante a operação. Os registros da publicação via terminal são mantidos no diretório local `$BOT_DATA_DIR/replace-e7-<guild-id>` (por padrão, `./data/replace-e7-<guild-id>`), separados dos dados do bot hospedado. Preserve esse diretório. O registro de limpeza não é um backup restaurável das mensagens antigas.
+
+Se a conexão cair **depois que todos os novos canais foram criados**, tente `node --env-file=.env scripts/replace-e7.mjs --resume`: ele verifica o índice, permissões, revisão e os registros locais, e só retoma publicações pendentes. Se houver envio incerto antigo ou estrutura parcial, interrompe sem reenviar; confira os logs. Caso seja necessário reconstruir, gere nova prévia. Se o processo foi morto abruptamente, confira se ele realmente terminou antes de remover o arquivo `operation.lock` no diretório local informado.
