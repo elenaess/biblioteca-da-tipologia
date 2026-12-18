@@ -221,3 +221,11 @@
 /* EPUB navigation lists belong in the searchable drawer, not on top of the prose. */
 .reader-document nav[role="doc-toc"], .reader-document nav[epub\:type="toc"] { display: none; }
 .reader-toc-empty { padding: 12px; opacity: .75; font: 14px var(--reader-ui); }
+
+/* Only running paragraphs. Preserve captions, lists and intentional alignment. */
+.semantic-reader .reader-document p:not([align], [style*="text-align"], .center, .right, .caption, figure p, li p, table p, pre p, nav p, [align] p, [style*="text-align"] p, .center p, .right p) {
+  text-align: justify;
+  text-align-last: start;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
