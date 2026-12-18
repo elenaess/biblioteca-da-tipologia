@@ -38,10 +38,10 @@ export default function OfflinePdf({ book }: { book: Book }) {
     finally { setBusy(false); }
   }
   return <View style={{ marginVertical: 8, gap: 4 }}>
-    <Pressable disabled={busy} onPress={() => void toggle()} style={{ flexDirection: "row", alignItems: "center", gap: 9, minHeight: 44 }}>
+    <Pressable disabled={busy} onPress={() => void toggle()} style={{ flexDirection: "row", alignItems: "center", justifyContent:"center", gap: 9, minHeight: 44 }}>
       {busy ? <ActivityIndicator color="#914732"/> : <AppIcon name={saved ? "checkmark" : "download"} color="#914732" size={19}/>}
-      <Text style={{ color: "#914732", flex: 1, fontSize: 14 }}>{saved ? copy[1] : copy[0]}</Text>
+      <Text style={{ color: "#914732", flexShrink: 1, textAlign:"center", fontSize: 14 }}>{saved ? copy[1] : copy[0]}</Text>
     </Pressable>
-    {saved && <Text style={{ color: "#536246", fontSize: 12 }}>{copy[2]}</Text>}
+    {saved && <Text style={{ color: "#536246", textAlign:"center", fontSize: 12 }}>{copy[2]}</Text>}
   </View>;
 }

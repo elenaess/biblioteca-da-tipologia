@@ -35,3 +35,11 @@ export default React.memo(function TabIcon({tab,active}:{tab:string;active:boole
     stroke={active?palette.accent:palette.muted} strokeWidth={active?2.4:2}
     strokeLinecap="round" strokeLinejoin="round" accessible={false}>{symbols[tab]}</Svg>;
 });
+
+// Lucide ExternalLink, same ISC license as the navigation icons above.
+export function ExternalLink() {
+  return <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={palette.accent}
+    strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" accessible={false}>
+    <Path d="M15 3h6v6 M10 14 21 3 M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+  </Svg>;
+}

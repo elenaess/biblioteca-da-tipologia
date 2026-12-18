@@ -4,6 +4,7 @@ import { filterBooks, type Book, type Publication } from "../../../packages/doma
 
 type Catalogue = { books: Book[]; publications: Omit<Publication, "html">[] };
 type Core = {
+  coverCacheKey(id:string):Promise<string>;
   extendCover(uri:string):Promise<string|null>;
   search(raw: string, query: string, topic: string, school: string): Promise<string | null>;
   readCatalogue(): Promise<string>;

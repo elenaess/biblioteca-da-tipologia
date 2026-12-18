@@ -11,23 +11,16 @@ import type { Book } from "../../../packages/domain/src";
 const pending = new Map<string, Promise<string | null>>();
 function cacheId(book: Book) {
   if (book.status !== "published" || !book.cover_url) return null;
-  try {
-    const url = new URL(book.cover_url);
-    if (url.protocol !== "https:") return null;
-    // Signing tokens change, but a Supabase object path is stable across reloads.
-    // External servers may use the query string to choose different images.
-    const stable = url.origin === new URL(projectConfig.supabaseUrl).origin &&
-      url.pathname.includes("/storage/v1/object/sign/editorial-images/")
-      ? url.origin + url.pathname : url.href;
-    return stable;
-  } catch { return null; }
+  if(!/^https:\/\//i.test(book.cover_url))return null;
+  const base=projectConfig.supabaseUrl.replace(/\/$/,"");
+  return book.cover_url.startsWith(base+"/storage/v1/object/sign/editorial-images/")
+    ? book.cover_url.split("?")[0] : book.cover_url;
 }
 async function cachePath(id: string) {
-  // Encode the entire key so no untrusted URL creates filesystem path segments.
-  const safe = encodeURIComponent(id);
-  // Filesystem names are bounded. Only cache short keys; otherwise native Image caching is used.
-  if (safe.length > 215) return null;
-  return ReactNativeBlobUtil.fs.dirs.CacheDir + "/bdt-cover-" + safe;
+  if(!core?.coverCacheKey)return null;
+  // Fixed-size SHA-256 names also handle signed URLs and non-ASCII paths.
+  const key=await core.coverCacheKey(id);
+  return ReactNativeBlobUtil.fs.dirs.CacheDir+"/bdt-cover-"+key;
 }
 export async function warmCover(book: Book): Promise<string | null> {
   const id = cacheId(book);
@@ -47,7 +40,7 @@ export async function warmCover(book: Book): Promise<string | null> {
       if (Number(stat.size) <= 0 || Number(stat.size) > 8*1024*1024) return null;
       const headers = response.info().headers as Record<string,string>;
       const type = Object.entries(headers).find(([k]) => k.toLowerCase() === "content-type")?.[1] || "";
-      if (!/^image\/(jpeg|png|webp|gif|avif)(?:;|$)/i.test(type)) return null;
+      if (type && !/^application\/octet-stream/i.test(type) && !/^image\/(jpeg|png|webp|gif|avif)(?:;|$)/i.test(type)) return null;
       await ReactNativeBlobUtil.fs.mv(temp,path);
       return "file://" + path.replace(/%/g,"%25");
     } catch { return null; }
@@ -61,8 +54,8 @@ export function coverIdentity(book: Book) { return cacheId(book) || book.cover_u
 // Process visible covers once, off the UI thread. Never overwrite source art.
 async function artwork(book:Book){
   const uri=await warmCover(book);
-  if(!uri||!core?.extendCover)return uri;
-  return (await core.extendCover(uri).catch(()=>null))||uri;
+  if(!uri||!core?.extendCover)return null;
+  return core.extendCover(uri).catch(()=>null);
 }
 const known = new Map<string,string|null>();
 export default memo(function CachedCover({book}:{book:Book}) {
@@ -82,8 +75,21 @@ export default memo(function CachedCover({book}:{book:Book}) {
   },[id,book.cover_url]);
   const uri=result?.id===id?(result.local||(isRemoteImageUrl(book.cover_url)?book.cover_url:null)):null;
   return <View style={[StyleSheet.absoluteFill,{alignItems:"center",justifyContent:"center",backgroundColor:palette.placeholder}]}>
-    {uri&&!failed?<Image key={uri} source={{uri}} resizeMode="contain" resizeMethod="resize" fadeDuration={0}
+    {uri&&!failed&&result?.local?<Image key={uri} source={{uri}} resizeMode="cover" resizeMethod="resize" fadeDuration={0}
       style={StyleSheet.absoluteFill} onError={()=>{if(result?.local){known.set(id,null);setResult({id,local:null});}else setFailed(true)}}/>
+      :uri&&!failed?<RemoteArtwork key={uri} uri={uri} onError={()=>setFailed(true)}/>
       :(failed||result?.id===id)?<AppIcon name="book-outline" size={33} color={palette.muted}/>:null}
   </View>;
 },(a,b)=>coverIdentity(a.book)===coverIdentity(b.book)&&a.book.cover_url===b.book.cover_url);
+
+// When disk processing is unavailable, fill the frame with edge colors
+// behind the intact artwork. The background never hides a title or credit.
+function RemoteArtwork({uri,onError}:{uri:string;onError:()=>void}) {
+  const source={uri};
+  return <>
+    <Image source={source} style={StyleSheet.absoluteFill} resizeMode="stretch" blurRadius={10}
+      resizeMethod="resize" fadeDuration={0} accessible={false}/>
+    <Image source={source} style={StyleSheet.absoluteFill} resizeMode="contain"
+      resizeMethod="resize" fadeDuration={0} onError={onError}/>
+  </>;
+}

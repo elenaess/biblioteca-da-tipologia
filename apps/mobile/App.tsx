@@ -8,6 +8,7 @@ import * as ImagePicker from "expo-image-picker";
 import { decode } from "base64-arraybuffer";
 import { WebView } from "react-native-webview";
 import RenderHTML, { HTMLContentModel, HTMLElementModel } from "react-native-render-html";
+import {ExternalLink} from "./src/TabIcon";
 import AppIcon from "./src/AppIcon";
 import type { User } from "@supabase/supabase-js";
 import { client, repository } from "./src/client";
@@ -425,7 +426,7 @@ function AppContent() {
       <View style={s.tabHost}>
         <TabFade tab={tab}/>
         {mounted("library")&&<TabSlot visible={tab==="library"&&!book&&!publication&&!reader}>
-          <View style={{height:64,alignItems:"center",justifyContent:"center"}}><Image accessibilityLabel="Biblioteca da Tipologia" source={require("./assets/tree-round.png")} resizeMode="contain" style={{width:50,height:50}}/></View>
+        <CommunityHeader brand title="Biblioteca da Tipologia" active={tab==="library"&&!book&&!reader} shared={{user,role,me:publicProfile?.id===user?.id?publicProfile:null,navigate:navigateCommunity,identity:{name:displayName,avatar:avatarUrl}}} openMe={()=>navigateCommunity(publicProfile&&publicProfile.id===user?.id?{screen:"profile",username:publicProfile.username}:{screen:"edit"})}/>
           <LibraryPane books={books} refreshing={refreshing} error={error} load={load} open={setBook}/>
         </TabSlot>}
         {mounted("community")&&<TabSlot visible={tab==="community"&&!book&&!publication&&!reader}>
@@ -589,9 +590,10 @@ function AppContent() {
           </Text>
           {publication.source_url && (
             <Pressable
+              accessibilityRole="link" style={{flexDirection:"row",alignItems:"center",gap:7,alignSelf:"flex-start"}}
               onPress={() => void Linking.openURL(publication.source_url!)}
             >
-              <Text style={s.link}>{t("common.originalDocument")} ↗</Text>
+              <Text style={s.link}>{t("common.originalDocument")}</Text><ExternalLink/>
             </Pressable>
           )}
           {currentBody?.failed ? (

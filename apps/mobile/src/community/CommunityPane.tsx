@@ -161,14 +161,17 @@ function FeedList({shared,mode,author,revision=0,header,active=true}: {shared:Sh
   const render=useCallback(({item}:{item:FeedPost})=><PostCard post={item} shared={shared} onDelete={()=>setPosts(old=>old.filter(p=>p.id!==item.id))} onUpdate={update}/>,[shared,update]);
   return <FlatList data={posts} renderItem={render} keyExtractor={p=>p.id} ListHeaderComponent={header} contentContainerStyle={s.list} initialNumToRender={5} maxToRenderPerBatch={5} windowSize={5} updateCellsBatchingPeriod={24} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={pulling} onRefresh={()=>{setPulling(true);void load().finally(()=>setPulling(false))}} tintColor={accent} colors={[accent]}/>} onEndReachedThreshold={0.45} onEndReached={()=>{if(active&&more&&!loading&&!failure)void load(true)}} ListEmptyComponent={<State loading={loading} message={failure?c("error"):c(mode==="following"?"emptyFollowing":"empty")} retry={failure?()=>void load():undefined}/>} ListFooterComponent={posts.length?(loading?<ActivityIndicator color={accent} style={{margin:20}}/>:failure?<State message={c("error")} retry={()=>void load(!!cursor.current)}/>:null):null}/>;
 }
-export function CommunityHeader({shared,active,revision=0,title,openMe}:{
-  shared:Pick<Props,"me"|"role"|"user"|"navigate"|"identity">;active:boolean;revision?:number;title:string;openMe?:()=>void
+export function CommunityHeader({shared,active,revision=0,title,openMe,brand=false}:{
+  shared:Pick<Props,"me"|"role"|"user"|"navigate"|"identity">;active:boolean;revision?:number;title:string;brand?:boolean;openMe?:()=>void
 }) {
   const c=useCommunityCopy(),[unread,setUnread]=useState(0);
   useEffect(()=>{let alive=true;setUnread(0);if(!shared.me||!active)return;const check=()=>void api.unreadCount(shared.me!.id).then(n=>{if(alive)setUnread(n)}).catch(()=>{});check();const timer=setInterval(check,45000);return()=>{alive=false;clearInterval(timer)}},[shared.me?.id,revision,active]);
   return <View style={s.headingRow}>
       
-      <Text style={[s.heading,s.flex]} adjustsFontSizeToFit minimumFontScale={.68} numberOfLines={1}>{title}</Text>
+      {brand?<View style={s.flex}>
+        <Image source={require("../../assets/brand-wordmark-pt.png")} accessibilityLabel={title} accessible
+          style={{width:"100%",maxWidth:146,aspectRatio:1400/356,tintColor:muted}} resizeMode="contain"/>
+      </View>:<Text style={[s.heading,s.flex]} adjustsFontSizeToFit minimumFontScale={.68} numberOfLines={1}>{title}</Text>}
       <IconButton icon="search-outline" label={c("searchPeople")} onPress={()=>shared.navigate({screen:"people"})}/>
       {shared.me&&<View><IconButton icon="notifications-outline" label={c("notifications")} onPress={()=>shared.navigate({screen:"notifications"})}/>{unread>0&&<View style={s.dot}/>}</View>}
       {canManage(shared.role)&&<IconButton icon="shield-checkmark-outline" label={c("moderation")} onPress={()=>shared.navigate({screen:"moderation"})}/>}
@@ -181,7 +184,7 @@ function FeedPage({shared,revision,active}: {shared:Shared;revision:number;activ
   const openMe=()=>shared.me?goProfile(shared.navigate,shared.me):shared.participate();
   const toolbar=<View style={s.feedHeader}>
     <CommunityHeader shared={shared} active={active} revision={revision} title={c("title")} openMe={openMe}/>
-    <View style={s.tabs}>{(["recent","following","articles"] as FeedMode[]).map(m=><MotionPressable key={m} accessibilityRole="tab" accessibilityState={{selected:m===mode}} onPress={()=>m==="following"&&!shared.participate()?undefined:setMode(m)} style={[s.tab,m===mode&&s.tabActive]}><Text style={[s.tabText,m===mode&&Feed.activeTab]}>{c(m)}</Text></MotionPressable>)}</View>
+    <View style={s.tabs}>{(["recent","following","articles"] as FeedMode[]).map(m=><Pressable key={m} accessibilityRole="tab" accessibilityState={{selected:m===mode}} onPress={()=>m==="following"&&!shared.participate()?undefined:setMode(m)} style={[s.tab,m===mode&&s.tabActive]}><Text style={[s.tabText,m===mode&&Feed.activeTab]}>{c(m)}</Text></Pressable>)}</View>
   </View>;
   const header=<View style={{gap:10}}>
     {shared.me?<MotionPressable accessibilityRole="button" accessibilityLabel={c("newPost")} onPress={start} style={[Feed.composer,Feed.composerTop,{minHeight:62,marginBottom:0}]}>
