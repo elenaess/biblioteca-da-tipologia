@@ -1,6 +1,6 @@
 import React,{useState,useRef,useEffect} from "react";
 import {Animated,AppState,Keyboard,PermissionsAndroid,Pressable,ScrollView,Text,TextInput,View,StyleSheet,Easing} from "react-native";
-import {requireOptionalNativeModule} from "expo-modules-core";
+import {requireOptionalNativeModule} from "expo";
 import Svg,{Circle,Ellipse,Path,Defs,RadialGradient,Stop,Rect} from "react-native-svg";
 import {Feather} from "@expo/vector-icons";
 import {useReducedMotion} from "./Motion";
