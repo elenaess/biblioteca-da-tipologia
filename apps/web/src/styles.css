@@ -2562,12 +2562,12 @@ button:active, .button:active, .edit-pencil:active { transform: scale(.98); }
 .library-footer .footer-privacy-reference { justify-content: center; text-decoration: underline; text-underline-offset: 3px; font-size: 12px; padding: 0 8px; }
 .library-footer .footer-privacy-reference:hover, .library-footer .footer-privacy-reference:focus-visible { text-decoration: underline; }
 
-/* BDT_PAGE_TITLE_TYPE_V1 — primary navigation headings share the catalogue's type scale. */
+/* BDT_PAGE_TITLE_TYPE_V1 — primary navigation headings use the library's editorial serif. */
 .page-heading h1,
 .account-page-appstyle > h1,
 .community-heading h1,
 .support-hero h1 {
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: "Libre Baskerville", Georgia, serif;
   font-size: clamp(1.9rem, 3vw, 2.65rem);
   font-weight: 400;
   line-height: 1.25;
@@ -2579,5 +2579,16 @@ button:active, .button:active, .edit-pencil:active { transform: scale(.98); }
   .community-heading h1,
   .support-hero h1 {
     font-size: 29px;
+  }
+}
+
+/* Desktop account starts at the same left content edge as the other main routes. */
+@media (min-width: 621px) {
+  .account-page.account-page-appstyle {
+    margin: 0;
+  }
+  .account-page-appstyle > .account-profile-card,
+  .account-page.account-page-appstyle .locale-picker {
+    margin-inline: 0;
   }
 }

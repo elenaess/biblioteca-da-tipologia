@@ -1,6 +1,7 @@
 import { useLocale } from "../i18n/LocaleContext";
 const phrases = {
   title: ["Comunidade", "Community", "Comunidad"],
+  eyebrow: ["Um espaço pra conversa", "A place for conversation", "Un espacio para conversar"],
   description: ["Um espaço para discutir tipologia, compartilhar perspectivas e aprender em conjunto.", "Discuss typology, share perspectives and learn together.", "Un espacio para debatir tipología, compartir perspectivas y aprender juntos."],
   recent: ["Recentes", "Recent", "Recientes"], following: ["Seguindo", "Following", "Siguiendo"], articles: ["Artigos", "Articles", "Artículos"],
   post: ["Post", "Post", "Publicación"], article: ["Artigo", "Article", "Artículo"], poll: ["Enquete", "Poll", "Encuesta"],

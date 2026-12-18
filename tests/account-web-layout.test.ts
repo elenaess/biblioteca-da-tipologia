@@ -36,3 +36,8 @@ test("web account has dedicated desktop and mobile app-style layout rules", () =
   assert.match(localeCss, /\.account-page \.locale-option/);
   assert.match(localeCss, /\.account-page \.locale-flag/);
 });
+
+test("desktop account aligns its heading and cards to the main content edge", () => {
+  assert.match(styles, /@media \(min-width: 621px\) \{\s*\.account-page\.account-page-appstyle \{\s*margin: 0;/);
+  assert.match(styles, /\.account-page-appstyle > \.account-profile-card,\s*\.account-page\.account-page-appstyle \.locale-picker \{\s*margin-inline: 0;/);
+});
