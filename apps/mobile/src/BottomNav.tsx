@@ -1,3 +1,4 @@
+import {Orb} from "./Serafina";
 import React,{memo,useRef,useEffect} from "react";
 import {Animated,Easing,useWindowDimensions,Pressable,StyleSheet,Text,View} from "react-native";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
@@ -11,8 +12,8 @@ const Item=memo(function Item({id,label,focused,select}:{id:string;label:string;
  return <Pressable style={styles.item} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{selected:focused}}
  onPress={()=>select(id)} onPressIn={()=>spring(.98)} onPressOut={()=>spring(1)}>
  <Animated.View style={[styles.itemInner,{transform:[{scale}]}]}>
- <View style={styles.iconWrap}><TabIcon tab={id} active={focused}/></View>
- <Text numberOfLines={1} style={[styles.label,{color:focused?colors.textSoft:colors.faint}]}>{label}</Text>
+ {id==="serafina"?<Orb/>:<><View style={styles.iconWrap}><TabIcon tab={id} active={focused}/></View>
+ <Text numberOfLines={1} style={[styles.label,{color:focused?colors.textSoft:colors.faint}]} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text></>}
  </Animated.View></Pressable>;
 });
 export default memo(function BottomNav({tabs,selected,onSelect}:{tabs:Tab[];selected:string;onSelect:(id:string)=>void}){

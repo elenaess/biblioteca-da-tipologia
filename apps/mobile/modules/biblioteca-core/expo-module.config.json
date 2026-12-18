@@ -1,1 +1,1 @@
-{"platforms":["android"],"android":{"modules":["br.org.bibliotecadatipologia.core.BibliotecaCoreModule"]}}
+{"platforms":["android"],"android":{"modules":["br.org.bibliotecadatipologia.core.BibliotecaCoreModule","br.org.bibliotecadatipologia.core.SerafinaModule"]}}

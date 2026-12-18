@@ -1,3 +1,4 @@
+import Serafina from "./src/Serafina";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Animated, BackHandler, ActivityIndicator, Image, Keyboard, Linking, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Text, TextInput } from "./src/Typography";
@@ -89,6 +90,7 @@ function AppContent() {
   const navTabs=useMemo(()=>[
     { id: "library", label: t("nav.library") },
     { id: "texts", label: t("nav.readings") },
+    { id: "serafina", label: "Serafina" },
     { id: "community", label: c("title") },
     { id: "account", label: t("nav.accountShort") },
   ],[t,c]);
@@ -428,6 +430,10 @@ function AppContent() {
         <CommunityHeader brand title="Biblioteca da Tipologia" active={tab==="library"&&!book&&!reader} shared={{user,role,me:publicProfile?.id===user?.id?publicProfile:null,navigate:navigateCommunity,identity:{name:displayName,avatar:avatarUrl}}} openMe={()=>navigateCommunity(publicProfile&&publicProfile.id===user?.id?{screen:"profile",username:publicProfile.username}:{screen:"edit"})}/>
           <LibraryPane books={books} refreshing={refreshing} error={error} load={load} open={setBook}/>
         </TabSlot>}
+        {mounted("serafina")&&<TabSlot visible={tab==="serafina"&&!book&&!publication&&!reader}>
+        <CommunityHeader brand title="Biblioteca da Tipologia" active={tab==="serafina"&&!book&&!reader} shared={{user,role,me:publicProfile?.id===user?.id?publicProfile:null,navigate:navigateCommunity,identity:{name:displayName,avatar:avatarUrl}}} openMe={()=>navigateCommunity(publicProfile&&publicProfile.id===user?.id?{screen:"profile",username:publicProfile.username}:{screen:"edit"})}/>
+<Serafina active={tab==="serafina"&&!book&&!publication&&!reader} back={()=>switchTab("library")}/>
+</TabSlot>}
         {mounted("community")&&<TabSlot visible={tab==="community"&&!book&&!publication&&!reader}>
         <CommunityPane user={user} role={role} me={publicProfile?.id===user?.id?publicProfile:null} profileReady={profileReady}
           route={communityRoute} navigate={navigateCommunity} back={backCommunity}
