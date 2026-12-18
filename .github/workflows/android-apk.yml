@@ -2,6 +2,18 @@ name: Build Android APK
 on:
   push:
     branches: [main]
+    # Web-only changes do not produce new APKs. Shared reader/assets and native changes still do.
+    paths-ignore:
+      - 'apps/web/src/community/**'
+      - 'apps/web/src/App.tsx'
+      - 'apps/web/src/pages/Publications.tsx'
+      - 'apps/web/src/pages/LegalPage.tsx'
+      - 'apps/web/src/legal-content.ts'
+      - 'apps/web/privacidade.html'
+      - 'apps/web/termos.html'
+      - 'supabase/migrations/**'
+      - 'tests/**'
+      - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 permissions:
   contents: read
