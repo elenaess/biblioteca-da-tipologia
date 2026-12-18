@@ -54,7 +54,6 @@ import LibraryPane from "./src/LibraryPane";
 import { palette, typography } from "./src/theme";
 import BookCover from "./src/BookCover";
 import { findKnownTranslator } from "../web/src/components/translator-profiles";
-import { discordReadingUrl } from "./src/BookExtras";
 WebBrowser.maybeCompleteAuthSession();
 const colors = [
   "#78513e",
@@ -561,9 +560,6 @@ function AppContent() {
             <Text style={quickBook === book.id ? {color:"#914732",fontWeight:"600",fontSize:15} : s.white}>{t("book.openOriginal")}</Text>
           </Pressable>
           <OfflinePdf key={book.id} book={book}/>
-          {discordReadingUrl(book) && <Pressable onPress={() => void Linking.openURL(discordReadingUrl(book)!)} style={{paddingVertical:12}}>
-            <Text style={s.link}>{locale === "pt" ? "Difícil de ler? Leia no Discord" : locale === "es" ? "¿Difícil de leer? Lee en Discord" : "Hard to read? Read on Discord"} ↗</Text>
-          </Pressable>}
           {book.description ? (
             <Text style={s.body}>{book.description}</Text>
           ) : null}

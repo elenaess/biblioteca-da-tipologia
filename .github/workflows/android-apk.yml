@@ -10,7 +10,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   apk:
-    if: github.event.head_commit.message != 'Publicar 2.4.2 com tag no commit atual da distribuição'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -69,41 +68,38 @@ jobs:
           "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -E 'Signer #1 certificate SHA-1 digest|Signer #1 certificate DN' || true
         working-directory: apps/mobile/android
       - name: Prepare APK
-        run: cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk Biblioteca-da-Tipologia-2.4.2-arm64.apk
+        run: cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk Biblioteca-da-Tipologia-2.4.3-arm64.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Biblioteca-da-Tipologia-APK
-          path: Biblioteca-da-Tipologia-2.4.2-arm64.apk
+          path: Biblioteca-da-Tipologia-2.4.3-arm64.apk
           if-no-files-found: error
           retention-days: 30
 
-  release-242:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/mobile-rust' && github.event.head_commit.message == 'Publicar 2.4.2 com tag no commit atual da distribuição'
+  release-243:
+    needs: apk
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/mobile-rust' && github.event.head_commit.message == 'Android 2.4.3 • Remover convite de leitura no Discord'
     runs-on: ubuntu-latest
     permissions:
-      actions: read
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: Biblioteca-da-Tipologia-APK
-          run-id: 50303141252
-          github-token: ${{ github.token }}
       - name: Verify installer and upgrade certificate
         shell: bash
         run: |
           set -euo pipefail
-          apk=Biblioteca-da-Tipologia-2.4.2-arm64.apk
+          apk=Biblioteca-da-Tipologia-2.4.3-arm64.apk
           tools=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
-          echo "d98aee2958789c339f87975242fe82a3f36b9b3b65ba0b31c13bbb41912ed400  $apk" | sha256sum -c -
           unzip -tq "$apk"
           "$tools" verify --print-certs "$apk" | tee signer.txt
           grep -Fi 'fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c' signer.txt
           "$(dirname "$tools")/aapt" dump badging "$apk" > package.txt
           head -1 package.txt
           grep -F "name='br.org.bibliotecadatipologia'" package.txt
-          grep -F "versionCode='14'" package.txt
-          grep -F "versionName='2.4.2'" package.txt
+          grep -F "versionCode='15'" package.txt
+          grep -F "versionName='2.4.3'" package.txt
           sha256sum "$apk"
       - name: Publish and check the direct APK download
         env:
@@ -112,8 +108,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk=Biblioteca-da-Tipologia-2.4.2-arm64.apk
-          gh release create v2.4.2 "$apk" --target "$GITHUB_SHA" --title "Biblioteca da Tipologia 2.4.2 · Android" --notes "Para instalar ou atualizar no Android ARM64, baixe o arquivo .apk e abra pelo instalador do Android. Esta recompilação mantém as funções da 2.4.1."
-          gh release download v2.4.2 --pattern "$apk" --dir verified
+          apk=Biblioteca-da-Tipologia-2.4.3-arm64.apk
+          gh release create v2.4.3 "$apk" --target "$GITHUB_SHA" --title "Biblioteca da Tipologia 2.4.3 · Android" --notes "Para instalar ou atualizar no Android ARM64, baixe o arquivo .apk e abra pelo instalador do Android. O convite para ler no Discord agora aparece apenas no site."
+          gh release download v2.4.3 --pattern "$apk" --dir verified
           cmp "$apk" "verified/$apk"
-          gh release view v2.4.2 --json assets --jq '.assets[].url'
+          gh release view v2.4.3 --json assets --jq '.assets[].url'

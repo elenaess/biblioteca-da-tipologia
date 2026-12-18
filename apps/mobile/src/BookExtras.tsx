@@ -3,22 +3,6 @@ import { View } from "react-native";
 import { Text } from "./Typography";
 import { languageStripeInfo } from "./language-stripe";
 import { useLocale } from "./i18n/LocaleProvider";
-export function discordReadingUrl(book: { title: string; source_title?: string | null; topics: readonly string[] }): string | null {
-  const titles = [book.title, book.source_title || ""].map(title =>
-    title.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, " ").trim(),
-  );
-  if (book.topics.includes("psicossofia") && titles.some(title =>
-    /\b(?:sintaxe do amor|sintaxis del amor|syntax of love)\b/.test(title),
-  )) return "https://discord.gg/4dkFrEbycZ";
-  if (book.topics.includes("eneagrama") && titles.some(title =>
-    /\bdramatis personae\b/.test(title) ||
-    /^(?:eneatipo|enneatipo|enneatype|enneagram|eneagrama|e|tipo|type)\s*[1-9]\b/.test(title) ||
-    /\bstandalone\b/.test(title),
-  )) return "https://discord.gg/d64mpfpbd";
-  return null;
-}
-
 export function LanguageStripe({ language }: { language?: string | null }) {
   const { locale } = useLocale();
   const { label, color, textColor } = languageStripeInfo(language, locale === "en" ? "N/A" : "N/D");
