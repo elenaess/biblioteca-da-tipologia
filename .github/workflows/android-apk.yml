@@ -10,6 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   apk:
+    if: github.event.head_commit.message != 'Publicar APK 2.4.2 verificado do build 50303141252'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -54,7 +55,7 @@ jobs:
           path: apps/mobile/android/app/debug.keystore
           key: biblioteca-android-debug-keystore-v1
       - name: Build standalone release APK
-        run: ./gradlew app:assembleRelease ${{ github.event.head_commit.message == 'Android 2.4.2 • Recompilar e publicar o APK arm64' && '--no-build-cache --rerun-tasks' || '' }} --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a -Pexpo.useLegacyPackaging=true
+        run: ./gradlew app:assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a -Pexpo.useLegacyPackaging=true
         working-directory: apps/mobile/android
         env:
           NODE_ENV: production
@@ -77,26 +78,32 @@ jobs:
           retention-days: 30
 
   release-242:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/mobile-rust' && github.event.head_commit.message == 'Android 2.4.2 • Recompilar e publicar o APK arm64'
-    needs: apk
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/mobile-rust' && github.event.head_commit.message == 'Publicar APK 2.4.2 verificado do build 50303141252'
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: Biblioteca-da-Tipologia-APK
+          run-id: 50303141252
+          github-token: ${{ github.token }}
       - name: Verify installer and upgrade certificate
         shell: bash
         run: |
           set -euo pipefail
           apk=Biblioteca-da-Tipologia-2.4.2-arm64.apk
           tools=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          echo "d98aee2958789c339f87975242fe82a3f36b9b3b65ba0b31c13bbb41912ed400  $apk" | sha256sum -c -
           unzip -tq "$apk"
-          "$tools" verify --print-certs "$apk" > signer.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c' signer.txt
+          "$tools" verify --print-certs "$apk" | tee signer.txt
+          grep -Fi 'fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c' signer.txt
           "$(dirname "$tools")/aapt" dump badging "$apk" > package.txt
-          grep -F "package: name='br.org.bibliotecadatipologia' versionCode='14' versionName='2.4.2'" package.txt
+          head -1 package.txt
+          grep -F "name='br.org.bibliotecadatipologia'" package.txt
+          grep -F "versionCode='14'" package.txt
+          grep -F "versionName='2.4.2'" package.txt
           sha256sum "$apk"
       - name: Publish and check the direct APK download
         env:
@@ -106,7 +113,7 @@ jobs:
         run: |
           set -euo pipefail
           apk=Biblioteca-da-Tipologia-2.4.2-arm64.apk
-          gh release create v2.4.2 "$apk" --target "$GITHUB_SHA" --title "Biblioteca da Tipologia 2.4.2 · Android" --notes "Para instalar ou atualizar no Android ARM64, baixe o arquivo .apk e abra pelo instalador do Android. Esta recompilação mantém as funções da 2.4.1."
+          gh release create v2.4.2 "$apk" --target 52635a43cfcfe7c2ba51c99ff4dee18c73b23eb5 --title "Biblioteca da Tipologia 2.4.2 · Android" --notes "Para instalar ou atualizar no Android ARM64, baixe o arquivo .apk e abra pelo instalador do Android. Esta recompilação mantém as funções da 2.4.1."
           gh release download v2.4.2 --pattern "$apk" --dir verified
           cmp "$apk" "verified/$apk"
           gh release view v2.4.2 --json assets --jq '.assets[].url'
