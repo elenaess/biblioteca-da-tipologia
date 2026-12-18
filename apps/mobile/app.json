@@ -17,7 +17,10 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/app-icon-foreground.png",
         "backgroundColor": "#f4eee4"
-      }
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "ios": {
       "bundleIdentifier": "com.elenabiblioteca.tipologia",
@@ -31,8 +34,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Escolha uma foto para o seu perfil na Biblioteca da Tipologia.",
-          "cameraPermission": false,
-          "microphonePermission": false
+          "cameraPermission": false
         }
       ]
     ]
