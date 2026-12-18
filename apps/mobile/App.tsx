@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   BackHandler,
@@ -53,6 +53,10 @@ import { rewritePublicationHtml } from "./src/images-core";
 import { LocaleProvider, useLocale } from "./src/i18n/LocaleProvider";
 import LocaleFlag from "./src/i18n/LocaleFlag";
 import AccountPane from "./src/AccountPane";
+import CommunityPane from "./src/community/CommunityPane";
+import * as social from "./src/community/api";
+import { useCommunityCopy } from "./src/community/copy";
+import type { CommunityRoute } from "./src/community/routes";
 import PublicationImage from "./src/PublicationImage";
 import { materializePublicationImageDimensions } from "./src/publication-html";
 import { readCatalogue, writeCatalogue, useCatalogueSearch } from "./src/native-core";
@@ -73,7 +77,10 @@ const colors = [
 ];
 function AppContent() {
   const { locale, setLocale, t, options } = useLocale();
+  const c = useCommunityCopy();
   const [tab, setTab] = useState("library");
+  const [communityStack, setCommunityStack] = useState<CommunityRoute[]>([{screen:"feed"}]);
+  const communityRoute = communityStack[communityStack.length - 1];
   const [books, setBooks] = useState<Book[]>(
     repository ? [] : (seedBooks as Book[]),
   );
@@ -84,6 +91,27 @@ function AppContent() {
   const [topic, setTopic] = useState("");
   const [school, setSchool] = useState("");
   const [user, setUser] = useState<User | null>(null);
+  const [publicProfile,setPublicProfile]=useState<social.PublicProfile|null>(null);
+  const [profileReady,setProfileReady]=useState(false);
+  const currentUser=useRef<string|undefined>(undefined);
+  const profileRequest=useRef(0);
+  const reloadPublicProfile=useCallback(async()=>{
+    const id=currentUser.current,request=++profileRequest.current;
+    if(!id){setPublicProfile(null);setProfileReady(true);return;}
+    try{const p=await social.getProfile(id,true);if(currentUser.current===id&&request===profileRequest.current){setPublicProfile(p);setProfileReady(true)}}
+    catch{if(currentUser.current===id&&request===profileRequest.current)setProfileReady(false);}
+  },[]);
+  const navigateCommunity=useCallback((route:CommunityRoute)=>{
+    setTab("community");setBook(null);setPublication(null);setReader(false);
+    setCommunityStack(old=>{
+      if(route.screen==="feed")return [{screen:"feed"}];
+      const last=old[old.length-1];
+      if(JSON.stringify(last)===JSON.stringify(route))return old;
+      if(last.screen==="edit"&&route.screen==="profile")return [...old.slice(0,old.at(-2)?.screen==="profile"?-2:-1),route];
+      return [...old,route];
+    });
+  },[]);
+  const backCommunity=useCallback(()=>setCommunityStack(old=>old.length>1?old.slice(0,-1):old),[]);
   const [role, setRole] = useState<Role | null>(null);
   const [book, setBook] = useState<Book | null>(null);
   const [publication, setPublication] = useState<Omit<Publication, "html"> | null>(null);
@@ -181,7 +209,8 @@ function AppContent() {
     const sync = async (u: User | null) => {
       if (!alive) return;
       const current = ++sequence;
-      if (previousId !== u?.id) {
+      const identityChanged = previousId !== u?.id;
+      if (identityChanged) {
         previousId = u?.id;
         catalogueVersion.current++;
         setBook(null);
@@ -190,10 +219,9 @@ function AppContent() {
         setBooks([]);
         setPublications([]);
       }
+      currentUser.current=u?.id;
       setUser(u);
-      setAvatarUrl(null);
-      setProfileName(u?.user_metadata.full_name || "");
-      setRole(null);
+      if(identityChanged){setAvatarUrl(null);setDisplayName(u?.user_metadata.full_name || "");setProfileName(u?.user_metadata.full_name || "");setRole(null);}
       const catalogue = load();
       if (u) {
         await client!.rpc("claim_owner");
@@ -223,6 +251,9 @@ function AppContent() {
       data.subscription.unsubscribe();
     };
   }, []);
+  useEffect(()=>{
+    setPublicProfile(null);setProfileReady(!user);setCommunityStack([{screen:"feed"}]);void reloadPublicProfile();
+  },[user?.id,reloadPublicProfile]);
   const back = () => {
     if (reader) setReader(false);
     else {
@@ -236,6 +267,7 @@ function AppContent() {
         back();
         return true;
       }
+      if(tab==="community"&&communityStack.length>1){backCommunity();return true;}
       if (tab !== "library") {
         setTab("library");
         return true;
@@ -243,7 +275,7 @@ function AppContent() {
       return false;
     });
     return () => sub.remove();
-  }, [book, publication, reader, tab]);
+  }, [book, publication, reader, tab, communityStack.length, backCommunity]);
   async function login() {
     if (!client) {
       Alert.alert(
@@ -282,14 +314,14 @@ function AppContent() {
     try { await signInWithBrowser("discord"); }
     catch (e) { Alert.alert("Discord", e instanceof Error ? e.message : t("common.retry")); }
   }
+  async function updateIdentityName(name:string) {
+    if(!repository||!user||!name.trim())throw new Error(c("invalid"));
+    await repository.saveProfile({display_name:name.trim()});
+    if(currentUser.current===user.id){setDisplayName(name.trim());setProfileName(name.trim());await reloadPublicProfile();}
+  }
   async function saveProfile() {
-    try {
-      await repository?.saveProfile({ display_name: profileName.trim() });
-      setDisplayName(profileName.trim());
-      Alert.alert("Perfil", "Nome atualizado.");
-    } catch {
-      Alert.alert("Perfil", "Não foi possível salvar.");
-    }
+    try{await updateIdentityName(profileName);Alert.alert(c("nameSaved"));}
+    catch{Alert.alert(c("error"));}
   }
   async function changePhoto() {
     if (!repository || !user || uploadingPhoto) return;
@@ -304,7 +336,7 @@ function AppContent() {
       const photo = result.assets[0];
       if (!photo.base64) throw new Error("Não foi possível abrir essa foto.");
       const profile = await repository.uploadAvatar(decode(photo.base64));
-      setAvatarUrl(profile.avatar_url);
+      if(currentUser.current===user.id){setAvatarUrl(profile.avatar_url);await reloadPublicProfile();}
       Alert.alert("Foto de perfil", "Foto atualizada.");
     } catch (error) {
       Alert.alert("Foto de perfil", error instanceof Error ? error.message : "Não foi possível enviar a foto.");
@@ -313,6 +345,7 @@ function AppContent() {
     }
   }
   const switchTab = (next: string) => {
+    if(next==="community"&&tab==="community")setCommunityStack([{screen:"feed"}]);
     setTab(next);
     setBook(null);
     setPublication(null);
@@ -378,7 +411,7 @@ function AppContent() {
   return (
     <SafeAreaView style={s.safe} edges={["top", "left", "right", "bottom"]}>
       <StatusBar style="dark" />
-      {(!reader || originalOnly) && <View style={s.top}>
+      {(!reader || originalOnly) && !(tab==="community"&&!book&&!publication&&communityRoute.screen!=="feed") && <View style={s.top}>
         {book || publication ? (
           <>
             <Pressable accessibilityLabel={t("common.back")} onPress={back} style={s.back}>
@@ -635,6 +668,12 @@ function AppContent() {
             </View>)}
           </View> : null}
         />
+      ) : tab==="community" ? (
+        <CommunityPane user={user} role={role} me={publicProfile?.id===user?.id?publicProfile:null} profileReady={profileReady}
+          route={communityRoute} navigate={navigateCommunity} back={backCommunity}
+          identity={{name:displayName,avatar:avatarUrl}} reloadProfile={reloadPublicProfile}
+          onLogin={()=>switchTab("account")} onSaveName={updateIdentityName} onChangePhoto={changePhoto} uploadingPhoto={uploadingPhoto}
+          articles={publications.filter(p=>p.kind!=="base_text"&&p.status==="published")} openArticle={setPublication}/>
       ) : tab === "texts" || tab === "articles" ? (
         <ScrollView
           contentContainerStyle={s.content}
@@ -701,6 +740,8 @@ function AppContent() {
           onProfileNameChange={setProfileName}
           onChangePhoto={changePhoto}
           onSaveProfile={saveProfile}
+          publicProfile={publicProfile?.id===user?.id?publicProfile:null}
+          onOpenPublicProfile={()=>{if(publicProfile?.id===user?.id&&publicProfile)navigateCommunity({screen:"profile",username:publicProfile.username});}}
           onLogin={login}
           onDiscordLogin={discordLogin}
           onOpenWeb={(route) => void WebBrowser.openBrowserAsync(projectConfig.webUrl.replace(/\/$/,"") + "/#/" + route)}
@@ -715,7 +756,7 @@ function AppContent() {
       {!reader && <BottomNav selected={tab} onSelect={switchTab} tabs={[
         { id: "library", label: t("nav.library") },
         { id: "texts", label: t("nav.readings") },
-        { id: "articles", label: t("nav.articles") },
+        { id: "community", label: c("title") },
         { id: "account", label: t("nav.accountShort") },
       ]}/>}
     </SafeAreaView>
@@ -770,7 +811,7 @@ const s = StyleSheet.create({
     marginBottom: 14,
   },
   heading: {
-    fontWeight: "700", letterSpacing: -0.5,
+    fontFamily:"serif", fontWeight: "400", letterSpacing: -0.5,
     fontSize: 32,
     lineHeight: 39,
     color: "#352c25",

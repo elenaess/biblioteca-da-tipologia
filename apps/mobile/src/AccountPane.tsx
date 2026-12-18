@@ -21,6 +21,8 @@ import {
 import GoogleMark from "./GoogleMark";
 import LocaleFlag from "./i18n/LocaleFlag";
 import { MotionPressable as Pressable } from "./Motion";
+import { useCommunityCopy } from "./community/copy";
+import type { PublicProfile } from "./community/api";
 
 type Translate = (key: TranslationKey, params?: TranslationParams) => string;
 
@@ -43,6 +45,8 @@ type Props = {
   onOpenWeb: (route: string) => void;
   onOpenAdmin: () => void;
   onLogout: () => void;
+  publicProfile: PublicProfile|null;
+  onOpenPublicProfile: ()=>void;
 };
 
 export default function AccountPane({
@@ -64,7 +68,10 @@ export default function AccountPane({
   onOpenWeb,
   onOpenAdmin,
   onLogout,
+  publicProfile,
+  onOpenPublicProfile,
 }: Props) {
+  const c=useCommunityCopy();
   const roleLabel =
     role === "owner"
       ? t("account.owner")
@@ -131,6 +138,9 @@ export default function AccountPane({
               />
             </View>
 
+            {publicProfile&&<Pressable style={s.publicProfile} accessibilityRole="button" onPress={onOpenPublicProfile}>
+              <AppIcon name="person-outline" size={22} color="#914732"/><View style={{flex:1}}><Text style={s.publicProfileLabel}>{c("publicProfile")}</Text><Text style={s.publicHandle}>@{publicProfile.username}</Text></View><AppIcon name="arrow-forward" size={18} color="#914732"/>
+            </Pressable>}
             {canManage(role) ? (
               <Pressable style={s.adminButton} onPress={onOpenAdmin}>
                 <AppIcon name="shield-checkmark-outline" size={19} color="#fff8ed" />
@@ -196,7 +206,7 @@ const s = StyleSheet.create({
   legal:{fontSize:12,color:"#766b60",textDecorationLine:"underline"},
   content: { padding: 20, paddingTop: 16, paddingBottom: 42 },
   eyebrow: { fontSize: 10, color: "#914732", letterSpacing: 2, fontWeight: "700", marginBottom: 12 },
-  heading: { fontSize: 32, fontWeight: "700", letterSpacing: -0.5, lineHeight: 38, color: "#352c25", marginBottom: 22 },
+  heading: { fontSize: 32, fontFamily:"serif", fontWeight: "400", letterSpacing: -0.5, lineHeight: 38, color: "#352c25", marginBottom: 22 },
   profileCard: {
     alignItems: "center",
     backgroundColor: "#fffaf3",
@@ -254,6 +264,9 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   nameInput: { flex: 1, paddingHorizontal: 14, fontSize: 16, color: "#352c25" },
+  publicProfile:{width:"100%",flexDirection:"row",alignItems:"center",gap:12,borderWidth:1,borderColor:"#d9ccba",borderRadius:8,paddingHorizontal:13,paddingVertical:11,marginBottom:14},
+  publicProfileLabel:{color:"#914732",fontWeight:"700",fontSize:15},
+  publicHandle:{color:"#766b60",fontSize:13,marginTop:2},
   adminButton: {
     width: "100%",
     minHeight: 50,

@@ -68,11 +68,11 @@ jobs:
           "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -E 'Signer #1 certificate SHA-1 digest|Signer #1 certificate DN' || true
         working-directory: apps/mobile/android
       - name: Prepare APK
-        run: cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk Biblioteca-da-Tipologia-2.0.1-arm64.apk
+        run: cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk Biblioteca-da-Tipologia-2.1.0-arm64.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Biblioteca-da-Tipologia-APK
-          path: Biblioteca-da-Tipologia-2.0.1-arm64.apk
+          path: Biblioteca-da-Tipologia-2.1.0-arm64.apk
           if-no-files-found: error
           retention-days: 30
 
