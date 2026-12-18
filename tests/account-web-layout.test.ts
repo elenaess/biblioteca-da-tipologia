@@ -22,7 +22,7 @@ test("web account keeps its existing behavior hooks", () => {
   assert.match(account, /repository\.uploadAvatar/);
   assert.match(account, /repository\?\.saveProfile/);
   assert.match(account, /canManage\(role\)/);
-  assert.match(account, /onClick=\{logout\}/);
+  assert.match(account, /onClick=\{\(\) => \{ suppressGoogleOneTap\(\); void logout\(\); \}\}/);
   assert.match(account, /<LocaleFlags \/>/);
 });
 

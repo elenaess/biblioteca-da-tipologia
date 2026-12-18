@@ -8,11 +8,12 @@ import {
   Link,
   useLocation,
   matchPath,
+  Navigate,
 } from "react-router-dom";
 import {
   BookOpen,
   LibraryBig,
-  FileText,
+  UsersRound,
   UserRound,
   ArrowUpRight,
   ShieldCheck,
@@ -28,6 +29,7 @@ import Account from "./pages/Account";
 import LegalPage from "./pages/LegalPage";
 import { legalSiteHref, type LegalKind } from "./legal-route";
 import type { ReactNode } from "react";
+const Community = lazy(() => import("./community/Community"));
 const Support = lazy(() => import("./pages/Support")); // BDT_SUPPORT_PAYMENTS_V1
 const SemanticReader = lazy(() => import("./reader/WebReader"));
 const Admin = lazy(() =>
@@ -53,7 +55,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
   const { locale, t } = useLocale();
   const location = useLocation();
   const isReading = Boolean(matchPath("/livro/:id/ler", location.pathname));
-  const navPaths = ["/", "/textos-base", "/artigos", "/conta", ...(canManage(role) ? ["/admin"] : [])];
+  const navPaths = ["/", "/textos-base", "/comunidade", "/conta", ...(canManage(role) ? ["/admin"] : [])];
   const activeNav = navPaths.findIndex(path => path === "/" ? location.pathname === "/" : location.pathname === path || location.pathname.startsWith(path + "/"));
   const navStyle = {"--nav-count": navPaths.length, "--nav-index": Math.max(0, activeNav)} as CSSProperties;
   const wordmark = locale === "en" ? "./brand-wordmark-en.png" : locale === "es" ? "./brand-wordmark-es.png" : "./brand-wordmark-pt.png";
@@ -70,7 +72,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
         <nav className="sidebar-nav" aria-label={t("nav.library")}>
           <ShellLink direct={direct} nav end to="/"><LibraryBig size={20} /><span>{t("nav.library")}</span></ShellLink>
           <ShellLink direct={direct} nav to="/textos-base"><BookOpen size={20} /><span>{t("nav.readings")}</span></ShellLink>
-          <ShellLink direct={direct} nav to="/artigos"><FileText size={20} /><span>{t("nav.articles")}</span></ShellLink>
+          <ShellLink direct={direct} nav to="/comunidade"><UsersRound size={20} /><span>{locale === "en" ? "Community" : locale === "es" ? "Comunidad" : "Comunidade"}</span></ShellLink>
           <ShellLink direct={direct} nav to="/conta"><UserRound size={20} /><span>{t("nav.account")}</span></ShellLink>
           {canManage(role) && <ShellLink direct={direct} nav to="/admin"><ShieldCheck size={20} /><span>{t("nav.admin")}</span></ShellLink>}
           <ShellLink direct={direct} nav to="/apoiar"><Heart size={20} /><span>{t("nav.support")}</span></ShellLink>
@@ -88,7 +90,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
           <nav className="header-nav" aria-label={t("nav.library")} data-active={activeNav >= 0} style={navStyle}>
             <ShellLink direct={direct} nav end to="/"><LibraryBig size={20} /><span>{t("nav.library")}</span></ShellLink>
             <ShellLink direct={direct} nav to="/textos-base"><BookOpen size={20} /><span>{t("nav.readings")}</span></ShellLink>
-            <ShellLink direct={direct} nav to="/artigos"><FileText size={20} /><span>{t("nav.articles")}</span></ShellLink>
+            <ShellLink direct={direct} nav to="/comunidade"><UsersRound size={20} /><span>{locale === "en" ? "Community" : locale === "es" ? "Comunidad" : "Comunidade"}</span></ShellLink>
             <ShellLink direct={direct} nav to="/conta"><UserRound size={20} /><span>{t("nav.account")}</span></ShellLink>
             {canManage(role) && <ShellLink direct={direct} nav to="/admin"><ShieldCheck size={20} /><span>{t("nav.admin")}</span></ShellLink>}
           </nav>
@@ -113,7 +115,8 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
               <Route path="/livro/:id" element={<Book />} />
               <Route path="/livro/:id/ler" element={<SemanticReader />} />
               <Route path="/textos-base" element={<Publications base />} />
-              <Route path="/artigos" element={<Publications />} />
+              <Route path="/comunidade/*" element={<Community />} />
+              <Route path="/artigos" element={<Navigate replace to="/comunidade" />} />
               <Route path="/texto/:id" element={<PublicationDetail />} />
               <Route path="/conta" element={<Account />} />
               <Route path="/apoiar" element={<Support />} />
