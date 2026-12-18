@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type FormEvent } from "react";
 import { Link, Route, Routes, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, Bell, BookOpen, Check, ChevronRight, CircleUserRound, FileText, Flag, Heart, Link2, MessageCircle, Pencil, Plus, Search, ShieldCheck, Trash2, UsersRound, X, BarChart3 } from "lucide-react";
-import { useLibrary } from "../context";
+import { ArrowLeft, ArrowUpRight, Bell, BookOpen, Check, ChevronRight, CircleUserRound, FileText, Flag, Heart, Link2, MessageCircle, MessageSquare, LoaderCircle, Pencil, Plus, Search, ShieldCheck, Trash2, UsersRound, X, BarChart3 } from "lucide-react";
+import { useLibrary, repository } from "../context";
+import { MAX_AVATAR_BYTES } from "../../../../packages/domain/src/avatar";
 import { canManage } from "../../../../packages/domain/src";
 import { useLocale } from "../i18n/LocaleContext";
 import { useCommunityCopy } from "./copy";
@@ -34,8 +35,42 @@ function Header({title,description,eyebrow,back=false}:{title:string;description
   </div></header></>;
 }
 
+function ProfileIdentityEditor(){
+  const c=useCommunityCopy();const {t}=useLocale();
+  const {user,profile,refreshProfile,notice}=useLibrary();
+  const [name,setName]=useState(profile?.display_name||"");
+  const [busy,setBusy]=useState(false);const [uploading,setUploading]=useState(false);
+  const photoInput=useRef<HTMLInputElement>(null);
+  useEffect(()=>{setName(profile?.display_name||"")},[profile?.display_name,user?.id]);
+  async function saveName(e:FormEvent){
+    e.preventDefault();if(!repository||!user||busy||!name.trim())return;setBusy(true);
+    try{await repository.saveProfile({display_name:name.trim()});await refreshProfile();notice(c("nameSaved"));}
+    catch{notice(c("error"));}finally{setBusy(false);}
+  }
+  async function changePhoto(file?:File){
+    if(!file||!repository||!user||uploading)return;setUploading(true);
+    try{if(file.size>MAX_AVATAR_BYTES)throw new Error(t("account.photoHint"));await repository.uploadAvatar(await file.arrayBuffer());await refreshProfile();notice(c("photoSaved"));}
+    catch(err){notice(err instanceof Error?err.message:c("error"));}finally{setUploading(false);if(photoInput.current)photoInput.current.value="";}
+  }
+  return <section className="community-panel community-identity-editor">
+    <div className="community-profile-preview">
+      <div className="community-photo-wrap">
+        <Avatar src={profile?.avatar_url} name={profile?.display_name} size={82}/>
+        <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={t("account.changePhoto")} disabled={uploading} onChange={e=>void changePhoto(e.target.files?.[0])}/>
+        <button className="account-photo-edit" type="button" aria-label={t("account.changePhoto")} title={t("account.changePhoto")} aria-busy={uploading} disabled={uploading} onClick={()=>photoInput.current?.click()}>{uploading?<LoaderCircle className="account-spin" size={16}/>:<Pencil size={16}/>}</button>
+      </div>
+      <div><strong>{t("account.changePhoto")}</strong><p>{t("account.photoHint")}</p></div>
+    </div>
+    <form className="community-form" onSubmit={saveName}>
+      <label>{t("account.displayName")}<input required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label>
+      <div className="community-form-actions"><button className="community-quiet" type="submit" disabled={busy||!name.trim()||name.trim()===profile?.display_name}><Check size={16}/>{t("account.saveName")}</button></div>
+      <small>{c("accountHint")}</small>
+    </form>
+  </section>;
+}
+
 function ProfileEditor(){
-  const c=useCommunityCopy();const {user,profile,notice}=useLibrary();const {me,loading,reload,notifyError,error}=useSocial();const navigate=useNavigate();
+  const c=useCommunityCopy();const {user,notice}=useLibrary();const {me,loading,reload,notifyError,error}=useSocial();const navigate=useNavigate();
   const [username,setUsername]=useState("");const [bio,setBio]=useState("");const [typing,setTyping]=useState("");const [busy,setBusy]=useState(false);
   useEffect(()=>{setUsername(me?.username||"");setBio(me?.bio||"");setTyping(me?.typing||"");},[me?.id,me?.username,me?.bio,me?.typing]);
   if(!user)return <><Back/><Failure message={c("login")}/><Link className="community-primary" to="/conta">{c("signIn")}</Link></>;
@@ -43,8 +78,8 @@ function ProfileEditor(){
   async function save(e:FormEvent){e.preventDefault();if(!user||busy)return;const normalized=username.trim().toLowerCase();if(!/^[a-z0-9_]{3,24}$/.test(normalized)){notice(c("invalid"));return;}setBusy(true);try{await api.saveProfile(user.id,normalized,bio,typing,!!me);reload();navigate(ROOT+"/perfil/"+normalized);}catch(err){notifyError(err);}finally{setBusy(false);}}
   async function remove(){if(!me||!window.confirm(c("deleteProfileConfirm")))return;setBusy(true);try{await api.deleteProfile(me.id);reload();navigate(ROOT);}catch(err){notifyError(err);}finally{setBusy(false);}}
   return <div className="community-narrow"><Header title={me?c("editProfile"):c("activate")} description={c("activateHint")} back/>
+    <ProfileIdentityEditor/>
     <form className="community-panel community-form" onSubmit={save}>
-      <div className="community-profile-preview"><Avatar src={profile?.avatar_url} name={profile?.display_name} size={72}/><div><strong data-no-i18n>{profile?.display_name||"Leitor"}</strong><p>{c("accountHint")} <Link to="/conta">{c("edit")}</Link></p></div></div>
       <label>{c("username")}<span className="community-handle-input"><span aria-hidden="true">@</span><input autoComplete="username" autoCapitalize="none" pattern="[a-z0-9_]{3,24}" minLength={3} maxLength={24} required value={username} onChange={e=>setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,""))}/></span><small>{c("usernameHint")}</small></label>
       <label>{c("typing")}<input value={typing} maxLength={80} placeholder="E7 · ILE · VLEF" onChange={e=>setTyping(e.target.value)}/></label>
       <label>{c("bio")}<textarea rows={4} maxLength={500} value={bio} onChange={e=>setBio(e.target.value)}/></label>
@@ -96,11 +131,11 @@ function PostCard({post,full=false,onDelete,onChange}:{post:FeedPost;full?:boole
       {value.kind==="article"?(full?<div className="community-markdown" data-no-i18n dangerouslySetInnerHTML={{__html:communityMarkdown(value.body)}}/>:<><p className="community-body community-excerpt" data-no-i18n>{value.body.replace(/^[#>*_ -]+/gm,"")}</p><Link className="community-read" to={postUrl(value.id)}>{c("read")}<ArrowUpRight size={16}/></Link></>):value.body&&<p className="community-body" data-no-i18n>{value.body}</p>}
       {value.kind==="poll"&&<div className="community-poll">{value.poll_options.map((option,i)=>{const count=Number(value.vote_counts[i]||0);const percent=total?Math.round(count/total*100):0;return <button type="button" className={"community-poll-option"+(value.my_vote===i+1?" voted":"")} disabled={busy||value.my_vote!==null} aria-label={option+" — "+percent+"%"+(value.my_vote===i+1?" · "+c("voted"):"")} key={i} onClick={()=>void cast(i+1)}><span className="community-poll-bar" style={{width:percent+"%"}}/><span className="community-poll-text" data-no-i18n>{option}{value.my_vote===i+1&&<Check size={15}/>}</span><strong>{percent}%</strong></button>})}<span className="community-muted">{total} {c("votes")}</span></div>}
     </>}
-    <footer className="community-post-actions"><button className={"community-action"+(value.liked?" liked":"")} aria-pressed={value.liked} aria-label={c("like")+" "+value.like_count} onClick={()=>void like()} disabled={busy}><Heart size={18} fill={value.liked?"currentColor":"none"}/><span>{value.like_count}</span></button>{full?<button className="community-action" aria-label={c("replies")+" "+value.reply_count} onClick={()=>document.getElementById("comments")?.scrollIntoView({behavior:"smooth"})}><MessageCircle size={18}/><span>{value.reply_count}</span></button>:<Link className="community-action" aria-label={c("replies")+" "+value.reply_count} to={postUrl(value.id)}><MessageCircle size={18}/><span>{value.reply_count}</span></Link>}<button className="community-action" title={c("share")} aria-label={c("share")} onClick={()=>void share()}><Link2 size={18}/></button><span className="community-action-spacer"/>
+    <div className="community-post-actions"><div className="community-actions-left"><button className={"community-action"+(value.liked?" liked":"")} aria-pressed={value.liked} aria-label={c("like")+" "+value.like_count} onClick={()=>void like()} disabled={busy}><Heart size={18} fill={value.liked?"currentColor":"none"}/><span>{value.like_count}</span></button>{full?<button className="community-action" aria-label={c("replies")+" "+value.reply_count} onClick={()=>document.getElementById("comments")?.scrollIntoView({behavior:"smooth"})}><MessageCircle size={18}/><span>{value.reply_count}</span></button>:<Link className="community-action" aria-label={c("replies")+" "+value.reply_count} to={postUrl(value.id)}><MessageCircle size={18}/><span>{value.reply_count}</span></Link>}<button className="community-action" title={c("share")} aria-label={c("share")} onClick={()=>void share()}><Link2 size={18}/></button></div><div className="community-actions-right">
       {own&&value.kind!=="poll"&&full&&<button className="community-action" title={c("edit")} aria-label={c("edit")} onClick={()=>{setTitle(value.title);setBody(value.body);setEditing(!editing)}}><Pencil size={17}/></button>}
       {mayDelete&&<button className="community-action" title={c("remove")} aria-label={c("remove")} disabled={busy} onClick={()=>void remove()}><Trash2 size={17}/></button>}
       {!own&&<button className="community-action" title={c("report")} aria-label={c("report")} onClick={()=>{if(participate())setReporting(!reporting)}}><Flag size={17}/></button>}
-    </footer>
+    </div></div>
     {reporting&&<form className="community-form community-report" onSubmit={report}><label>{c("reason")}<textarea rows={2} minLength={3} maxLength={500} required value={reason} onChange={e=>setReason(e.target.value)}/></label><div className="community-form-actions"><button type="button" className="community-quiet" onClick={()=>setReporting(false)}>{c("cancel")}</button><button className="community-primary" type="submit" disabled={busy}>{c("report")}</button></div></form>}
   </article>;
 }
@@ -137,20 +172,20 @@ function ProfilePage(){
   if(loading)return <><Back/><Failure message={c("load")}/></>;if(failed)return <><Back/><Failure message={c("error")} retry={()=>setRevision(n=>n+1)}/></>;if(!person)return <><Back/><Failure message={c("notFound")}/></>;
   return <div className="community-narrow"><Header title={c("publicProfile")} back/><section className="community-panel community-profile-card"><div className="community-profile-main"><Avatar name={person.account?.display_name} src={person.account?.avatar_url} size={90}/><div>{me?.id===person.id?<Link className="community-quiet" to={ROOT+"/perfil/editar"}><Pencil size={16}/>{c("editProfile")}</Link>:<button className={stats.followed?"community-quiet":"community-primary"} disabled={busy} onClick={()=>void follow()}>{stats.followed?c("unfollow"):c("follow")}</button>}</div></div><h2 data-no-i18n>{person.account?.display_name||person.username}</h2><p className="community-handle" data-no-i18n>@{person.username}</p>{person.typing&&<span className="community-typing" data-no-i18n>{person.typing}</span>}{person.bio&&<p className="community-body" data-no-i18n>{person.bio}</p>}<div className="community-profile-stats"><button type="button" aria-expanded={peopleMode==="followers"} onClick={()=>setPeopleMode(old=>old==="followers"?null:"followers")}><strong>{stats.followers}</strong> {c("followers")}</button><button type="button" aria-expanded={peopleMode==="following"} onClick={()=>setPeopleMode(old=>old==="following"?null:"following")}><strong>{stats.following}</strong> {c("following")}</button></div>{peopleMode&&<div className="community-profile-people">{people.map(p=><PersonRow key={p.id} person={p}/>)}{!people.length&&<p className="community-muted">{c("noPeople")}</p>}{peopleMore&&<button className="community-quiet" onClick={()=>void morePeople()}>{c("more")}</button>}</div>}</section><Feed author={person.id}/></div>;
 }
-function Replies({postId,onChange}:{postId:string;onChange:()=>void}){
+function Replies({postId,replyCount,onChange}:{postId:string;replyCount:number;onChange:()=>void}){
   const c=useCommunityCopy();const {me,participate,notifyError}=useSocial();const {role}=useLibrary();const [replies,setReplies]=useState<Reply[]>([]);const [body,setBody]=useState("");const [busy,setBusy]=useState(false);const [more,setMore]=useState(false);const [failure,setFailure]=useState(false);
   async function load(append=false){try{const rows=await api.getReplies(postId,append?replies.at(-1):undefined);setReplies(old=>append?[...old,...rows]:rows);setMore(rows.length===30);setFailure(false);}catch{setFailure(true);}}
   useEffect(()=>{void load()},[postId]);
   async function send(e:FormEvent){e.preventDefault();if(!participate()||!me||!body.trim()||busy)return;setBusy(true);try{await api.addReply(postId,me.id,body);setBody("");await load();onChange();}catch(err){notifyError(err);}finally{setBusy(false);}}
   async function remove(id:string){if(!window.confirm(c("deleteReplyConfirm")))return;try{await api.deleteReply(id);setReplies(old=>old.filter(r=>r.id!==id));onChange();}catch(err){notifyError(err);}}
-  return <section className="community-replies" id="comments"><h2>{c("replies")}</h2><form className="community-form" onSubmit={send}><textarea rows={3} maxLength={1800} required aria-label={c("replyBody")} placeholder={c("replyBody")} value={body} onChange={e=>setBody(e.target.value)}/><div className="community-form-actions"><button className="community-primary" type="submit" disabled={busy||!body.trim()}>{c("reply")}</button></div></form>{failure&&<Failure message={c("error")} retry={()=>void load()}/>}
+  return <section className="comments community-replies" id="comments"><div className="section-title"><h2><MessageSquare size={20}/>{c("conversation")}</h2><span>{replyCount}</span></div><form className="community-form" onSubmit={send}><textarea rows={3} maxLength={1800} required aria-label={c("replyBody")} placeholder={c("replyBody")} value={body} onChange={e=>setBody(e.target.value)}/><div className="community-form-actions"><button className="community-primary" type="submit" disabled={busy||!body.trim()}>{c("reply")}</button></div></form>{failure&&<Failure message={c("error")} retry={()=>void load()}/>}
     {replies.map(r=><article key={r.id} className="community-reply"><Avatar name={r.author?.account?.display_name} src={r.author?.account?.avatar_url} size={34}/><div><Link to={r.author?profileUrl(r.author):ROOT} className="community-reply-author" data-no-i18n><strong>{r.author?.account?.display_name||r.author?.username}</strong> <span>@{r.author?.username}</span></Link><p className="community-body" data-no-i18n>{r.body}</p></div>{(me?.id===r.author_id||canManage(role))&&<button className="community-action" aria-label={c("remove")} title={c("remove")} onClick={()=>void remove(r.id)}><Trash2 size={16}/></button>}</article>)}{more&&<button className="community-quiet" onClick={()=>void load(true)}>{c("more")}</button>}</section>;
 }
 function PostPage(){
   const {id}=useParams();const {user}=useLibrary();const c=useCommunityCopy();const [post,setPost]=useState<FeedPost|null>(null);const [loading,setLoading]=useState(true);const [error,setError]=useState(false);const [rev,setRev]=useState(0);
   useEffect(()=>{let active=true;setLoading(true);setError(false);void api.getFeed("recent",user?.id,undefined,id).then(result=>{if(active)setPost(result.posts[0]||null)}).catch(()=>{if(active)setError(true)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[id,user?.id,rev]);
   if(loading&&!post)return <><Back/><Failure message={c("load")}/></>;if(error)return <><Back/><Failure message={c("error")} retry={()=>setRev(n=>n+1)}/></>;if(!post)return <><Back/><Failure message={c("notFound")}/></>;
-  return <div className="community-narrow"><Back/><PostCard post={post} full onChange={()=>setRev(n=>n+1)}/><Replies postId={post.id} onChange={()=>setRev(n=>n+1)}/></div>;
+  return <div className="community-narrow"><Back/><PostCard post={post} full onChange={()=>setRev(n=>n+1)}/><Replies postId={post.id} replyCount={post.reply_count} onChange={()=>setRev(n=>n+1)}/></div>;
 }
 function NotificationsPage(){
   const c=useCommunityCopy();const {me,loading,notifyError}=useSocial();const [items,setItems]=useState<Notification[]>([]);const [failed,setFailed]=useState(false);const [pending,setPending]=useState(true);

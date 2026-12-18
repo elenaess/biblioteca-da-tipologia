@@ -62,10 +62,12 @@
 .community-body { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.67; font-size:.95rem; color:var(--ink); margin:0 0 16px; }
 .community-excerpt { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
 .community-read { color:var(--accent); font-weight:650; font-size:.85rem; display:inline-flex; align-items:center; gap:6px; margin-bottom:12px; }
-.community-post-actions { display:flex; align-items:center; gap:16px; margin-top:9px; padding-top:10px; border-top:1px solid var(--line); min-height:38px; }
+.community-post-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:9px; padding:9px 0 0; border-top:1px solid var(--line); min-height:38px; }
+.community-actions-left, .community-actions-right { display:flex; align-items:center; gap:10px; min-width:0; }
+.community-actions-right { margin-inline-start:auto; justify-content:flex-end; flex:none; }
+.community-post-actions .community-action { min-width:32px; min-height:34px; white-space:nowrap; }
 .community-action { border:0; background:transparent; color:var(--muted); display:inline-flex; align-items:center; justify-content:center; gap:6px; font-size:.82rem; padding:5px 0; text-decoration:none; }
 .community-action:hover, .community-action.liked { color:var(--accent); }
-.community-action-spacer { flex:1; }
 .community-poll { display:grid; gap:8px; margin:0 0 14px; }
 .community-poll-option { position:relative; isolation:isolate; overflow:hidden; display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; text-align:left; border:1px solid #d9cbb8; border-radius:8px; min-height:44px; padding:11px 13px; background:#f9f3e9; font-size:.9rem; }
 .community-poll-option:disabled { opacity:1; cursor:default; }
@@ -120,8 +122,7 @@
 .community-markdown pre { overflow:auto; white-space:pre-wrap; background:#eee4d4; padding:12px; border-radius:7px; }
 .community-markdown table { display:block; overflow-x:auto; border-collapse:collapse; }
 .community-markdown th,.community-markdown td { border:1px solid var(--line); padding:7px; }
-.community-replies { margin:28px 0; }
-.community-replies h2 { font-size:1.4rem; }
+.community .community-replies .section-title h2 { font-family:"Libre Baskerville", Georgia, serif; font-weight:400; letter-spacing:normal; margin-bottom:0; }
 .community-reply { display:flex; align-items:flex-start; gap:11px; padding:17px 0; border-bottom:1px solid var(--line); }
 .community-reply > div { min-width:0; flex:1; }
 .community-reply-author { display:inline-block; margin:0 0 6px; font-size:.88rem; }
@@ -134,5 +135,9 @@
 .community-mod-report > a { display:flex; gap:9px; align-items:center; justify-content:space-between; margin-bottom:12px; color:var(--accent); }
 .community-mod-report > a svg { flex:none; }
 @media(max-width:900px){ .community-columns { grid-template-columns:minmax(0,1fr); gap:22px; } .community-side { position:static; grid-row:2; } .community-heading { flex-wrap:wrap; } }
-@media(max-width:540px){ .community-heading { margin-bottom:18px; gap:12px; } .community-header-actions { justify-content:flex-start; } .community-columns { gap:18px; } .community-panel,.community-post { padding:15px; } .community-post { border-radius:10px; } .community-compose-types button { gap:5px; font-size:.8rem; } .community-post-actions{gap:13px;} .community-tabs{gap:18px;} .community-profile-link span{font-size:.8rem;} .community-post-meta{font-size:.68rem;} }
+@media(max-width:540px){ .community-heading { margin-bottom:18px; gap:12px; } .community-header-actions { justify-content:flex-start; } .community-columns { gap:18px; } .community-panel,.community-post { padding:15px; } .community-post { border-radius:10px; } .community-compose-types button { gap:5px; font-size:.8rem; } .community-post-actions{gap:6px;} .community-actions-left,.community-actions-right{gap:5px;} .community-tabs{gap:18px;} .community-profile-link span{font-size:.8rem;} .community-post-meta{font-size:.68rem;} }
 @media(prefers-reduced-motion:reduce){.community-poll-bar{transition:none}}
+
+.community-identity-editor .community-profile-preview { margin-bottom:16px; }
+.community-photo-wrap { position:relative; flex:none; display:flex; }
+.community-photo-wrap .account-photo-edit { bottom:0; right:-3px; }

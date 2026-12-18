@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Check,
+  ChevronRight,
+  CircleUserRound,
   LoaderCircle,
   LogOut,
   PenLine,
@@ -13,6 +15,8 @@ import { useLibrary, repository, client } from "../context";
 import { canManage } from "../../../../packages/domain/src";
 import { MAX_AVATAR_BYTES } from "../../../../packages/domain/src/avatar";
 import { useLocale } from "../i18n/LocaleContext";
+import { useCommunityCopy } from "../community/copy";
+import { getProfile as getPublicProfile, type PublicProfile } from "../community/api";
 import LocaleFlags from "../i18n/LocaleFlags";
 import GoogleLoginButton, { suppressGoogleOneTap } from "../components/GoogleLoginButton";
 
@@ -28,6 +32,16 @@ export default function Account() {
     notice,
   } = useLibrary();
   const { t, locale } = useLocale();
+  const c = useCommunityCopy();
+  const [publicProfile, setPublicProfile] = useState<PublicProfile | null>(null);
+  useEffect(() => {
+    let active = true;
+    setPublicProfile(null);
+    if (user) void getPublicProfile(user.id, true).then(p => {
+      if (active) setPublicProfile(p);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [user?.id]);
 
   const [name, setName] = useState(user?.user_metadata.full_name || "");
   const [uploading, setUploading] = useState(false);
@@ -165,6 +179,14 @@ export default function Account() {
           </form>
 
           <small className="account-photo-hint">{t("account.photoHint")}</small>
+
+          {publicProfile?.id === user.id && (
+            <Link className="account-community-link" to={"/comunidade/perfil/" + encodeURIComponent(publicProfile.username)}>
+              <CircleUserRound size={21} aria-hidden="true"/>
+              <span><strong>{c("publicProfile")}</strong><small data-no-i18n>@{publicProfile.username}</small></span>
+              <ChevronRight size={18} aria-hidden="true"/>
+            </Link>
+          )}
 
           {canManage(role) && (
             <Link className="button primary account-admin-button" to="/admin">
