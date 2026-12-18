@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#f4eee4">
+  <title>Aplicativo para Android | Biblioteca da Tipologia</title>
+  <link rel="icon" href="./favicon-brown-v2.png">
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Libre+Baskerville&display=swap");
+    *{box-sizing:border-box}
+    body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100svh;padding:32px 20px;color:#352c25;background:#f4eee4;font:16px/1.55 "DM Sans",Arial,sans-serif}
+    main{width:min(100%,27rem);text-align:center}
+    img{width:184px;max-width:80%;height:auto;margin-bottom:28px}
+    section{background:#fffaf2;border:1px solid #ded4c5;border-radius:20px;padding:clamp(24px,6vw,40px)}
+    h1{font:400 clamp(24px,6vw,30px)/1.35 "Libre Baskerville",Georgia,serif;letter-spacing:-.035em;margin:0;text-wrap:balance}
+    p{margin:14px 0 24px;color:#695e54;text-wrap:pretty}
+    a{display:flex;justify-content:center;align-items:center;gap:10px;padding:15px 10px;background:#8f4632;color:#fffaf2;border-radius:11px;text-decoration:none;font-weight:700}
+    a:hover{background:#773a29}
+    a:focus-visible{outline:3px solid #8f4632;outline-offset:4px}
+    small{display:block;margin-top:12px;color:#716459;font-size:13px}
+    footer{margin:20px auto 0;max-width:34ch;font-size:14px;color:#695e54;text-wrap:balance}
+  </style>
+</head>
+<body>
+  <main>
+    <img src="./brand-wordmark-pt.png" alt="Biblioteca da Tipologia" width="1400" height="356">
+    <section>
+      <h1>A Biblioteca no seu Android</h1>
+      <p>Explore o acervo, participe da comunidade e salve livros para ler sem internet.</p>
+      <a id="download" href="https://github.com/elenaess/biblioteca-da-tipologia/releases/download/v2.4.3/Biblioteca-da-Tipologia-2.4.3-arm64.apk">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        Baixar para Android
+      </a>
+      <small>Versão <span id="version">2.4.3</span> · APK · ARM64</small>
+    </section>
+    <footer>Após o download, abra o arquivo APK para instalar ou atualizar o aplicativo.</footer>
+  </main>
+  <script>
+    // Keep a working direct link even when GitHub's metadata API is unavailable.
+    const repo = "elenaess/biblioteca-da-tipologia";
+    fetch("https://api.github.com/repos/" + repo + "/releases/latest", {referrerPolicy:"no-referrer"})
+      .then(response => response.ok ? response.json() : null)
+      .then(release => {
+        const version = /^v(\d+\.\d+\.\d+)$/.exec(release?.tag_name)?.[1];
+        if (!version || release.draft || release.prerelease) return;
+        const filename = "Biblioteca-da-Tipologia-" + version + "-arm64.apk";
+        const url = "https://github.com/" + repo + "/releases/download/v" + version + "/" + filename;
+        if (!release.assets?.some(asset => asset.browser_download_url === url && asset.state === "uploaded")) return;
+        document.getElementById("download").href = url;
+        document.getElementById("version").textContent = version;
+      }).catch(() => {});
+  </script>
+</body>
+</html>
