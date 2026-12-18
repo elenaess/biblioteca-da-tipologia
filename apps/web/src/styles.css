@@ -2615,7 +2615,7 @@ button:active, .button:active, .edit-pencil:active { transform: scale(.98); }
 /* Direct entry into the opt-in community profile, without widening account controls. */
 .account-community-link {
   display:flex; align-items:center; gap:12px; text-align:left;
-  color:var(--accent); padding:12px 15px; margin:16px auto 0;
+  color:var(--accent); padding:12px 15px; margin:0 auto 14px;
   width:100%; max-width:620px; border:1px solid var(--line); border-radius:9px;
   text-decoration:none;
 }
