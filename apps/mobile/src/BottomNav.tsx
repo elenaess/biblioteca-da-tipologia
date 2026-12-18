@@ -1,5 +1,5 @@
-import React,{memo,useRef} from "react";
-import {Animated,Pressable,StyleSheet,Text,View} from "react-native";
+import React,{memo,useRef,useEffect} from "react";
+import {Animated,Easing,useWindowDimensions,Pressable,StyleSheet,Text,View} from "react-native";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {colors,radii,motion} from "./theme";
 import TabIcon from "./TabIcon";
@@ -11,14 +11,23 @@ const Item=memo(function Item({id,label,focused,select}:{id:string;label:string;
  return <Pressable style={styles.item} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{selected:focused}}
  onPress={()=>select(id)} onPressIn={()=>spring(.98)} onPressOut={()=>spring(1)}>
  <Animated.View style={[styles.itemInner,{transform:[{scale}]}]}>
- <View style={[styles.iconWrap,focused&&styles.iconWrapFocused]}><TabIcon tab={id} active={focused}/></View>
+ <View style={styles.iconWrap}><TabIcon tab={id} active={focused}/></View>
  <Text numberOfLines={1} style={[styles.label,{color:focused?colors.textSoft:colors.faint}]}>{label}</Text>
  </Animated.View></Pressable>;
 });
 export default memo(function BottomNav({tabs,selected,onSelect}:{tabs:Tab[];selected:string;onSelect:(id:string)=>void}){
- const insets=useSafeAreaInsets();
+ const insets=useSafeAreaInsets(),reduced=useReducedMotion();
+ const cell=(useWindowDimensions().width-28-2*StyleSheet.hairlineWidth)/tabs.length;
+ const index=Math.max(0,tabs.findIndex(t=>t.id===selected));
+ const position=useRef(new Animated.Value(index)).current;
+ useEffect(()=>{
+   if(reduced){position.setValue(index);return}
+   const move=Animated.timing(position,{toValue:index,duration:215,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false});
+   move.start();return ()=>move.stop();
+ },[index,reduced,position]);
  return <View style={[styles.root,{paddingBottom:Math.max(insets.bottom,8),backgroundColor:colors.bg}]}>
  <View style={[styles.bar,{backgroundColor:colors.panel,borderColor:"rgba(72,48,31,.10)"}]}>
+ <Animated.View pointerEvents="none" style={[styles.iconWrapFocused,{position:"absolute",left:6,height:54,width:cell-4,transform:[{translateX:Animated.multiply(position,cell)}]}]}/>
  {tabs.map(t=><Item key={t.id} {...t} focused={selected===t.id} select={onSelect}/>)}
  </View></View>;
 });

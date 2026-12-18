@@ -1,3 +1,5 @@
+import Svg,{Circle} from "react-native-svg";
+import {SafeAreaView} from "react-native-safe-area-context";
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Animated, Clipboard, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, ToastAndroid, View, type TextStyle } from "react-native";
 import { Text, TextInput } from "../Typography";
@@ -84,14 +86,46 @@ function Sheet({visible,close,title,children}: {visible:boolean;close:()=>void;t
 function EditorSheet({visible,initial,close,submit}: {visible:boolean;initial?:FeedPost;close:()=>void;submit:(draft:api.Draft)=>Promise<void>}) {
   const c=useCommunityCopy();const [kind,setKind]=useState<Kind>(initial?.kind||"post");const [title,setTitle]=useState(initial?.title||"");const [body,setBody]=useState(initial?.body||"");const [options,setOptions]=useState(initial?.poll_options?.length?initial.poll_options:["",""]);const [busy,setBusy]=useState(false);
   const valid=kind==="post"?!!body.trim():kind==="article"?!!title.trim()&&!!body.trim():!!title.trim()&&options.every(x=>x.trim())&&new Set(options.map(o=>o.trim().toLowerCase())).size===options.length;
-  return <Sheet visible={visible} close={()=>{if(!busy)close()}} title={c(initial?"edit":"newPost")}>
+  const reduced=useReducedMotion(),input=useRef<TextInput>(null),selection=useRef({start:0,end:0});
+  const limit=kind==="article"?50000:kind==="poll"?1500:2800;
+  const left=limit-body.length;
+  const dismiss=()=>{if(!busy)close()};
+  function format(mark:string) {
+    const {start,end}=selection.current;
+    const next=body.slice(0,start)+mark+body.slice(start,end)+mark+body.slice(end);
+    if(next.length>limit)return;
+    setBody(next);
+    requestAnimationFrame(()=>{input.current?.focus();input.current?.setSelection(start+mark.length,end+mark.length)});
+  }
+  return <Modal visible={visible} onRequestClose={dismiss} animationType={reduced?"none":"slide"} transparent={false}>
+    <SafeAreaView style={{flex:1,backgroundColor:paper}}>
+    <View style={[s.row,{padding:12,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:line}]}>
+      <IconButton icon="close" label={c("cancel")} onPress={dismiss}/>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[s.flex,{fontSize:17,fontWeight:"600",color:ink}]}>{c(initial?"edit":"newPost")}</Text>
+    <Button label={c(busy?"publishing":initial?"save":"publish")} disabled={!valid||busy||left<0} onPress={()=>{setBusy(true);void submit({kind,title,body,options}).finally(()=>setBusy(false));}}/>
+    </View>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:16,gap:16,flexGrow:1}}>
     {!initial&&<View style={s.typeRow}>{(["post","article","poll"] as Kind[]).map(k=><MotionPressable key={k} accessibilityRole="tab" accessibilityState={{selected:k===kind}} style={[s.typeButton,k===kind&&s.typeActive]} onPress={()=>setKind(k)}><Icon name={kinds[k]} size={19} color={k===kind?accent:muted}/><Text style={[s.small,k===kind&&s.activeText]}>{c(k)}</Text></MotionPressable>)}</View>}
     {kind!=="post"&&<Field label={c(kind==="poll"?"question":"articleTitle")} value={title} change={setTitle} maxLength={180}/>}
-    <TextInput accessibilityLabel={c(kind==="article"?"articleBody":kind==="poll"?"pollBody":"body")} style={[s.input,s.multiline,{minHeight:kind==="article"?160:110}]} value={body} onChangeText={setBody} multiline placeholder={c(kind==="article"?"articleBody":kind==="poll"?"pollBody":"body")} placeholderTextColor={muted} textAlignVertical="top" maxLength={kind==="article"?50000:kind==="poll"?1500:2800}/>
+    <View style={[s.row,{justifyContent:"flex-end"}]}>
+      {kind==="article"&&<View style={[s.row,s.flex]}>{["**","*","`"].map((mark,i)=>
+        <MotionPressable key={mark} accessibilityRole="button" accessibilityLabel={c((["bold","italic","code"] as const)[i])} onPress={()=>format(mark)} style={[s.quiet,{width:42,height:42,alignItems:"center",justifyContent:"center",borderRadius:10}]}>
+          <Text style={{fontSize:18,color:ink,fontWeight:i===0?"bold":"400",fontStyle:i===1?"italic":"normal"}}>{["B","I","<>"][i]}</Text>
+        </MotionPressable>)}</View>}
+      <View style={{width:58,height:58,alignItems:"center",justifyContent:"center"}}>
+        <Svg width={58} height={58} style={StyleSheet.absoluteFill}>
+          <Circle cx={29} cy={29} r={26} stroke={line} strokeWidth={3} fill="none"/>
+          <Circle cx={29} cy={29} r={26} stroke={left<=20?"#b52d22":accent} strokeWidth={3} fill="none" strokeDasharray={[Math.PI*52,Math.PI*52]} strokeDashoffset={Math.PI*52*Math.max(0,left)/limit} transform="rotate(-90 29 29)"/>
+        </Svg>
+        <Text style={{color:left<=20?"#b52d22":ink,fontSize:13,fontVariant:["tabular-nums"]}}>{left}</Text>
+      </View>
+    </View>
+    <TextInput ref={input} onSelectionChange={e=>{selection.current=e.nativeEvent.selection}} accessibilityLabel={c(kind==="article"?"articleBody":kind==="poll"?"pollBody":"body")} style={[s.input,s.multiline,{minHeight:kind==="poll"?105:210,flexGrow:kind==="poll"?0:1,fontSize:18,lineHeight:27,backgroundColor:paper,borderWidth:0,paddingHorizontal:2}]} value={body} onChangeText={setBody} multiline placeholder={c(kind==="article"?"articleBody":kind==="poll"?"pollBody":"body")} placeholderTextColor={muted} textAlignVertical="top" maxLength={limit}/>
     {kind==="poll"&&options.map((option,i)=><View key={i} style={s.row}><TextInput style={[s.input,s.flex]} value={option} onChangeText={v=>setOptions(old=>old.map((x,j)=>j===i?v:x))} placeholder={c("option")+" "+(i+1)} placeholderTextColor={muted} maxLength={120}/>{options.length>2&&<IconButton icon="close-circle-outline" label={c("remove")} onPress={()=>setOptions(old=>old.filter((_,j)=>j!==i))}/>}</View>)}
     {kind==="poll"&&options.length<6&&<Button quiet icon="add" label={c("addOption")} onPress={()=>setOptions(o=>[...o,""])}/>}
-    <Button label={c(busy?"publishing":initial?"save":"publish")} disabled={!valid||busy} onPress={()=>{setBusy(true);void submit({kind,title,body,options}).finally(()=>setBusy(false));}}/>
-  </Sheet>;
+    </ScrollView>
+    </SafeAreaView>
+  </Modal>;
 }
 
 const PostCard=memo(function PostCard({post,full,shared,onDelete,onUpdate,onReplies}: {post:FeedPost;full?:boolean;shared:Shared;onDelete:()=>void;onUpdate:(post:FeedPost)=>void;onReplies?:()=>void}) {
@@ -127,20 +161,26 @@ function FeedList({shared,mode,author,revision=0,header,active=true}: {shared:Sh
   const render=useCallback(({item}:{item:FeedPost})=><PostCard post={item} shared={shared} onDelete={()=>setPosts(old=>old.filter(p=>p.id!==item.id))} onUpdate={update}/>,[shared,update]);
   return <FlatList data={posts} renderItem={render} keyExtractor={p=>p.id} ListHeaderComponent={header} contentContainerStyle={s.list} initialNumToRender={5} maxToRenderPerBatch={5} windowSize={5} updateCellsBatchingPeriod={24} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={pulling} onRefresh={()=>{setPulling(true);void load().finally(()=>setPulling(false))}} tintColor={accent} colors={[accent]}/>} onEndReachedThreshold={0.45} onEndReached={()=>{if(active&&more&&!loading&&!failure)void load(true)}} ListEmptyComponent={<State loading={loading} message={failure?c("error"):c(mode==="following"?"emptyFollowing":"empty")} retry={failure?()=>void load():undefined}/>} ListFooterComponent={posts.length?(loading?<ActivityIndicator color={accent} style={{margin:20}}/>:failure?<State message={c("error")} retry={()=>void load(!!cursor.current)}/>:null):null}/>;
 }
-function FeedPage({shared,revision,active}: {shared:Shared;revision:number;active:boolean}) {
-  const c=useCommunityCopy();const [mode,setMode]=useState<FeedMode>("recent"),[compose,setCompose]=useState(false),[unread,setUnread]=useState(0);
+export function CommunityHeader({shared,active,revision=0,title,openMe}:{
+  shared:Pick<Props,"me"|"role"|"user"|"navigate"|"identity">;active:boolean;revision?:number;title:string;openMe?:()=>void
+}) {
+  const c=useCommunityCopy(),[unread,setUnread]=useState(0);
   useEffect(()=>{let alive=true;setUnread(0);if(!shared.me||!active)return;const check=()=>void api.unreadCount(shared.me!.id).then(n=>{if(alive)setUnread(n)}).catch(()=>{});check();const timer=setInterval(check,45000);return()=>{alive=false;clearInterval(timer)}},[shared.me?.id,revision,active]);
-  const start=()=>{if(shared.participate())setCompose(true)};
-  const openMe=()=>shared.me?goProfile(shared.navigate,shared.me):shared.participate();
-  const toolbar=<View style={s.feedHeader}>
-    <View style={s.headingRow}>
+  return <View style={s.headingRow}>
       
-      <Text style={[s.heading,s.flex]} adjustsFontSizeToFit minimumFontScale={.68} numberOfLines={1}>{c("title")}</Text>
+      <Text style={[s.heading,s.flex]} adjustsFontSizeToFit minimumFontScale={.68} numberOfLines={1}>{title}</Text>
       <IconButton icon="search-outline" label={c("searchPeople")} onPress={()=>shared.navigate({screen:"people"})}/>
       {shared.me&&<View><IconButton icon="notifications-outline" label={c("notifications")} onPress={()=>shared.navigate({screen:"notifications"})}/>{unread>0&&<View style={s.dot}/>}</View>}
       {canManage(shared.role)&&<IconButton icon="shield-checkmark-outline" label={c("moderation")} onPress={()=>shared.navigate({screen:"moderation"})}/>}
-      {shared.user&&<MotionPressable accessibilityLabel={c("myProfile")} onPress={openMe} style={{padding:4}}><Avatar size={31} uri={shared.identity.avatar} name={shared.identity.name}/></MotionPressable>}
-    </View>
+      {openMe&&shared.user&&<MotionPressable accessibilityLabel={c("myProfile")} onPress={openMe} style={{padding:4}}><Avatar size={31} uri={shared.identity.avatar} name={shared.identity.name}/></MotionPressable>}
+    </View>;
+}
+function FeedPage({shared,revision,active}: {shared:Shared;revision:number;active:boolean}) {
+  const c=useCommunityCopy();const [mode,setMode]=useState<FeedMode>("recent"),[compose,setCompose]=useState(false);
+  const start=()=>{if(shared.participate())setCompose(true)};
+  const openMe=()=>shared.me?goProfile(shared.navigate,shared.me):shared.participate();
+  const toolbar=<View style={s.feedHeader}>
+    <CommunityHeader shared={shared} active={active} revision={revision} title={c("title")} openMe={openMe}/>
     <View style={s.tabs}>{(["recent","following","articles"] as FeedMode[]).map(m=><MotionPressable key={m} accessibilityRole="tab" accessibilityState={{selected:m===mode}} onPress={()=>m==="following"&&!shared.participate()?undefined:setMode(m)} style={[s.tab,m===mode&&s.tabActive]}><Text style={[s.tabText,m===mode&&Feed.activeTab]}>{c(m)}</Text></MotionPressable>)}</View>
   </View>;
   const header=<View style={{gap:10}}>

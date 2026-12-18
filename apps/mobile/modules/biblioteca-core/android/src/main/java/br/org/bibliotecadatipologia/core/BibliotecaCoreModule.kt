@@ -72,6 +72,7 @@ class BibliotecaCoreModule : Module() {
   }
   override fun definition() = ModuleDefinition {
     Name("BibliotecaCore")
+    AsyncFunction("extendCover") { uri: String -> CoverExtension.render(context, uri) }
     AsyncFunction("search") { raw: String, query: String, topic: String, school: String ->
       if (NativeRust.available) NativeRust.search(raw, query, topic, school) else null
     }

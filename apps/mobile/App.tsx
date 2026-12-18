@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, BackHandler, ActivityIndicator, Image, Keyboard, Linking, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Alert, Animated, BackHandler, ActivityIndicator, Image, Keyboard, Linking, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Text, TextInput } from "./src/Typography";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -37,7 +37,9 @@ import { rewritePublicationHtml } from "./src/images-core";
 import { LocaleProvider, useLocale } from "./src/i18n/LocaleProvider";
 import LocaleFlag from "./src/i18n/LocaleFlag";
 import AccountPane from "./src/AccountPane";
-import CommunityPane from "./src/community/CommunityPane";
+import OrbitLoader from "./src/OrbitLoader";
+import {useReducedMotion} from "./src/Motion";
+import CommunityPane,{CommunityHeader} from "./src/community/CommunityPane";
 import * as social from "./src/community/api";
 import { useCommunityCopy } from "./src/community/copy";
 import type { CommunityRoute } from "./src/community/routes";
@@ -65,10 +67,19 @@ function TabSlot({visible,children}:{visible:boolean;children:React.ReactNode}) 
   return <View pointerEvents={visible?"auto":"none"} importantForAccessibility={visible?"auto":"no-hide-descendants"}
     style={[StyleSheet.absoluteFill,{opacity:visible?1:0,zIndex:visible?1:0}]}>{children}</View>;
 }
-function MainBar({title,onHome}:{title:string;onHome:()=>void}) {
-  return <View style={Drive.header}><Pressable accessibilityLabel="Biblioteca da Tipologia" onPress={onHome} style={s.brand}>
-    <Image source={require("./assets/brand-symbol.png")} style={s.logo}/><Text numberOfLines={1} style={[Drive.title,{flex:1}]}>{title}</Text>
-  </Pressable></View>;
+function TabFade({tab}:{tab:string}) {
+  const previous=useRef(tab),fade=useRef(new Animated.Value(0)).current,reduced=useReducedMotion();
+  const [show,setShow]=useState(false);
+  React.useLayoutEffect(()=>{
+    const changed=previous.current!==tab;
+    previous.current=tab;
+    if(!changed||reduced){setShow(false);return}
+    setShow(true);fade.setValue(.25);
+    const anim=Animated.sequence([Animated.timing(fade,{toValue:1,duration:70,useNativeDriver:true,isInteraction:false}),Animated.timing(fade,{toValue:0,duration:230,useNativeDriver:true,isInteraction:false})]);
+    anim.start(({finished})=>{if(finished)setShow(false)});
+    return ()=>anim.stop();
+  },[tab,reduced,fade]);
+  return show?<Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{opacity:fade,zIndex:20}]}><OrbitLoader overlay/></Animated.View>:null;
 }
 function AppContent() {
   const { locale, setLocale, t, options } = useLocale();
@@ -103,17 +114,24 @@ function AppContent() {
     try{const p=await social.getProfile(id,true);if(currentUser.current===id&&request===profileRequest.current){setPublicProfile(p);setProfileReady(true)}}
     catch{if(currentUser.current===id&&request===profileRequest.current)setProfileReady(false);}
   },[]);
+  const origin=useRef<string|null>(null);
   const navigateCommunity=useCallback((route:CommunityRoute)=>{
+    const source=activeTab.current;
+    if(source!=="community")origin.current=source;
     setTab("community");setBook(null);setPublication(null);setReader(false);
     setCommunityStack(old=>{
       if(route.screen==="feed")return [{screen:"feed"}];
+      if(source!=="community")return [{screen:"feed"},route];
       const last=old[old.length-1];
       if(JSON.stringify(last)===JSON.stringify(route))return old;
       if(last.screen==="edit"&&route.screen==="profile")return [...old.slice(0,old.at(-2)?.screen==="profile"?-2:-1),route];
       return [...old,route];
     });
   },[]);
-  const backCommunity=useCallback(()=>setCommunityStack(old=>old.length>1?old.slice(0,-1):old),[]);
+  const backCommunity=useCallback(()=>{
+    if(communityStack.length===2&&origin.current){setTab(origin.current);origin.current=null}
+    setCommunityStack(old=>old.length>1?old.slice(0,-1):old);
+  },[communityStack.length]);
   const [role, setRole] = useState<Role | null>(null);
   const [book, setBook] = useState<Book | null>(null);
   const [publication, setPublication] = useState<Omit<Publication, "html"> | null>(null);
@@ -331,6 +349,7 @@ function AppContent() {
     }
   }
   const switchTab = useCallback((next: string) => {
+    origin.current=null;
     if(next==="community"&&activeTab.current==="community")setCommunityStack([{screen:"feed"}]);
     Keyboard.dismiss();
     setTab(next);
@@ -404,8 +423,9 @@ function AppContent() {
         </View>
       )}
       <View style={s.tabHost}>
+        <TabFade tab={tab}/>
         {mounted("library")&&<TabSlot visible={tab==="library"&&!book&&!publication&&!reader}>
-          <MainBar title={t("nav.library")} onHome={()=>switchTab("library")}/>
+          <View style={{height:64,alignItems:"center",justifyContent:"center"}}><Image accessibilityLabel="Biblioteca da Tipologia" source={require("./assets/tree-round.png")} resizeMode="contain" style={{width:50,height:50}}/></View>
           <LibraryPane books={books} refreshing={refreshing} error={error} load={load} open={setBook}/>
         </TabSlot>}
         {mounted("community")&&<TabSlot visible={tab==="community"&&!book&&!publication&&!reader}>
@@ -416,7 +436,7 @@ function AppContent() {
           articles={communityArticles} active={tab==="community"&&!book&&!publication&&!reader} openArticle={setPublication}/>
         </TabSlot>}
         {mounted("texts")&&<TabSlot visible={tab==="texts"&&!book&&!publication&&!reader}>
-        <MainBar title={t("nav.readings")} onHome={()=>switchTab("library")}/>
+        <CommunityHeader title={t("nav.readings")} active={tab==="texts"} shared={{user,role,me:publicProfile?.id===user?.id?publicProfile:null,navigate:navigateCommunity,identity:{name:displayName,avatar:avatarUrl}}} openMe={()=>navigateCommunity(publicProfile&&publicProfile.id===user?.id?{screen:"profile",username:publicProfile.username}:{screen:"edit"})}/>
         <ScrollView
           contentContainerStyle={s.readingList}
           keyboardShouldPersistTaps="handled"
@@ -457,7 +477,7 @@ function AppContent() {
         </ScrollView>
         </TabSlot>}
         {mounted("account")&&<TabSlot visible={tab==="account"&&!book&&!publication&&!reader}>
-        <MainBar title={user?t("account.title"):t("nav.accountShort")} onHome={()=>switchTab("library")}/>
+        <CommunityHeader title={user?t("account.title"):t("nav.accountShort")} active={tab==="account"} shared={{user,role,me:publicProfile?.id===user?.id?publicProfile:null,navigate:navigateCommunity,identity:{name:displayName,avatar:avatarUrl}}} />
         <AccountPane
           user={user}
           role={role}

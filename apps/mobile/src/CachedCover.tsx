@@ -1,3 +1,4 @@
+import {core} from "./native-core";
 import React, { memo, useEffect, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import ReactNativeBlobUtil from "react-native-blob-util";
@@ -28,12 +29,6 @@ async function cachePath(id: string) {
   if (safe.length > 215) return null;
   return ReactNativeBlobUtil.fs.dirs.CacheDir + "/bdt-cover-" + safe;
 }
-async function lookup(book: Book): Promise<string | null> {
-  const id = cacheId(book);
-  if (!id) return null;
-  const path = await cachePath(id);
-  return path && await ReactNativeBlobUtil.fs.exists(path) ? "file://" + path.replace(/%/g,"%25") : null;
-}
 export async function warmCover(book: Book): Promise<string | null> {
   const id = cacheId(book);
   if (!id) return null;
@@ -63,8 +58,12 @@ export async function warmCover(book: Book): Promise<string | null> {
 }
 export function coverIdentity(book: Book) { return cacheId(book) || book.cover_url || book.id; }
 
-// Reuse previous disk files when present; otherwise Fresco handles the remote
-// image cache directly. Avoid downloading the same image twice or warming an entire filtered grid.
+// Process visible covers once, off the UI thread. Never overwrite source art.
+async function artwork(book:Book){
+  const uri=await warmCover(book);
+  if(!uri||!core?.extendCover)return uri;
+  return (await core.extendCover(uri).catch(()=>null))||uri;
+}
 const known = new Map<string,string|null>();
 export default memo(function CachedCover({book}:{book:Book}) {
   const id=coverIdentity(book);
@@ -74,9 +73,9 @@ export default memo(function CachedCover({book}:{book:Book}) {
     let active=true;
     setFailed(false);
     if(known.has(id)){setResult({id,local:known.get(id)||null});return;}
-    void lookup(book).catch(()=>null).then(local=>{
+    void artwork(book).catch(()=>null).then(local=>{
       if(known.size>500)known.clear();
-      known.set(id,local);
+      if(local)known.set(id,local);
       if(active)setResult({id,local});
     });
     return ()=>{active=false};

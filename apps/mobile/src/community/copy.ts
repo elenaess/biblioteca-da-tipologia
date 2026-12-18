@@ -10,6 +10,7 @@ const phrases = {
   activate: ["Criar perfil público", "Create public profile", "Crear perfil público"], activateHint: ["Escolha como você aparecerá na comunidade. Seu e-mail não será exibido.", "Choose how you appear in the community. Your email is never displayed.", "Elige cómo aparecerás en la comunidad. Tu correo no se mostrará."],
   publicProfile: ["Perfil público", "Public profile", "Perfil público"], myProfile: ["Meu perfil", "My profile", "Mi perfil"], editProfile: ["Editar perfil", "Edit profile", "Editar perfil"],
   username: ["Nome de usuário", "Username", "Nombre de usuario"], usernameHint: ["3 a 24 caracteres: letras minúsculas, números e _.", "3–24 characters: lowercase letters, digits and _.", "3 a 24 caracteres: minúsculas, números y _."],
+  bold: ["Negrito","Bold","Negrita"], italic: ["Itálico","Italic","Cursiva"], code: ["Código","Code","Código"],
   bio: ["Biografia", "Biography", "Biografía"], typing: ["Tipagem", "Typing", "Tipología"], save: ["Salvar", "Save", "Guardar"], cancel: ["Cancelar", "Cancel", "Cancelar"],
   followers: ["Seguidores", "Followers", "Seguidores"], follow: ["Seguir", "Follow", "Seguir"], unfollow: ["Deixar de seguir", "Unfollow", "Dejar de seguir"],
   people: ["Pessoas", "People", "Personas"], searchPeople: ["Buscar por @usuário", "Search by @username", "Buscar por @usuario"],
