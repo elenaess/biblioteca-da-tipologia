@@ -2582,13 +2582,31 @@ button:active, .button:active, .edit-pencil:active { transform: scale(.98); }
   }
 }
 
-/* Desktop account starts at the same left content edge as the other main routes. */
+/* Desktop account starts at the same left content edge as the other main routes.
+   Give the panels room to breathe, but keep the controls comfortably readable. */
 @media (min-width: 621px) {
   .account-page.account-page-appstyle {
     margin: 0;
+    width: 100%;
+    max-width: 1040px;
   }
   .account-page-appstyle > .account-profile-card,
   .account-page.account-page-appstyle .locale-picker {
     margin-inline: 0;
+    width: 100%;
+    max-width: none;
+  }
+  .account-page-appstyle > .account-guest-card {
+    padding: 44px 36px 34px;
+  }
+  .account-page-appstyle .account-name-editor,
+  .account-page-appstyle .account-photo-hint,
+  .account-page-appstyle .account-admin-button {
+    max-width: 620px;
+  }
+  .account-page.account-page-appstyle .locale-options {
+    width: 100%;
+    max-width: 620px;
+    margin-inline: auto;
   }
 }

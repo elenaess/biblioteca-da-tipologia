@@ -41,3 +41,10 @@ test("desktop account aligns its heading and cards to the main content edge", ()
   assert.match(styles, /@media \(min-width: 621px\) \{\s*\.account-page\.account-page-appstyle \{\s*margin: 0;/);
   assert.match(styles, /\.account-page-appstyle > \.account-profile-card,\s*\.account-page\.account-page-appstyle \.locale-picker \{\s*margin-inline: 0;/);
 });
+
+test("desktop account cards fill a broad aligned column without stretching account controls", () => {
+  const desktop = styles.slice(styles.indexOf("/* Desktop account starts"));
+  assert.match(desktop, /\.account-page\.account-page-appstyle \{[^}]*width: 100%;[^}]*max-width: 1040px;/);
+  assert.match(desktop, /\.account-page\.account-page-appstyle \.locale-picker \{[^}]*width: 100%;[^}]*max-width: none;/);
+  assert.match(desktop, /\.account-page-appstyle \.account-admin-button \{[^}]*max-width: 620px;/);
+});
