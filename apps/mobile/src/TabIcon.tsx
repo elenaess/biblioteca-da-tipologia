@@ -31,7 +31,7 @@ const symbols: Record<string, React.ReactNode> = {
 };
 
 export default React.memo(function TabIcon({tab,active}:{tab:string;active:boolean}) {
-  return <Svg width={23} height={23} viewBox="0 0 24 24" fill="none"
-    stroke={active?palette.accent:palette.muted} strokeWidth={active?2.25:1.9}
+  return <Svg width={21} height={21} viewBox="0 0 24 24" fill="none"
+    stroke={active?palette.accent:palette.muted} strokeWidth={active?2.4:2}
     strokeLinecap="round" strokeLinejoin="round" accessible={false}>{symbols[tab]}</Svg>;
 });

@@ -2,6 +2,7 @@ import React from "react";
 import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "./Typography";
 import { palette, typography } from "./theme";
+import {Profile} from "./PsiuStyles";
 import AppIcon from "./AppIcon";
 import type { User } from "@supabase/supabase-js";
 import {
@@ -76,7 +77,7 @@ export default function AccountPane({
   return (
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
 
-      <View style={s.profileCard}>
+      <View style={[Profile.profileCard,{backgroundColor:user?"#684837":palette.surface}]}>
         {user ? (
           <>
             <View style={s.avatarWrap}>
@@ -92,7 +93,7 @@ export default function AccountPane({
                 accessibilityLabel={t("account.changePhoto")}
                 disabled={uploadingPhoto}
                 onPress={onChangePhoto}
-                style={s.photoEdit}
+                style={[s.photoEdit,Profile.avatarEditInner,{flex:0}]}
               >
                 {uploadingPhoto ? (
                   <ActivityIndicator size="small" color="#fff8ed" />
@@ -102,11 +103,11 @@ export default function AccountPane({
               </Pressable>
             </View>
 
-            <Text style={s.name}>{displayName || t("common.reader")}</Text>
-            <Text style={s.roleBadge}>{roleLabel}</Text>
-            <Text style={s.email}>{user.email}</Text>
+            <Text style={Profile.name}>{displayName || t("common.reader")}</Text>
+            <Text style={[s.roleBadge,{marginTop:6,backgroundColor:"#ffffff20",color:"#fffaf3",fontSize:10}]}>{roleLabel}</Text>
+            <Text style={[Profile.handle,{marginBottom:17}]}>{user.email}</Text>
 
-            <View style={s.nameEditor}>
+            <View style={[s.nameEditor,{marginBottom:0,borderWidth:0,borderRadius:13,minHeight:44}]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t("account.saveName")}
@@ -130,20 +131,6 @@ export default function AccountPane({
               />
             </View>
 
-            {publicProfile&&<Pressable style={s.publicProfile} accessibilityRole="button" onPress={onOpenPublicProfile}>
-              <AppIcon name="person-outline" size={22} color="#914732"/><View style={{flex:1}}><Text style={s.publicProfileLabel}>{c("publicProfile")}</Text><Text style={s.publicHandle}>@{publicProfile.username}</Text></View><AppIcon name="arrow-forward" size={18} color="#914732"/>
-            </Pressable>}
-            {canManage(role) ? (
-              <Pressable style={s.adminButton} onPress={onOpenAdmin}>
-                <AppIcon name="shield-checkmark-outline" size={19} color="#fff8ed" />
-                <Text style={s.adminText}>{t("account.openAdmin")}</Text>
-              </Pressable>
-            ) : null}
-
-            <Pressable onPress={onLogout} style={s.logoutButton}>
-              <AppIcon name="log-out-outline" size={19} color="#914732" />
-              <Text style={s.logoutText}>{t("account.logout")}</Text>
-            </Pressable>
           </>
         ) : (
           <>
@@ -168,7 +155,19 @@ export default function AccountPane({
         )}
       </View>
 
-      <View style={s.languageCard}>
+      {user&&<View style={{gap:6,marginTop:12}}>
+        {publicProfile&&<Pressable style={s.optionRow} accessibilityRole="button" onPress={onOpenPublicProfile}>
+          <View style={Profile.rowIcon}><AppIcon name="person-outline" size={20} color={palette.accent}/></View>
+          <View style={{flex:1,marginLeft:11}}><Text style={[Profile.rowLabel,{flex:0,marginLeft:0}]}>{c("publicProfile")}</Text><Text style={s.publicHandle}>@{publicProfile.username}</Text></View>
+          <AppIcon name="arrow-forward" size={17} color={palette.muted}/>
+        </Pressable>}
+        {canManage(role)&&<Pressable style={s.optionRow} onPress={onOpenAdmin}>
+          <View style={Profile.rowIcon}><AppIcon name="shield-checkmark-outline" size={20} color={palette.accent}/></View>
+          <Text style={Profile.rowLabel}>{t("account.openAdmin")}</Text>
+          <AppIcon name="arrow-forward" size={17} color={palette.muted}/>
+        </Pressable>}
+      </View>}
+      <View style={[s.languageCard,{borderWidth:0,borderRadius:18}]}>
         <Text style={s.languageTitle}>{t("account.language")}</Text>
         <Text style={s.languageHint}>{t("account.languageHint")}</Text>
         <View style={s.languageOptions}>
@@ -190,13 +189,18 @@ export default function AccountPane({
           ))}
         </View>
       </View>
+      {user&&<Pressable style={[s.optionRow,{marginTop:12}]} onPress={onLogout}>
+        <View style={[Profile.rowIcon,{backgroundColor:"#f7e5df"}]}><AppIcon name="log-out-outline" size={19} color={palette.accent}/></View>
+        <Text style={[Profile.rowLabel,{color:palette.accent}]}>{t("account.logout")}</Text>
+      </Pressable>}
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
   legal:{fontSize:12,color:"#766b60",textDecorationLine:"underline"},
-  content: { padding: 16, paddingTop: 12, paddingBottom: 28 },
+  optionRow:{...Profile.rowInner,flex:0,minHeight:60,overflow:"hidden"},
+  content: { padding: 14, paddingTop: 0, paddingBottom: 28 },
   eyebrow: { fontSize: 10, color: "#914732", letterSpacing: 2, fontWeight: "700", marginBottom: 12 },
   heading: { fontSize: 32, fontWeight:"700", letterSpacing: -0.5, lineHeight: 38, color: "#352c25", marginBottom: 22 },
   profileCard: {
@@ -209,7 +213,7 @@ const s = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 16,
   },
-  avatarWrap: { width: 84, height: 84, marginBottom: 10 },
+  avatarWrap: { width: 84, height: 84, marginBottom: 0 },
   avatar: { width: 84, height: 84, borderRadius: 42 },
   avatarFallback: { backgroundColor: "#eee4d4", alignItems: "center", justifyContent: "center" },
   photoEdit: {

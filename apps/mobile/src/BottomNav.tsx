@@ -1,28 +1,94 @@
-import React, { memo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import React,{memo,useRef} from "react";
+import {Animated,Pressable,StyleSheet,Text,View} from "react-native";
+import {useSafeAreaInsets} from "react-native-safe-area-context";
+import {colors,radii,motion} from "./theme";
 import TabIcon from "./TabIcon";
-import { Text } from "./Typography";
-import { palette } from "./theme";
+import {useReducedMotion} from "./Motion";
+type Tab={id:string;label:string};
+const Item=memo(function Item({id,label,focused,select}:{id:string;label:string;focused:boolean;select:(id:string)=>void}){
+ const scale=useRef(new Animated.Value(1)).current,reduced=useReducedMotion();
+ function spring(toValue:number){if(!reduced)Animated.spring(scale,{...motion.spring,toValue,useNativeDriver:true,isInteraction:false}).start()}
+ return <Pressable style={styles.item} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{selected:focused}}
+ onPress={()=>select(id)} onPressIn={()=>spring(.98)} onPressOut={()=>spring(1)}>
+ <Animated.View style={[styles.itemInner,{transform:[{scale}]}]}>
+ <View style={[styles.iconWrap,focused&&styles.iconWrapFocused]}><TabIcon tab={id} active={focused}/></View>
+ <Text numberOfLines={1} style={[styles.label,{color:focused?colors.textSoft:colors.faint}]}>{label}</Text>
+ </Animated.View></Pressable>;
+});
+export default memo(function BottomNav({tabs,selected,onSelect}:{tabs:Tab[];selected:string;onSelect:(id:string)=>void}){
+ const insets=useSafeAreaInsets();
+ return <View style={[styles.root,{paddingBottom:Math.max(insets.bottom,8),backgroundColor:colors.bg}]}>
+ <View style={[styles.bar,{backgroundColor:colors.panel,borderColor:"rgba(72,48,31,.10)"}]}>
+ {tabs.map(t=><Item key={t.id} {...t} focused={selected===t.id} select={onSelect}/>)}
+ </View></View>;
+});
+const styles =
+  StyleSheet.create({
+    root: {
+      paddingHorizontal:
+        10,
+      paddingTop: 6,
+    },
 
-type NavTab = { id: string; label: string };
-/** Fixed Android tab bar. No moving overlay, extra layout pass or animation gating selection. */
-export default memo(function BottomNav({tabs,selected,onSelect}:{tabs:NavTab[];selected:string;onSelect:(id:string)=>void}) {
-  return <View style={styles.row}>
-    {tabs.map(tab=>{
-      const active=selected===tab.id;
-      return <Pressable key={tab.id} accessibilityRole="tab" accessibilityState={{selected:active}}
-        android_ripple={{color:"#91473219",foreground:true}} onPress={()=>onSelect(tab.id)} style={styles.item}>
-        <View style={[styles.icon,active&&styles.activeIcon]}><TabIcon tab={tab.id} active={active}/></View>
-        <Text numberOfLines={1} style={[styles.label,active&&styles.active]}>{tab.label}</Text>
-      </Pressable>;
-    })}
-  </View>;
-});
-const styles=StyleSheet.create({
-  row:{flexDirection:"row",backgroundColor:palette.surface,borderTopColor:palette.border,borderTopWidth:StyleSheet.hairlineWidth,paddingTop:5,paddingBottom:5},
-  item:{flex:1,minHeight:54,alignItems:"center",justifyContent:"center",gap:3,overflow:"hidden"},
-  icon:{width:52,height:29,borderRadius:16,alignItems:"center",justifyContent:"center"},
-  activeIcon:{backgroundColor:palette.selected},
-  label:{fontSize:11,color:palette.muted,fontWeight:"600"},
-  active:{color:palette.accent,fontWeight:"700"},
-});
+    bar: {
+      minHeight: 68,
+      flexDirection:
+        'row',
+      alignItems:
+        'center',
+      borderWidth:
+        StyleSheet.hairlineWidth,
+      borderRadius: 20,
+      paddingHorizontal: 4,
+      paddingVertical: 5,
+      shadowColor:
+        colors.black,
+      shadowOpacity: 0.18,
+      shadowRadius: 20,
+      shadowOffset: {
+        width: 0,
+        height: 12,
+      },
+      elevation: 8,
+    },
+
+    item: {
+      flex: 1,
+      minWidth: 0,
+      height: 58,
+    },
+
+    itemInner: {
+      flex: 1,
+      alignItems:
+        'center',
+      justifyContent:
+        'center',
+      gap: 3,
+    },
+
+    iconWrap: {
+      width: 36,
+      height: 30,
+      alignItems:
+        'center',
+      justifyContent:
+        'center',
+      borderRadius:
+        radii.pill,
+    },
+
+    iconWrapFocused: {
+    borderRadius: 16,
+    overflow: 'hidden',
+      backgroundColor:
+        'rgba(146,73,49,0.11)',
+    },
+
+    label: {
+      fontSize: 9,
+      fontWeight:
+        '600',
+    },
+  });
+

@@ -46,6 +46,7 @@ import { materializePublicationImageDimensions } from "./src/publication-html";
 import { readCatalogue, writeCatalogue } from "./src/native-core";
 import OfflinePdf from "./src/OfflinePdf";
 import { coverIdentity } from "./src/CachedCover";
+import {Drive} from "./src/PsiuStyles";
 import LibraryPane from "./src/LibraryPane";
 import { palette, typography } from "./src/theme";
 import BookCover from "./src/BookCover";
@@ -65,8 +66,8 @@ function TabSlot({visible,children}:{visible:boolean;children:React.ReactNode}) 
     style={[StyleSheet.absoluteFill,{opacity:visible?1:0,zIndex:visible?1:0}]}>{children}</View>;
 }
 function MainBar({title,onHome}:{title:string;onHome:()=>void}) {
-  return <View style={s.top}><Pressable accessibilityLabel="Biblioteca da Tipologia" onPress={onHome} style={s.brand}>
-    <Image source={require("./assets/brand-symbol.png")} style={s.logo}/><Text numberOfLines={1} style={s.screenTitle}>{title}</Text>
+  return <View style={Drive.header}><Pressable accessibilityLabel="Biblioteca da Tipologia" onPress={onHome} style={s.brand}>
+    <Image source={require("./assets/brand-symbol.png")} style={s.logo}/><Text numberOfLines={1} style={[Drive.title,{flex:1}]}>{title}</Text>
   </Pressable></View>;
 }
 function AppContent() {
@@ -393,7 +394,7 @@ function AppContent() {
     img: { maxWidth: width - 40 },
   };
   return (
-    <SafeAreaView style={s.safe} edges={["top", "left", "right", "bottom"]}>
+    <SafeAreaView style={s.safe} edges={reader?["top","left","right","bottom"]:["top","left","right"]}>
       <StatusBar style="dark" />
       {!repository && !book && !publication && (
         <View style={s.preview}>
@@ -430,16 +431,16 @@ function AppContent() {
             .map((p, i) => (
               <Pressable
                 key={p.id}
-                style={s.publication}
+                style={[Drive.fileCard,{flex:0,minHeight:72,paddingVertical:10,gap:11,marginBottom:6}]}
                 onPress={() => setPublication(p)}
               >
-                <View style={s.readingIcon}><AppIcon name="book-outline" size={23} color={palette.accent}/></View>
+                <View style={Drive.fileIconBox}><AppIcon name="book-outline" size={23} color={palette.accent}/></View>
                 <View style={{ flex: 1 }}>
-                  <Text style={s.category}>
+                  <Text style={{color:palette.accent,fontSize:10,marginBottom:3}}>
                     {p.topics.map(topicLabel).join(" · ")}
                   </Text>
-                  <Text style={s.pubTitle}>{p.title}</Text>
-                  <Text style={s.bookAuthor}>{p.summary}</Text>
+                  <Text style={[Drive.fileName,{fontSize:13}]} numberOfLines={2}>{p.title}</Text>
+                  <Text style={[Drive.fileMeta,{fontSize:11}]} numberOfLines={2}>{p.summary}</Text>
                 </View>
                 <AppIcon name="arrow-forward" size={20} color="#914732" />
               </Pressable>
@@ -484,7 +485,7 @@ function AppContent() {
         />
         </TabSlot>}
         {(book||publication||reader)&&<View style={s.detailLayer}>
-          {(!reader||originalOnly)&&<View style={s.top}>
+          {(!reader||originalOnly)&&<View style={Drive.header}>
             <Pressable accessibilityLabel={t("common.back")} onPress={back} style={s.back}>
               <AppIcon name="arrow-back" size={23} color="#352c25"/>
             </Pressable>
@@ -588,7 +589,7 @@ function AppContent() {
             renderers={publicationRenderers}
             tagsStyles={tagsStyles}
             baseStyle={{fontFamily:typography.family}}
-            systemFonts={["sans-serif","serif","monospace",typography.family]}
+            systemFonts={["sans-serif","monospace"]}
             ignoredDomTags={["script", "iframe", "object", "embed", "style"]}
             renderersProps={{
               a: {
@@ -627,7 +628,7 @@ const s = StyleSheet.create({
   tabHost:{flex:1,position:"relative"},
   detailLayer:{...StyleSheet.absoluteFill,backgroundColor:palette.background,zIndex:1},
   screenTitle:{...typography.screenTitle,color:palette.ink,flex:1},
-  readingList:{paddingHorizontal:16,paddingBottom:24},
+  readingList:{paddingHorizontal:14,paddingBottom:24},
   readingIcon:{width:44,height:44,borderRadius:12,backgroundColor:palette.selected,alignItems:"center",justifyContent:"center"},
   top: {
     paddingHorizontal: 16,

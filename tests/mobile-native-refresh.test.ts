@@ -30,8 +30,8 @@ test("tabs remain mounted, native ripple is immediate, and covers maintain fixed
   assert.match(app,/mounted\("community"\)&&<TabSlot/);
   assert.match(app,/pointerEvents=\{visible\?"auto":"none"\}/);
   assert.match(app,/no-hide-descendants/);
-  assert.doesNotMatch(mobile("src/BottomNav.tsx"),/Animated|setTimeout|onLayout/);
-  assert.match(mobile("src/BottomNav.tsx"),/android_ripple/);
+  assert.doesNotMatch(mobile("src/BottomNav.tsx"),/setTimeout|onLayout/);
+  assert.match(mobile("src/BottomNav.tsx"),/onPressIn=.*spring/);
   const cover=mobile("src/BookCover.tsx");
   assert.match(cover,/aspectRatio:portraitRatio/);
   assert.doesNotMatch(cover,/onLayout|useState|onDimensions/);
@@ -39,15 +39,12 @@ test("tabs remain mounted, native ripple is immediate, and covers maintain fixed
   assert.doesNotMatch(app,/warmCover\(/);
 });
 
-test("Open Sans is embedded with native weights and no serif interface headings",()=>{
+test("Psiu uses native system text and its floating bar with Biblioteca colors",()=>{
   const app=JSON.parse(mobile("app.json"));
-  const config=app.expo.plugins.find((it:any)=>Array.isArray(it)&&it[0]==="expo-font");
-  const defs=config[1].android.fonts[0].fontDefinitions;
-  assert.equal(config[1].android.fonts[0].fontFamily,"OpenSans");
-  for(const d of defs)assert.ok(fs.statSync("apps/mobile/"+d.path).size>10000);
-  assert.ok(defs.some((d:any)=>d.weight===700));
-  assert.ok(defs.some((d:any)=>d.weight===600));
-  assert.ok(defs.some((d:any)=>d.weight===400));
+  assert.ok(!app.expo.plugins.some((it:any)=>Array.isArray(it)&&it[0]==="expo-font"));
+  assert.doesNotMatch(mobile("src/Typography.tsx"),/fontFamily/);
+  assert.match(mobile("src/BottomNav.tsx"),/minHeight: 68/);
+  assert.match(mobile("src/theme.ts"),/#F4EFE6/);
   for(const path of ["App.tsx","src/AccountPane.tsx","src/community/CommunityPane.tsx","src/LibraryPane.tsx"]) {
     assert.doesNotMatch(mobile(path),/fontFamily\s*:\s*"serif"/);
     assert.match(mobile(path),/Typography/);

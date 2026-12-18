@@ -5,13 +5,14 @@ import { getReadingOrder } from "../../../packages/domain/src/reading-order";
 import { Text, TextInput } from "./Typography";
 import { useLocale } from "./i18n/LocaleProvider";
 import { useCatalogueSearch } from "./native-core";
+import {Drive} from "./PsiuStyles";
 import { palette, typography } from "./theme";
 import AppIcon from "./AppIcon";
 import BookCover from "./BookCover";
 
 const colors=["#78513e","#566049","#9b6749","#454b3b","#875041","#75674e"];
 const rowKey=(b:Book)=>b.id;
-const columnStyle={gap:14};
+const columnStyle={gap:10};
 const ripple={color:"#91473219",foreground:true};
 const initial=6;
 const Tile=memo(function Tile({book,open,compact=false}:{book:Book;open:(b:Book)=>void;compact?:boolean}) {
@@ -47,11 +48,11 @@ export default memo(function LibraryPane({books,refreshing,error,load,open}:{boo
           placeholderTextColor={palette.muted} accessibilityLabel={t("library.searchLabel")} returnKeyType="search" selectionColor="#c8a28e"/>
         {query.length>0&&<Pressable accessibilityLabel={locale==="pt"?"Limpar busca":locale==="es"?"Borrar búsqueda":"Clear search"} android_ripple={ripple} onPress={()=>{setQuery("");scrollStart();}} style={s.clear}><AppIcon name="close-circle" size={19} color={palette.muted}/></Pressable>}
       </View>
-      <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
+      <ScrollView horizontal style={{flexGrow:0}} keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
         {[{id:"",label:t("library.allTopics")},...TOPICS].map(item=><Chip key={item.id} label={item.id?topicLabelLocalized(item.id,locale):item.label}
           selected={topic===item.id} onPress={()=>{if(topic!==item.id){setTopic(item.id);setSchool("");scrollStart();}}}/>)}
       </ScrollView>
-      {topic==="socionics"&&<ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
+      {topic==="socionics"&&<ScrollView horizontal style={{flexGrow:0}} keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
         {["",...SCHOOLS].map(item=><Chip key={item} label={item||t("mobile.allSchools")} selected={school===item} onPress={()=>{setSchool(item);scrollStart();}}/>)}
       </ScrollView>}
       <View style={s.countRow}><Text style={s.section}>{t("library.explore")}</Text><Text style={s.count}>{visible.length} {visible.length===1?t("library.bookOne"):t("library.bookMany")}</Text></View>
@@ -70,15 +71,14 @@ export default memo(function LibraryPane({books,refreshing,error,load,open}:{boo
   </View>;
 });
 const s=StyleSheet.create({
-  screen:{flex:1,backgroundColor:palette.background},controls:{paddingHorizontal:16,paddingTop:8,paddingBottom:5,gap:9},
-  search:{minHeight:46,backgroundColor:palette.surface,borderColor:palette.border,borderWidth:1,borderRadius:12,flexDirection:"row",alignItems:"center",paddingLeft:13,paddingRight:5,gap:9},
-  searchInput:{flex:1,minWidth:0,minHeight:44,color:palette.ink,fontSize:14,paddingVertical:8},
-  clear:{width:39,height:42,alignItems:"center",justifyContent:"center"},
-  chips:{gap:7,alignItems:"center",paddingVertical:2},chip:{minHeight:42,paddingHorizontal:13,justifyContent:"center",borderRadius:20,backgroundColor:palette.surface,borderWidth:1,borderColor:palette.border,overflow:"hidden"},
-  chipSelected:{backgroundColor:palette.accent,borderColor:palette.accent},chipText:{fontSize:12,fontWeight:"600",color:palette.muted},chipTextSelected:{color:palette.white},
-  countRow:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingTop:3},section:{...typography.section,color:palette.ink},count:{...typography.meta,color:palette.muted},
-  list:{paddingHorizontal:16,paddingTop:8,paddingBottom:24},tile:{flex:1,maxWidth:"48.5%",marginBottom:16,borderRadius:8,overflow:"hidden"},railTile:{width:108,borderRadius:8,overflow:"hidden"},
-  topic:{fontSize:10,fontWeight:"600",color:palette.muted,marginTop:8,marginBottom:2},title:{fontSize:14,fontWeight:"700",lineHeight:20,minHeight:40,color:palette.ink},author:{fontSize:12,lineHeight:18,color:palette.muted,marginTop:3},
+  screen:{flex:1,backgroundColor:palette.background},controls:{paddingHorizontal:14,gap:5},
+  search:{...Drive.searchBox,paddingRight:6},searchInput:{...Drive.searchInput,minWidth:0,minHeight:44,paddingVertical:6},
+  clear:{width:36,height:40,alignItems:"center",justifyContent:"center"},
+  chips:{gap:7,alignItems:"center",paddingVertical:3},chip:{...Drive.tab,flex:0,flexShrink:0,height:38,paddingHorizontal:12,overflow:"hidden"},
+  chipSelected:Drive.tabActive,chipText:{...Drive.tabText,fontSize:12},chipTextSelected:Drive.tabTextActive,
+  countRow:{...Drive.sectionHeader,justifyContent:"space-between"},section:Drive.sectionTitle,count:{...Drive.sectionCount,fontSize:11},
+  list:{paddingHorizontal:14,paddingTop:5,paddingBottom:24},tile:{...Drive.folderCard,padding:9,maxWidth:"48.5%",marginBottom:10,overflow:"hidden"},railTile:{width:108,borderRadius:10,overflow:"hidden"},
+  topic:{fontSize:10,fontWeight:"600",color:palette.accent,marginTop:9,marginBottom:3},title:{...Drive.fileName,fontSize:13,lineHeight:18,minHeight:36},author:{...Drive.fileMeta,fontSize:11,lineHeight:16,marginTop:3},
   railTitle:{fontSize:12,lineHeight:17,color:palette.ink,fontWeight:"600",marginTop:5},rails:{paddingVertical:10,gap:15},empty:{textAlign:"center",paddingVertical:48,color:palette.muted},error:{fontSize:12,color:palette.accent},
   fallback:{flex:1,padding:12,justifyContent:"space-between"},fallbackTitle:{fontSize:17,fontWeight:"700",color:"#fffaf3"},fallbackAuthor:{fontSize:11,color:"#fffaf3"},
 });
