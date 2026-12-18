@@ -12,9 +12,11 @@ const copy = {
 };
 
 function mobileOrTablet() {
-  if (/Android|iPhone|iPad|iPod|Mobile|Tablet|Silk\//i.test(navigator.userAgent)) return true;
-  if (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) return true;
-  return window.matchMedia?.("(pointer: coarse) and (hover: none) and (max-width: 1366px)").matches;
+  const {userAgent, platform, maxTouchPoints} = navigator;
+  // iPadOS can identify itself as a Mac when requesting desktop sites.
+  if (platform === "MacIntel" && maxTouchPoints > 1) return true;
+  if (/Windows NT|CrOS|Macintosh/i.test(userAgent)) return false;
+  return /Android|iPhone|iPad|iPod|Mobile|Tablet|Silk\//i.test(userAgent);
 }
 
 export default function AppDownload() {
@@ -23,7 +25,7 @@ export default function AppDownload() {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
-    if (!dialog?.showModal || !mobileOrTablet()) return;
+    if (!dialog?.showModal) return;
     // Defer until mounted, including React Strict Mode's initial remount.
     const frame = requestAnimationFrame(() => {
       try {
@@ -31,12 +33,16 @@ export default function AppDownload() {
         // Skip the prompt when the browser cannot remember it across visits.
         localStorage.setItem(seenKey, "1");
       } catch { return; }
-      try { dialog.showModal(); }
+      try {
+        dialog.showModal();
+        dialog.querySelector<HTMLElement>("#invite-title")?.focus({preventScroll: true});
+      }
       catch { localStorage.removeItem(seenKey); }
     });
     return () => cancelAnimationFrame(frame);
   }, []);
 
+  if (!mobileOrTablet()) return null;
   return (
     <dialog ref={ref} className="app-invite" aria-labelledby="invite-title" aria-describedby="invite-description"
       onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
@@ -45,7 +51,7 @@ export default function AppDownload() {
           <X size={20} aria-hidden="true" />
         </button>
         <img src="./brand-symbol.png" width="48" height="48" alt="" />
-        <h2 id="invite-title">{title}</h2>
+        <h2 id="invite-title" tabIndex={-1}>{title}</h2>
         <p id="invite-description">{description}</p>
         <a className="button primary" href={apk} onClick={() => ref.current?.close()}>
           <Download size={18} aria-hidden="true" />{download}

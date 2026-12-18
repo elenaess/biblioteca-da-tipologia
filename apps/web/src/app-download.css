@@ -30,8 +30,12 @@ body:has(.app-invite[open]) { overflow: hidden; }
   display: grid;
   place-items: center;
   border: none;
-  border-radius: 50%;
+  appearance: none;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
   background: transparent;
   color: var(--muted);
 }
-.app-invite-close:active { background: var(--paper); }
+.app-invite-close:active { color: var(--accent); }
+.app-invite-content h2:focus { outline: none; }
