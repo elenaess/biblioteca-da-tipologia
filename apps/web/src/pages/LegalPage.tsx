@@ -20,7 +20,7 @@ export default function LegalPage({ kind }: { kind: LegalKind }) {
     <a className="back-link" href={legalSiteHref(window.location.pathname, "/")}><ArrowLeft size={16} aria-hidden="true"/>{t("book.backLibrary")}</a>
     <header className="page-heading legal-heading">
       <div><div className="eyebrow">Institucional</div><h1>{doc.title}</h1>
-        <p className="byline">Atualizado em <time dateTime="2026-12-14">14 de dezembro de 2026</time></p></div>
+        <p className="byline">Atualizado em <time dateTime="2026-12-17">17 de dezembro de 2026</time></p></div>
     </header>
     <div className="legal-tools">
       <details className="legal-index">
