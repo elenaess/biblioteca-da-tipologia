@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   apk:
-    if: github.event.head_commit.message != 'Publicar APK 2.4.2 verificado do build 50303141252'
+    if: github.event.head_commit.message != 'Publicar 2.4.2 com tag no commit atual da distribuição'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -78,7 +78,7 @@ jobs:
           retention-days: 30
 
   release-242:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/mobile-rust' && github.event.head_commit.message == 'Publicar APK 2.4.2 verificado do build 50303141252'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/mobile-rust' && github.event.head_commit.message == 'Publicar 2.4.2 com tag no commit atual da distribuição'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -113,7 +113,7 @@ jobs:
         run: |
           set -euo pipefail
           apk=Biblioteca-da-Tipologia-2.4.2-arm64.apk
-          gh release create v2.4.2 "$apk" --target 52635a43cfcfe7c2ba51c99ff4dee18c73b23eb5 --title "Biblioteca da Tipologia 2.4.2 · Android" --notes "Para instalar ou atualizar no Android ARM64, baixe o arquivo .apk e abra pelo instalador do Android. Esta recompilação mantém as funções da 2.4.1."
+          gh release create v2.4.2 "$apk" --target "$GITHUB_SHA" --title "Biblioteca da Tipologia 2.4.2 · Android" --notes "Para instalar ou atualizar no Android ARM64, baixe o arquivo .apk e abra pelo instalador do Android. Esta recompilação mantém as funções da 2.4.1."
           gh release download v2.4.2 --pattern "$apk" --dir verified
           cmp "$apk" "verified/$apk"
           gh release view v2.4.2 --json assets --jq '.assets[].url'
