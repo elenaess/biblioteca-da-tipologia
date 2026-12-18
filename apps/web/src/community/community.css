@@ -1,8 +1,8 @@
 /* Community — same editorial paper, ink, muted brown palette as the library. */
 .community { max-width: 1130px; margin-inline: auto; }
-.community h1, .community h2, .community h3 { font-family: "DM Sans", Arial, sans-serif; font-weight: 650; letter-spacing: -.035em; }
+.community-markdown h1, .community h2, .community h3 { font-family: "DM Sans", Arial, sans-serif; font-weight: 650; letter-spacing: -.035em; }
 .community-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin-bottom:26px; }
-.community-heading h1 { font-size:clamp(2rem,4vw,2.75rem); margin:0 0 8px; }
+.community-heading h1 { margin:0 0 8px; }
 .community-heading p { color:var(--muted); margin:0; max-width:550px; font-size: .94rem; line-height:1.55; }
 .community-header-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
 .community-columns { display:grid; grid-template-columns:minmax(0, 2.1fr) minmax(230px, 1fr); gap:30px; align-items:start; }
@@ -133,5 +133,5 @@
 .community-mod-report > a { display:flex; gap:9px; align-items:center; justify-content:space-between; margin-bottom:12px; color:var(--accent); }
 .community-mod-report > a svg { flex:none; }
 @media(max-width:900px){ .community-columns { grid-template-columns:minmax(0,1fr); gap:22px; } .community-side { position:static; grid-row:2; } .community-heading { flex-wrap:wrap; } }
-@media(max-width:540px){ .community-heading { margin-bottom:18px; gap:12px; } .community-heading h1 { font-size:1.95rem; } .community-header-actions { justify-content:flex-start; } .community-columns { gap:18px; } .community-panel,.community-post { padding:15px; } .community-post { border-radius:10px; } .community-compose-types button { gap:5px; font-size:.8rem; } .community-post-actions{gap:13px;} .community-tabs{gap:18px;} .community-profile-link span{font-size:.8rem;} .community-post-meta{font-size:.68rem;} }
+@media(max-width:540px){ .community-heading { margin-bottom:18px; gap:12px; } .community-header-actions { justify-content:flex-start; } .community-columns { gap:18px; } .community-panel,.community-post { padding:15px; } .community-post { border-radius:10px; } .community-compose-types button { gap:5px; font-size:.8rem; } .community-post-actions{gap:13px;} .community-tabs{gap:18px;} .community-profile-link span{font-size:.8rem;} .community-post-meta{font-size:.68rem;} }
 @media(prefers-reduced-motion:reduce){.community-poll-bar{transition:none}}

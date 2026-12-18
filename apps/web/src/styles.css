@@ -2397,10 +2397,10 @@ button:active, .button:active, .edit-pencil:active { transform: scale(.98); }
 
 /* Interface do acervo. A tipografia editorial fica nas capas e na leitura. */
 .sidebar-nav, .header-nav, .account-link, .button, .topic-tabs button,
-.page-heading h1, .publication-card h2 {
+.publication-card h2 {
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
-.page-heading h1, .publication-card h2 { letter-spacing: -.025em; }
+.publication-card h2 { letter-spacing: -.025em; }
 .site-header .header-nav a, .desktop-sidebar .sidebar-nav a {
   border-radius: 14px;
   font-weight: 500;
@@ -2561,3 +2561,23 @@ button:active, .button:active, .edit-pencil:active { transform: scale(.98); }
 
 .library-footer .footer-privacy-reference { justify-content: center; text-decoration: underline; text-underline-offset: 3px; font-size: 12px; padding: 0 8px; }
 .library-footer .footer-privacy-reference:hover, .library-footer .footer-privacy-reference:focus-visible { text-decoration: underline; }
+
+/* BDT_PAGE_TITLE_TYPE_V1 — primary navigation headings share the catalogue's type scale. */
+.page-heading h1,
+.account-page-appstyle > h1,
+.community-heading h1,
+.support-hero h1 {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: clamp(1.9rem, 3vw, 2.65rem);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+@media (max-width: 650px) {
+  .page-heading h1,
+  .account-page-appstyle > h1,
+  .community-heading h1,
+  .support-hero h1 {
+    font-size: 29px;
+  }
+}
