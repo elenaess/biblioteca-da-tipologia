@@ -291,9 +291,17 @@ function BookEditorForm() {
   const saved = books.find(book => book.id === id);
   const set = (key: keyof Book, value: any) =>
     setB((x) => ({ ...x, [key]: value }));
+  function duplicateDriveMessage(title?: string) {
+    const target = title ? ` “${title}”` : "";
+    return locale === "pt"
+      ? `Este link do Google Drive já está cadastrado em outro livro${target}. Edite a ficha existente ou use o link correto do novo livro.`
+      : locale === "en"
+        ? `This Google Drive link is already registered to another book${target}. Edit the existing record or use the correct link for the new book.`
+        : `Este enlace de Google Drive ya está registrado en otro libro${target}. Edita la ficha existente o usa el enlace correcto del nuevo libro.`;
+  }
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (uploading) return;
+    if (uploading || busy) return;
     setBusy(true);
     try {
       const source =
@@ -307,6 +315,10 @@ function BookEditorForm() {
               ...(b.file_provider !== undefined ? { file_provider: "supabase" as const } : {}),
             }
           : { drive_id: null, resource_key: null };
+      if (source.drive_id) {
+        const duplicate = books.find(book => book.id !== b.id && book.drive_id === source.drive_id);
+        if (duplicate) throw Error(duplicateDriveMessage(duplicate.title));
+      }
       if (b.source_type === "upload" && !b.file_path)
         throw Error(t("admin.fileRequired"));
       await repository!.saveBook({
@@ -338,7 +350,12 @@ function BookEditorForm() {
       notice(t("admin.bookSaved"));
       nav("/admin");
     } catch (e) {
-      notice(e instanceof Error ? e.message : t("admin.saveFailed"));
+      const dbError = e as { code?: string; message?: string } | null;
+      if (dbError?.code === "23505" && dbError.message?.includes("books_drive_id_key")) {
+        notice(duplicateDriveMessage());
+      } else {
+        notice(e instanceof Error ? e.message : t("admin.saveFailed"));
+      }
     } finally {
       setBusy(false);
     }
