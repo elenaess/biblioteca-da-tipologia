@@ -83,6 +83,12 @@ function TabFade({tab}:{tab:string}) {
   return show?<Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{opacity:fade,zIndex:20}]}><OrbitLoader overlay/></Animated.View>:null;
 }
 function AppContent() {
+  const [keyboardOpen,setKeyboardOpen]=React.useState(false);
+  React.useEffect(()=>{
+    const show=Keyboard.addListener("keyboardDidShow",()=>setKeyboardOpen(true));
+    const hide=Keyboard.addListener("keyboardDidHide",()=>setKeyboardOpen(false));
+    return ()=>{show.remove();hide.remove()};
+  },[]);
   const { locale, setLocale, t, options } = useLocale();
   const c = useCommunityCopy();
   const [tab, setTab] = useState("library");
@@ -431,7 +437,7 @@ function AppContent() {
           <LibraryPane books={books} refreshing={refreshing} error={error} load={load} open={setBook}/>
         </TabSlot>}
         {mounted("serafina")&&<TabSlot visible={tab==="serafina"&&!book&&!publication&&!reader}>
-        <CommunityHeader brand title="Biblioteca da Tipologia" active={tab==="serafina"&&!book&&!reader} shared={{user,role,me:publicProfile?.id===user?.id?publicProfile:null,navigate:navigateCommunity,identity:{name:displayName,avatar:avatarUrl}}} openMe={()=>navigateCommunity(publicProfile&&publicProfile.id===user?.id?{screen:"profile",username:publicProfile.username}:{screen:"edit"})}/>
+        <CommunityHeader title="Serafina" active={tab==="serafina"&&!book&&!reader} shared={{user,role,me:publicProfile?.id===user?.id?publicProfile:null,navigate:navigateCommunity,identity:{name:displayName,avatar:avatarUrl}}} openMe={()=>navigateCommunity(publicProfile&&publicProfile.id===user?.id?{screen:"profile",username:publicProfile.username}:{screen:"edit"})}/>
 <Serafina active={tab==="serafina"&&!book&&!publication&&!reader} back={()=>switchTab("library")}/>
 </TabSlot>}
         {mounted("community")&&<TabSlot visible={tab==="community"&&!book&&!publication&&!reader}>
@@ -636,7 +642,7 @@ function AppContent() {
 
         </View>}
       </View>
-      {!reader && <BottomNav selected={tab} onSelect={switchTab} tabs={navTabs}/>}
+      {!reader && !(tab==="serafina" && keyboardOpen) && <BottomNav selected={tab} onSelect={switchTab} tabs={navTabs}/>}
     </SafeAreaView>
   );
 }

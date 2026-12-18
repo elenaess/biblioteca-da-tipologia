@@ -17,6 +17,9 @@ class SerafinaModule : Module() {
   private var player: MediaPlayer? = null
   private var audioFile: File? = null
   private var listening = false
+    private val neuralWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val speechGeneration = java.util.concurrent.atomic.AtomicLong(0)
+    private var paradee: ParadeeEngine? = null
   private fun releaseAudio(){
     player?.release()
     player = null
@@ -77,15 +80,77 @@ class SerafinaModule : Module() {
   override fun definition()=ModuleDefinition{
     Name("SerafinaVoice")
     Events("speech")
-    Function("listen"){
+    Function("listen"){speechGeneration.incrementAndGet();
       ui.post { releaseAudio();finish();listening=true;startSession() }
       Unit
     }
-    Function("stop"){
+    Function("stop"){speechGeneration.incrementAndGet();
       ui.post {finish();releaseAudio()}
       Unit
     }
-    AsyncFunction("play"){ data:String ->
+
+ Function("speakLocal"){ text:String ->
+    val generation = speechGeneration.incrementAndGet()
+    val ctx = appContext.reactContext ?: throw IllegalStateException()
+
+    ui.post { releaseAudio() }
+
+    neuralWorker.execute {
+        try {
+            if (speechGeneration.get() == generation) {
+                val engine = paradee ?: ParadeeEngine(ctx).also {
+                    paradee = it
+                }
+
+                val bytes = engine.synthesize(text) {
+                    speechGeneration.get() != generation
+                }
+
+                if (speechGeneration.get() == generation) {
+                    ui.post {
+                        if (speechGeneration.get() == generation && !listening) {
+                            try {
+                                releaseAudio()
+                                val file = File.createTempFile("dora-", ".wav", ctx.cacheDir)
+                                audioFile = file
+                                file.writeBytes(bytes)
+
+                                val p = MediaPlayer()
+                                player = p
+                                p.setDataSource(file.absolutePath)
+                                p.setOnPreparedListener {
+                                    if (player === it) it.start()
+                                }
+                                p.setOnCompletionListener {
+                                    if (player === it) releaseAudio()
+                                }
+                                p.setOnErrorListener { mp, _, _ ->
+                                    if (player === mp) {
+                                        releaseAudio()
+                                        emit("audioError")
+                                    }
+                                    true
+                                }
+                                p.prepareAsync()
+                            } catch (e: Exception) {
+                                releaseAudio()
+                                emit("audioError")
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (e: Throwable) {
+            if (speechGeneration.get() == generation) {
+                android.util.Log.e("Serafina", "Paradee synthesis failed", e)
+                ui.post { emit("audioError") }
+            }
+        }
+    }
+    Unit
+ }
+
+ AsyncFunction("play"){ data:String ->
       require(data.length<8000001 && data.startsWith("UklG"))
       val bytes=Base64.decode(data,Base64.DEFAULT)
       val ctx=appContext.reactContext ?: throw IllegalStateException()
@@ -106,7 +171,11 @@ class SerafinaModule : Module() {
       }
       Unit
     }
-    OnActivityEntersBackground { ui.post {finish();releaseAudio()} }
-    OnDestroy { ui.post {finish();releaseAudio()} }
+    OnActivityEntersBackground { speechGeneration.incrementAndGet(); ui.post {finish();releaseAudio()} }
+    OnDestroy {
+        speechGeneration.incrementAndGet()
+        neuralWorker.execute { paradee?.close(); paradee = null }
+        neuralWorker.shutdown()
+         ui.post {finish();releaseAudio()} }
   }
 }

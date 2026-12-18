@@ -75,14 +75,18 @@ export default function Serafina({active,back}:{active:boolean;back:()=>void}){
   const timer=setTimeout(()=>task.abort(),70000);
   voice?.stop();setBusy(true);setErr("");setDraft("");setItems(next);
   try{
-   const res=await fetch("https://bibliotecadatipologia.pages.dev/api/morgana",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:next.slice(-21),speak:speaking.current}),signal:task.signal});
+   const res=await fetch("https://bibliotecadatipologia.pages.dev/api/morgana",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:next.slice(-21),speak:false}),signal:task.signal});
    if(!res.ok)throw Error();
    const data=await res.json();
    if(!data.answer||typeof data.answer!=="string")throw Error();
    setItems([...next,{role:"assistant",content:data.answer}]);
    if(reading&&speaking.current&&open.current&&AppState.currentState==="active"){
-     if(data.audio&&voice)voice.play(data.audio).catch(()=>setErr("Não consegui ler em voz alta."));
-     else setErr("A voz está indisponível agora.");
+     try {
+       if(!voice?.speakLocal)throw Error();
+       voice.speakLocal(data.answer);
+     }catch{
+       setErr("Não consegui iniciar a voz neural.");
+     }
    }
   }catch{setItems(items);setDraft(d=>[draft,d].filter(Boolean).join(" "));setErr("Não consegui responder. Confira a conexão e tente de novo.")}
   finally{clearTimeout(timer);running.current=null;setBusy(false)}
@@ -90,7 +94,7 @@ export default function Serafina({active,back}:{active:boolean;back:()=>void}){
  return <View style={{flex:1,backgroundColor:"#f4eee4"}}>
  <View style={s.row}><Pressable onPress={back} style={s.action}><Feather name="arrow-left" size={16} color={brown}/><Text style={s.link}>Voltar à biblioteca</Text></Pressable>
  <Pressable disabled={busy} style={s.action} onPress={()=>{stop(false);setItems([]);setDraft("");setErr("")}}><Feather name="rotate-ccw" color={brown} size={15}/><Text style={s.link}>Resetar chat</Text></Pressable></View>
- <ScrollView ref={list} keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={{padding:16,flexGrow:1}}>
+ <ScrollView ref={list} onLayout={()=>{if(active)list.current?.scrollToEnd({animated:false})}} onContentSizeChange={()=>{if(active)list.current?.scrollToEnd({animated:false})}} keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={{padding:16,flexGrow:1}}>
  {!items.length&&<View style={{flex:1,justifyContent:"center",alignItems:"center",gap:9}}><Witch/><Text style={{fontSize:11,letterSpacing:2,color:brown}}>ROBOZINHA AJUDANTE</Text><Text style={{fontSize:27,fontFamily:"serif",color:"#654532"}}>Oi, sou a Serafina.</Text>
  {["Quero descobrir meu eneatipo","Quero entender a Psicossofia","Quero conversar sobre mim"].map(x=><Pressable key={x} onPress={()=>setDraft(x)} style={s.chip}><Text style={s.link}>{x}</Text></Pressable>)}</View>}
  {items.map((m,i)=><View key={i} style={[s.bubble,m.role==="user"&&{alignSelf:"flex-end",backgroundColor:"#e9d9c3"}]}><Text selectable style={s.text}>{m.content.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((v,j)=>v.startsWith("**")?<Text key={j} style={{fontWeight:"bold"}}>{v.slice(2,-2)}</Text>:v.startsWith("*")?<Text key={j} style={{fontStyle:"italic"}}>{v.slice(1,-1)}</Text>:v)}</Text></View>)}
@@ -103,7 +107,7 @@ export default function Serafina({active,back}:{active:boolean;back:()=>void}){
  <Pressable disabled={busy} accessibilityLabel={mic?"Parar ditado":"Ditar"} onPress={dictate} style={s.action}><Feather name={mic?"square":"mic"} size={21} color={brown}/></Pressable>
  <Pressable accessibilityLabel="Ler em voz alta" accessibilityState={{selected:reading}} disabled={mic} onPress={()=>{if(reading)voice?.stop();speaking.current=!reading;setReading(!reading)}} style={[s.action,{marginRight:"auto",marginLeft:18}]}><Feather name={reading?"volume-2":"volume-x"} size={23} color={brown}/></Pressable>
  <Pressable accessibilityLabel="Enviar" disabled={busy||mic||!draft.trim()} onPress={send} style={{padding:10,borderRadius:24,backgroundColor:busy||mic||!draft.trim()?"#c8b8a5":brown}}><Feather name="arrow-up" size={21} color="white"/></Pressable></View></View>
- <Pressable onPress={()=>{setErr("Mensagens processadas por Google ou Cloudflare. Voz pelo Google e ditado pelo serviço do Android.")}}><Text style={{textAlign:"center",color:"#735e50",fontSize:11,padding:6}}>Não compartilhe informações íntimas ou vulneráveis</Text></Pressable></View>
+ <Pressable onPress={()=>{setErr("Mensagens processadas por Google ou Cloudflare. Leitura neural offline pela Dora e ditado pelo serviço do Android.")}}><Text style={{textAlign:"center",color:"#735e50",fontSize:11,padding:6}}>Não compartilhe informações íntimas ou vulneráveis</Text></Pressable></View>
 }
 const s=StyleSheet.create({
  row:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:15,paddingVertical:4},
