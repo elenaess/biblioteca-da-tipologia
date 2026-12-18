@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { memo, useEffect, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import ReactNativeBlobUtil from "react-native-blob-util";
-import ResilientRemoteImage from "./ResilientImage";
+import AppIcon from "./AppIcon";
+import { palette } from "./theme";
+import { isRemoteImageUrl } from "./images-core";
 import { projectConfig } from "../../../packages/domain/src/project-config";
 import type { Book } from "../../../packages/domain/src";
 
@@ -61,14 +63,28 @@ export async function warmCover(book: Book): Promise<string | null> {
 }
 export function coverIdentity(book: Book) { return cacheId(book) || book.cover_url || book.id; }
 
-export default function CachedCover({book,onDimensions}:{book:Book;onDimensions?:(width:number,height:number)=>void}) {
-  const [local,setLocal] = useState<string|null>(null);
+// Reuse previous disk files when present; otherwise Fresco handles the remote
+// image cache directly. Avoid downloading the same image twice or warming an entire filtered grid.
+const known = new Map<string,string|null>();
+export default memo(function CachedCover({book}:{book:Book}) {
+  const id=coverIdentity(book);
+  const [result,setResult]=useState<{id:string;local:string|null}|null>(()=>known.has(id)?{id,local:known.get(id)||null}:null);
+  const [failed,setFailed]=useState(false);
   useEffect(()=>{
     let active=true;
-    setLocal(null);
-    void lookup(book).then(uri=>{if(active&&uri)setLocal(uri);}).catch(()=>{});
-    return ()=>{active=false;};
-  },[book.id,book.cover_url,book.status]);
-  return local ? <View style={StyleSheet.absoluteFill}><Image source={{uri:local}} style={StyleSheet.absoluteFill} resizeMode="contain" onLoad={({nativeEvent})=>onDimensions?.(nativeEvent.source.width,nativeEvent.source.height)} onError={()=>setLocal(null)}/></View>
-    : <ResilientRemoteImage uri={book.cover_url} style={StyleSheet.absoluteFill} resizeMode="contain" onDimensions={onDimensions}/>;
-}
+    setFailed(false);
+    if(known.has(id)){setResult({id,local:known.get(id)||null});return;}
+    void lookup(book).catch(()=>null).then(local=>{
+      if(known.size>500)known.clear();
+      known.set(id,local);
+      if(active)setResult({id,local});
+    });
+    return ()=>{active=false};
+  },[id,book.cover_url]);
+  const uri=result?.id===id?(result.local||(isRemoteImageUrl(book.cover_url)?book.cover_url:null)):null;
+  return <View style={[StyleSheet.absoluteFill,{alignItems:"center",justifyContent:"center",backgroundColor:palette.placeholder}]}>
+    {uri&&!failed?<Image key={uri} source={{uri}} resizeMode="contain" resizeMethod="resize" fadeDuration={0}
+      style={StyleSheet.absoluteFill} onError={()=>{if(result?.local){known.set(id,null);setResult({id,local:null});}else setFailed(true)}}/>
+      :(failed||result?.id===id)?<AppIcon name="book-outline" size={33} color={palette.muted}/>:null}
+  </View>;
+},(a,b)=>coverIdentity(a.book)===coverIdentity(b.book)&&a.book.cover_url===b.book.cover_url);

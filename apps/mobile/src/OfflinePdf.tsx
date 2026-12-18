@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Alert, ActivityIndicator, Text, View } from "react-native";
+import { Alert, ActivityIndicator, View } from "react-native";
+import { Text } from "./Typography";
 import { MotionPressable as Pressable } from "./Motion";
 import { core, pdfKey } from "./native-core";
 import { repository } from "./client";

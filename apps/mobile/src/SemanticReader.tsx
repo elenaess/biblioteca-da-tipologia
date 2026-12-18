@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from "react";
-import {View,Text,Pressable,Linking} from "react-native";
+import { View, Pressable, Linking } from "react-native";
+import { Text } from "./Typography";
 import {WebView} from "react-native-webview";
 import * as SecureStore from "expo-secure-store";
 import {repository,client} from "./client";

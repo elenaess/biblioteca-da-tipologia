@@ -1,19 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Alert,
-  BackHandler,
-  ActivityIndicator,
-  FlatList,
-  Image,
-  Linking,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Alert, BackHandler, ActivityIndicator, Image, Keyboard, Linking, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Text, TextInput } from "./src/Typography";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import * as WebBrowser from "expo-web-browser";
@@ -27,11 +14,8 @@ import { client, repository } from "./src/client";
 import BottomNav from "./src/BottomNav";
 import Comments from "./src/Comments";
 import {
-  TOPICS,
-  SCHOOLS,
   canManage,
   driveUrl,
-  prioritizeBooksByLocale,
   topicLabel,
   topicLabelLocalized,
   bookLanguageLabel,
@@ -59,11 +43,12 @@ import { useCommunityCopy } from "./src/community/copy";
 import type { CommunityRoute } from "./src/community/routes";
 import PublicationImage from "./src/PublicationImage";
 import { materializePublicationImageDimensions } from "./src/publication-html";
-import { readCatalogue, writeCatalogue, useCatalogueSearch } from "./src/native-core";
+import { readCatalogue, writeCatalogue } from "./src/native-core";
 import OfflinePdf from "./src/OfflinePdf";
-import { warmCover, coverIdentity } from "./src/CachedCover";
+import { coverIdentity } from "./src/CachedCover";
+import LibraryPane from "./src/LibraryPane";
+import { palette, typography } from "./src/theme";
 import BookCover from "./src/BookCover";
-import { getReadingOrder } from "../../packages/domain/src/reading-order";
 import { findKnownTranslator } from "../web/src/components/translator-profiles";
 import { discordReadingUrl } from "./src/BookExtras";
 WebBrowser.maybeCompleteAuthSession();
@@ -75,10 +60,29 @@ const colors = [
   "#875041",
   "#75674e",
 ];
+function TabSlot({visible,children}:{visible:boolean;children:React.ReactNode}) {
+  return <View pointerEvents={visible?"auto":"none"} importantForAccessibility={visible?"auto":"no-hide-descendants"}
+    style={[StyleSheet.absoluteFill,{opacity:visible?1:0,zIndex:visible?1:0}]}>{children}</View>;
+}
+function MainBar({title,onHome}:{title:string;onHome:()=>void}) {
+  return <View style={s.top}><Pressable accessibilityLabel="Biblioteca da Tipologia" onPress={onHome} style={s.brand}>
+    <Image source={require("./assets/brand-symbol.png")} style={s.logo}/><Text numberOfLines={1} style={s.screenTitle}>{title}</Text>
+  </Pressable></View>;
+}
 function AppContent() {
   const { locale, setLocale, t, options } = useLocale();
   const c = useCommunityCopy();
   const [tab, setTab] = useState("library");
+  const activeTab=useRef(tab);activeTab.current=tab;
+  const navTabs=useMemo(()=>[
+    { id: "library", label: t("nav.library") },
+    { id: "texts", label: t("nav.readings") },
+    { id: "community", label: c("title") },
+    { id: "account", label: t("nav.accountShort") },
+  ],[t,c]);
+  const [visited,setVisited]=useState<string[]>(["library"]);
+  useEffect(()=>{setVisited(old=>old.includes(tab)?old:[...old,tab]);},[tab]);
+  const mounted=(name:string)=>tab===name||visited.includes(name);
   const [communityStack, setCommunityStack] = useState<CommunityRoute[]>([{screen:"feed"}]);
   const communityRoute = communityStack[communityStack.length - 1];
   const [books, setBooks] = useState<Book[]>(
@@ -87,9 +91,6 @@ function AppContent() {
   const [publications, setPublications] = useState<Omit<Publication, "html">[]>(
     repository ? [] : (seedPublications as Publication[]),
   );
-  const [query, setQuery] = useState("");
-  const [topic, setTopic] = useState("");
-  const [school, setSchool] = useState("");
   const [user, setUser] = useState<User | null>(null);
   const [publicProfile,setPublicProfile]=useState<social.PublicProfile|null>(null);
   const [profileReady,setProfileReady]=useState(false);
@@ -131,28 +132,10 @@ function AppContent() {
     void WebBrowser.openBrowserAsync(web.replace(/\/$/, "") + "/#/admin/" + kind + "/" + id);
   }
   const { width } = useWindowDimensions();
-  const { books: matches, searching } = useCatalogueSearch(books, query, topic, school);
-  const visible = useMemo(() => prioritizeBooksByLocale(matches, locale), [matches, locale]);
   const [showTranslator, setShowTranslator] = useState(false);
   useEffect(() => setShowTranslator(false), [book?.id]);
   const translator = findKnownTranslator(book?.translators);
-  const readingRails = useMemo(() => (topic ? TOPICS.filter(x => x.id === topic) : TOPICS)
-    .map(x => ({ ...x, steps: getReadingOrder(books, x.id, locale) }))
-    .filter(x => x.steps.length), [books, topic, locale]);
-  // Warm only a small number of public covers; React Native's native image cache
-  // handles rendering and avoids a burst of network calls.
-  useEffect(() => {
-    let cancelled = false;
-    const covers = visible.filter(b => b.status === "published" && b.cover_url?.startsWith("https://"))
-      .slice(0, 12);
-    async function warm() {
-      for (let i = 0; i < covers.length && !cancelled; i += 3) {
-        await Promise.allSettled(covers.slice(i, i + 3).map(async b => { if (!await warmCover(b)) await Image.prefetch(b.cover_url!); }));
-      }
-    }
-    void warm();
-    return () => { cancelled = true; };
-  }, [visible]);
+  const communityArticles=useMemo(()=>publications.filter(p=>p.kind!=="base_text"&&p.status==="published"),[publications]);
   const [attempt, setAttempt] = useState(0);
   const [body, setBody] = useState<{
     item: typeof publication; attempt: number; html?: string; failed?: boolean;
@@ -170,7 +153,7 @@ function AppContent() {
   const html = repository ? currentBody?.html :
     (seedPublications as Publication[]).find(p => p.id === publication?.id)?.html;
   const catalogueVersion = useRef(0);
-  async function load() {
+  const load=useCallback(async()=>{
     if (!repository) return;
     const version = ++catalogueVersion.current;
     setRefreshing(true);
@@ -200,16 +183,18 @@ function AppContent() {
     } finally {
       if (version === catalogueVersion.current) setRefreshing(false);
     }
-  }
+  },[t]);
   useEffect(() => {
     if (!client) return;
     let alive = true,
       sequence = 0,
-      previousId: string | undefined;
+      previousId: string | undefined, initialized = false;
     const sync = async (u: User | null) => {
       if (!alive) return;
+      const identityChanged = !initialized || previousId !== u?.id;
+      if(!identityChanged)return; // token refresh must not refetch/remount the catalogue
+      initialized = true;
       const current = ++sequence;
-      const identityChanged = previousId !== u?.id;
       if (identityChanged) {
         previousId = u?.id;
         catalogueVersion.current++;
@@ -344,15 +329,14 @@ function AppContent() {
       setUploadingPhoto(false);
     }
   }
-  const switchTab = (next: string) => {
-    if(next==="community"&&tab==="community")setCommunityStack([{screen:"feed"}]);
+  const switchTab = useCallback((next: string) => {
+    if(next==="community"&&activeTab.current==="community")setCommunityStack([{screen:"feed"}]);
+    Keyboard.dismiss();
     setTab(next);
     setBook(null);
     setPublication(null);
     setReader(false);
-    setTopic("");
-    setSchool("");
-  };
+  },[]);
   const cover = (b: Book, large = false) => (
     <BookCover key={b.id + ":" + coverIdentity(b)} book={b} large={large}
       fallbackColor={colors[b.title.charCodeAt(0) % colors.length] || colors[0]}
@@ -401,7 +385,7 @@ function AppContent() {
     [width],
   );
   const tagsStyles = {
-    body: { color: "#352c25", fontSize: 18, lineHeight: 29 },
+    body: { color: palette.ink, fontSize: 17, lineHeight: 27 },
     p: { marginBottom: 16 },
     a: { color: "#8f4632" },
     h1: { fontSize: 27 },
@@ -411,9 +395,96 @@ function AppContent() {
   return (
     <SafeAreaView style={s.safe} edges={["top", "left", "right", "bottom"]}>
       <StatusBar style="dark" />
-      {(!reader || originalOnly) && !(tab==="community"&&!book&&!publication&&communityRoute.screen!=="feed") && <View style={s.top}>
-        {book || publication ? (
-          <>
+      {!repository && !book && !publication && (
+        <View style={s.preview}>
+          <Text style={s.previewText}>
+            {t("mobile.preview")}
+          </Text>
+        </View>
+      )}
+      <View style={s.tabHost}>
+        {mounted("library")&&<TabSlot visible={tab==="library"&&!book&&!publication&&!reader}>
+          <MainBar title={t("nav.library")} onHome={()=>switchTab("library")}/>
+          <LibraryPane books={books} refreshing={refreshing} error={error} load={load} open={setBook}/>
+        </TabSlot>}
+        {mounted("community")&&<TabSlot visible={tab==="community"&&!book&&!publication&&!reader}>
+        <CommunityPane user={user} role={role} me={publicProfile?.id===user?.id?publicProfile:null} profileReady={profileReady}
+          route={communityRoute} navigate={navigateCommunity} back={backCommunity}
+          identity={{name:displayName,avatar:avatarUrl}} reloadProfile={reloadPublicProfile}
+          onLogin={()=>switchTab("account")} onSaveName={updateIdentityName} onChangePhoto={changePhoto} uploadingPhoto={uploadingPhoto}
+          articles={communityArticles} active={tab==="community"&&!book&&!publication&&!reader} openArticle={setPublication}/>
+        </TabSlot>}
+        {mounted("texts")&&<TabSlot visible={tab==="texts"&&!book&&!publication&&!reader}>
+        <MainBar title={t("nav.readings")} onHome={()=>switchTab("library")}/>
+        <ScrollView
+          contentContainerStyle={s.readingList}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={load} />
+          }
+        >
+          {publications
+            .filter((p) =>
+              p.kind === "base_text",
+            )
+            .map((p, i) => (
+              <Pressable
+                key={p.id}
+                style={s.publication}
+                onPress={() => setPublication(p)}
+              >
+                <View style={s.readingIcon}><AppIcon name="book-outline" size={23} color={palette.accent}/></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.category}>
+                    {p.topics.map(topicLabel).join(" · ")}
+                  </Text>
+                  <Text style={s.pubTitle}>{p.title}</Text>
+                  <Text style={s.bookAuthor}>{p.summary}</Text>
+                </View>
+                <AppIcon name="arrow-forward" size={20} color="#914732" />
+              </Pressable>
+            ))}
+          {!publications.some((p) =>
+            p.kind === "base_text",
+          ) && (
+            <View style={s.empty}>
+              <Text style={s.subtitle}>
+                {t("mobile.publicationsSoon")}
+              </Text>
+            </View>
+          )}
+        </ScrollView>
+        </TabSlot>}
+        {mounted("account")&&<TabSlot visible={tab==="account"&&!book&&!publication&&!reader}>
+        <MainBar title={user?t("account.title"):t("nav.accountShort")} onHome={()=>switchTab("library")}/>
+        <AccountPane
+          user={user}
+          role={role}
+          displayName={displayName}
+          profileName={profileName}
+          avatarUrl={avatarUrl}
+          uploadingPhoto={uploadingPhoto}
+          locale={locale}
+          options={options}
+          t={t}
+          setLocale={setLocale}
+          onProfileNameChange={setProfileName}
+          onChangePhoto={changePhoto}
+          onSaveProfile={saveProfile}
+          publicProfile={publicProfile?.id===user?.id?publicProfile:null}
+          onOpenPublicProfile={()=>{if(publicProfile?.id===user?.id&&publicProfile)navigateCommunity({screen:"profile",username:publicProfile.username});}}
+          onLogin={login}
+          onDiscordLogin={discordLogin}
+          onOpenWeb={(route) => void WebBrowser.openBrowserAsync(projectConfig.webUrl.replace(/\/$/,"") + "/#/" + route)}
+          onOpenAdmin={() => {
+            const web = process.env.EXPO_PUBLIC_WEB_URL || projectConfig.webUrl;
+            void WebBrowser.openBrowserAsync(web.replace(/\/$/, "") + "/#/admin");
+          }}
+          onLogout={() => void client?.auth.signOut()}
+        />
+        </TabSlot>}
+        {(book||publication||reader)&&<View style={s.detailLayer}>
+          {(!reader||originalOnly)&&<View style={s.top}>
             <Pressable accessibilityLabel={t("common.back")} onPress={back} style={s.back}>
               <AppIcon name="arrow-back" size={23} color="#352c25"/>
             </Pressable>
@@ -423,20 +494,7 @@ function AppContent() {
                 <AppIcon name="pencil-outline" size={20} color="#8f4632"/>
               </Pressable>
             )}
-          </>
-        ) : (
-          <Pressable accessibilityLabel="Biblioteca da Tipologia — início" onPress={() => switchTab("library")} style={s.brand}>
-            <Image source={require("./assets/brand-symbol.png")} style={s.logo}/>
-          </Pressable>
-        )}
-      </View>}
-      {!repository && !book && !publication && (
-        <View style={s.preview}>
-          <Text style={s.previewText}>
-            {t("mobile.preview")}
-          </Text>
-        </View>
-      )}
+          </View>}
       <ScreenTransition transitionKey={`${reader ? "reader" : "page"}:${book?.id || publication?.id || tab}`}>
       {reader && book ? (
         <SemanticReader key={book.id+":"+originalOnly} book={book} originalOnly={originalOnly} onClose={()=>setReader(false)} />
@@ -529,6 +587,8 @@ function AppContent() {
             customHTMLElementModels={publicationHTMLElementModels}
             renderers={publicationRenderers}
             tagsStyles={tagsStyles}
+            baseStyle={{fontFamily:typography.family}}
+            systemFonts={["sans-serif","serif","monospace",typography.family]}
             ignoredDomTags={["script", "iframe", "object", "embed", "style"]}
             renderersProps={{
               a: {
@@ -546,219 +606,12 @@ function AppContent() {
             role={role}
           />
         </ScrollView>
-      ) : tab === "library" ? (
-        <FlatList
-          key="books"
-          data={visible}
-          numColumns={2}
-          keyExtractor={(b) => b.id}
-          contentContainerStyle={s.catalogue}
-          columnWrapperStyle={{ gap: 20 }}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={load}
-              tintColor="#8f4632"
-            />
-          }
-          ListHeaderComponent={
-            <>
-              <Text style={s.eyebrow}>{t("library.eyebrow")}</Text>
-              <Text style={s.heading}>{t("library.title")}</Text>
-              <Text style={s.subtitle}>
-                {t("library.subtitle")}
-              </Text>
-              <View style={s.search}>
-                <AppIcon name="search-outline" size={21} color="#7c6b57" />
-                <TextInput
-                  placeholder={t("library.searchPlaceholder")}
-                  value={query}
-                  onChangeText={setQuery}
-                  style={s.searchInput}
-                  placeholderTextColor="#8c7e6c"
-                  selectionColor="#bd967c"
-                  cursorColor="#914732"
-                  accessibilityLabel={t("library.searchLabel")}
-                />
-              </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={s.filters}
-              >
-                {[{ id: "", label: t("library.allTopics") }, ...TOPICS].map((t) => (
-                  <Pressable
-                    key={t.id}
-                    onPress={() => {
-                      setTopic(t.id);
-                      setSchool("");
-                    }}
-                    style={[s.filter, topic === t.id && s.filterActive]}
-                  >
-                    <Text
-                      style={[
-                        s.filterText,
-                        topic === t.id && { color: "#fff8ed" },
-                      ]}
-                    >
-                      {t.id ? topicLabelLocalized(t.id, locale) : t.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-              {topic === "socionics" && (
-                <ScrollView horizontal style={{ marginBottom: 18 }}>
-                  {["", ...SCHOOLS].map((sc) => (
-                    <Pressable
-                      key={sc}
-                      onPress={() => setSchool(sc)}
-                      style={[s.filter, school === sc && s.filterActive]}
-                    >
-                      <Text
-                        style={[
-                          s.filterText,
-                          school === sc && { color: "white" },
-                        ]}
-                      >
-                        {sc || t("mobile.allSchools")}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-              )}
-              <View style={s.section}>
-                <Text style={s.sectionHeading}>{t("library.explore")}</Text>
-                <Text style={s.count}>{searching ? "…" : visible.length} {visible.length === 1 ? t("library.bookOne") : t("library.bookMany")}</Text>
-              </View>
-              {error && <Text style={s.error}>{error}</Text>}
-            </>
-          }
-          renderItem={({ item, index }) => (
-            <Pressable
-              entryDelay={index < 6 ? index * 20 : undefined}
-              style={s.bookCard}
-              onPress={() => setBook(item)}
-              accessibilityRole="button"
-              accessibilityLabel={"Ler " + item.title}
-            >
-              {cover(item)}
-              <Text style={s.category}>{topicLabelLocalized(item.topics[0], locale)}</Text>
-              <Text numberOfLines={2} style={s.bookTitle}>
-                {item.title}
-              </Text>
-              <Text style={s.bookAuthor} numberOfLines={1}>
-                {item.authors.join(", ") || t("common.authorPending")}
-              </Text>
-            </Pressable>
-          )}
-          ListEmptyComponent={
-            <View style={s.empty}>
-              {searching ? <ActivityIndicator color="#914732"/> : <Text style={s.subtitle}>{t("mobile.noBooks")}</Text>}
-            </View>
-          }
-          ListFooterComponent={!query.trim() && readingRails.length ? <View style={{paddingTop:18,gap:20}}>
-            <Text style={s.sectionHeading}>{locale === "pt" ? "Ordem de leitura" : locale === "es" ? "Orden de lectura" : "Reading order"}</Text>
-            {readingRails.map(rail => <View key={rail.id}>
-              <Text style={[s.metaValue,{marginBottom:12}]}>{topicLabelLocalized(rail.id,locale)}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:14}}>
-                {rail.steps.map(({position,book:entry}) => <Pressable key={entry.id} style={{width:108}} onPress={() => setBook(entry)}>
-                  {cover(entry)}<Text style={s.category}>{position}. {entry.title}</Text>
-                </Pressable>)}
-              </ScrollView>
-            </View>)}
-          </View> : null}
-        />
-      ) : tab==="community" ? (
-        <CommunityPane user={user} role={role} me={publicProfile?.id===user?.id?publicProfile:null} profileReady={profileReady}
-          route={communityRoute} navigate={navigateCommunity} back={backCommunity}
-          identity={{name:displayName,avatar:avatarUrl}} reloadProfile={reloadPublicProfile}
-          onLogin={()=>switchTab("account")} onSaveName={updateIdentityName} onChangePhoto={changePhoto} uploadingPhoto={uploadingPhoto}
-          articles={publications.filter(p=>p.kind!=="base_text"&&p.status==="published")} openArticle={setPublication}/>
-      ) : tab === "texts" || tab === "articles" ? (
-        <ScrollView
-          contentContainerStyle={s.content}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={load} />
-          }
-        >
-          <Text style={s.eyebrow}>
-            {tab === "texts" ? t("publication.foundations") : t("publication.perspectives")}
-          </Text>
-          <Text style={s.heading}>
-            {tab === "texts" ? t("publication.readings") : t("publication.articles")}
-          </Text>
-          <Text style={s.subtitle}>
-            {tab === "texts"
-              ? t("publication.readingsSubtitle")
-              : t("publication.articlesSubtitle")}
-          </Text>
-          {publications
-            .filter((p) =>
-              tab === "texts" ? p.kind === "base_text" : p.kind !== "base_text",
-            )
-            .map((p, i) => (
-              <Pressable
-                key={p.id}
-                style={s.publication}
-                onPress={() => setPublication(p)}
-              >
-                <Text style={s.pubNumber}>
-                  {String(i + 1).padStart(2, "0")}
-                </Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.category}>
-                    {p.topics.map(topicLabel).join(" · ")}
-                  </Text>
-                  <Text style={s.pubTitle}>{p.title}</Text>
-                  <Text style={s.bookAuthor}>{p.summary}</Text>
-                </View>
-                <AppIcon name="arrow-forward" size={20} color="#914732" />
-              </Pressable>
-            ))}
-          {!publications.some((p) =>
-            tab === "texts" ? p.kind === "base_text" : p.kind !== "base_text",
-          ) && (
-            <View style={s.empty}>
-              <Text style={s.subtitle}>
-                {t("mobile.publicationsSoon")}
-              </Text>
-            </View>
-          )}
-        </ScrollView>
-      ) : (
-        <AccountPane
-          user={user}
-          role={role}
-          displayName={displayName}
-          profileName={profileName}
-          avatarUrl={avatarUrl}
-          uploadingPhoto={uploadingPhoto}
-          locale={locale}
-          options={options}
-          t={t}
-          setLocale={setLocale}
-          onProfileNameChange={setProfileName}
-          onChangePhoto={changePhoto}
-          onSaveProfile={saveProfile}
-          publicProfile={publicProfile?.id===user?.id?publicProfile:null}
-          onOpenPublicProfile={()=>{if(publicProfile?.id===user?.id&&publicProfile)navigateCommunity({screen:"profile",username:publicProfile.username});}}
-          onLogin={login}
-          onDiscordLogin={discordLogin}
-          onOpenWeb={(route) => void WebBrowser.openBrowserAsync(projectConfig.webUrl.replace(/\/$/,"") + "/#/" + route)}
-          onOpenAdmin={() => {
-            const web = process.env.EXPO_PUBLIC_WEB_URL || projectConfig.webUrl;
-            void WebBrowser.openBrowserAsync(web.replace(/\/$/, "") + "/#/admin");
-          }}
-          onLogout={() => void client?.auth.signOut()}
-        />
-      )}
+      ) : null}
       </ScreenTransition>
-      {!reader && <BottomNav selected={tab} onSelect={switchTab} tabs={[
-        { id: "library", label: t("nav.library") },
-        { id: "texts", label: t("nav.readings") },
-        { id: "community", label: c("title") },
-        { id: "account", label: t("nav.accountShort") },
-      ]}/>}
+
+        </View>}
+      </View>
+      {!reader && <BottomNav selected={tab} onSelect={switchTab} tabs={navTabs}/>}
     </SafeAreaView>
   );
 }
@@ -770,20 +623,26 @@ export default function App() {
   );
 }
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#f4eee4" },
+  safe: { flex: 1, backgroundColor: palette.background },
+  tabHost:{flex:1,position:"relative"},
+  detailLayer:{...StyleSheet.absoluteFill,backgroundColor:palette.background,zIndex:1},
+  screenTitle:{...typography.screenTitle,color:palette.ink,flex:1},
+  readingList:{paddingHorizontal:16,paddingBottom:24},
+  readingIcon:{width:44,height:44,borderRadius:12,backgroundColor:palette.selected,alignItems:"center",justifyContent:"center"},
   top: {
-    paddingHorizontal: 20,
-    height: 48,
+    paddingHorizontal: 16,
+    height: 56,
+    borderBottomWidth:StyleSheet.hairlineWidth,borderColor:palette.border,backgroundColor:palette.background,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
   },
-  brand: { flexDirection: "row", alignItems: "center", minHeight: 44, minWidth: 44 },
-  logo: { width: 34, height: 34, resizeMode: "contain" },
+  brand: { flex:1, flexDirection: "row", alignItems: "center", minHeight: 48, gap:12 },
+  logo: { width: 32, height: 32, resizeMode: "contain" },
   googleButton: { backgroundColor: "#fff", borderColor: "#747775", borderWidth: 1, borderRadius: 5, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, padding: 14, marginVertical: 16 },
   googleText: { color: "#1f1f1f", fontSize: 14, fontWeight: "500" },
-  brandTitle: { fontFamily: "serif", fontSize: 21, color: "#352c25" },
-  brandSub: { fontFamily: "serif", fontSize: 14, color: "#665543" },
+  brandTitle: { fontWeight:"600", fontSize: 21, color: "#352c25" },
+  brandSub: { fontWeight:"600", fontSize: 14, color: "#665543" },
   topLabel: { flex: 1, fontSize: 14, fontWeight: "600", color: "#594a3b" },
   back: { padding: 10, marginLeft: -10 },
   user: {
@@ -811,9 +670,9 @@ const s = StyleSheet.create({
     marginBottom: 14,
   },
   heading: {
-    fontFamily:"serif", fontWeight: "400", letterSpacing: -0.5,
-    fontSize: 32,
-    lineHeight: 39,
+    fontWeight:"700", letterSpacing: -0.5,
+    fontSize: 24,
+    lineHeight: 32,
     color: "#352c25",
     marginBottom: 14,
   },
@@ -821,13 +680,13 @@ const s = StyleSheet.create({
     fontSize: 14,
     lineHeight: 22,
     color: "#766b60",
-    marginBottom: 23,
+    marginBottom: 16,
   },
   search: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "#fffaf3",
+    backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: "#d9ccba",
     borderRadius: 6,
@@ -877,7 +736,7 @@ const s = StyleSheet.create({
     marginVertical: 19,
   },
   coverTitle: {
-    fontFamily: "serif",
+    fontWeight:"600",
     fontSize: 21,
     lineHeight: 26,
     color: "#faecd6",
@@ -942,10 +801,11 @@ const s = StyleSheet.create({
     backgroundColor: "#914732",
     padding: 15,
     minHeight: 48,
-    borderRadius: 6,
+    borderRadius: 10,
     marginVertical: 8,
   },
   secondary: {
+    flexDirection:"row",justifyContent:"center",gap:10,
     padding: 14,
     alignItems: "center",
     borderWidth: 1,
@@ -961,20 +821,20 @@ const s = StyleSheet.create({
     flexDirection: "row",
     gap: 16,
     alignItems: "center",
-    paddingVertical: 24,
+    paddingVertical: 14,
     borderBottomWidth: 1,
     borderColor: "#daccb8",
   },
-  pubNumber: { fontSize: 27, fontFamily: "serif", color: "#ac9375" },
+  pubNumber: { fontSize: 27, fontWeight:"600", color: "#ac9375" },
   pubTitle: {
-    fontSize: 22,
-    lineHeight: 29,
+    fontSize: 16,
+    lineHeight: 23,
     fontWeight: "700", letterSpacing: -0.5,
     color: "#352c25",
-    marginVertical: 10,
+    marginVertical: 3,
   },
   account: {
-    backgroundColor: "#fffaf2",
+    backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: "#dbcebc",
     borderRadius: 8,

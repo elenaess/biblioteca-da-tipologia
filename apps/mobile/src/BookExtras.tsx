@@ -1,5 +1,6 @@
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "./Typography";
 import { languageStripeInfo } from "./language-stripe";
 import { useLocale } from "./i18n/LocaleProvider";
 export function discordReadingUrl(book: { title: string; source_title?: string | null; topics: readonly string[] }): string | null {
@@ -24,7 +25,7 @@ export function LanguageStripe({ language }: { language?: string | null }) {
   return (
     <View accessibilityLabel={language?.trim() || (locale === "pt" ? "Idioma não informado" : locale === "es" ? "Idioma no indicado" : "Language not specified")}
       style={{ backgroundColor: color, alignItems: "center", justifyContent: "center",
-        height: 20, paddingHorizontal: 5, borderBottomLeftRadius: 5, borderBottomRightRadius: 5, overflow: "hidden" }}>
+        height: 21, paddingHorizontal: 5, overflow: "hidden" }}>
       <Text numberOfLines={1} style={{ fontSize: 10, fontWeight: "700", color: textColor, letterSpacing: 1 }}>{label}</Text>
     </View>
   );

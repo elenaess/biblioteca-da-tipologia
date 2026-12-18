@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from "react";
-import {Linking,Pressable,Text,View} from "react-native";
+import { Linking, Pressable, View } from "react-native";
+import { Text } from "./Typography";
 import Pdf from "react-native-pdf";
 import {repository} from "./client";
 import type {Book} from "../../../packages/domain/src";

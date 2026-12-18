@@ -1,13 +1,7 @@
 import React from "react";
-import {
-  ActivityIndicator,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "./Typography";
+import { palette, typography } from "./theme";
 import AppIcon from "./AppIcon";
 import type { User } from "@supabase/supabase-js";
 import {
@@ -81,8 +75,6 @@ export default function AccountPane({
 
   return (
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      <Text style={s.eyebrow}>{t("account.eyebrow")}</Text>
-      <Text style={s.heading}>{user ? t("account.title") : t("account.guestTitle")}</Text>
 
       <View style={s.profileCard}>
         {user ? (
@@ -204,21 +196,21 @@ export default function AccountPane({
 
 const s = StyleSheet.create({
   legal:{fontSize:12,color:"#766b60",textDecorationLine:"underline"},
-  content: { padding: 20, paddingTop: 16, paddingBottom: 42 },
+  content: { padding: 16, paddingTop: 12, paddingBottom: 28 },
   eyebrow: { fontSize: 10, color: "#914732", letterSpacing: 2, fontWeight: "700", marginBottom: 12 },
-  heading: { fontSize: 32, fontFamily:"serif", fontWeight: "400", letterSpacing: -0.5, lineHeight: 38, color: "#352c25", marginBottom: 22 },
+  heading: { fontSize: 32, fontWeight:"700", letterSpacing: -0.5, lineHeight: 38, color: "#352c25", marginBottom: 22 },
   profileCard: {
     alignItems: "center",
-    backgroundColor: "#fffaf3",
+    backgroundColor: palette.surface,
     borderWidth: 1,
-    borderColor: "#d9ccba",
+    borderColor: palette.border,
     borderRadius: 12,
-    paddingHorizontal: 20,
-    paddingTop: 24,
-    paddingBottom: 22,
+    paddingHorizontal: 16,
+    paddingTop: 18,
+    paddingBottom: 16,
   },
-  avatarWrap: { width: 104, height: 104, marginBottom: 14 },
-  avatar: { width: 104, height: 104, borderRadius: 52 },
+  avatarWrap: { width: 84, height: 84, marginBottom: 10 },
+  avatar: { width: 84, height: 84, borderRadius: 42 },
   avatarFallback: { backgroundColor: "#eee4d4", alignItems: "center", justifyContent: "center" },
   photoEdit: {
     position: "absolute",
@@ -233,7 +225,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  name: { fontSize: 27, color: "#352c25", marginBottom: 8 },
+  name: { ...typography.title, color: palette.ink, marginBottom: 6, textAlign:"center" },
   roleBadge: {
     backgroundColor: "#e6dccb",
     color: "#67543c",
@@ -246,7 +238,7 @@ const s = StyleSheet.create({
   email: { color: "#766b60", fontSize: 14, lineHeight: 21, textAlign: "center", marginBottom: 20 },
   nameEditor: {
     width: "100%",
-    minHeight: 54,
+    minHeight: 48,
     borderWidth: 1,
     borderColor: "#d3c5b2",
     borderRadius: 8,
@@ -254,7 +246,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     overflow: "hidden",
-    marginBottom: 18,
+    marginBottom: 12,
   },
   confirmName: {
     width: 50,
@@ -302,14 +294,14 @@ const s = StyleSheet.create({
   },
   googleText: { color: "#1f1f1f", fontSize: 14, fontWeight: "500" },
   languageCard: {
-    marginTop: 20,
-    backgroundColor: "#f8f1e7",
+    marginTop: 12,
+    backgroundColor: palette.surface,
     borderWidth: 1,
-    borderColor: "#d9ccba",
+    borderColor: palette.border,
     borderRadius: 12,
     padding: 20,
   },
-  languageTitle: { fontSize: 17, color: "#352c25", fontWeight: "700", textAlign: "center", marginBottom: 5 },
+  languageTitle: { ...typography.section, color: palette.ink, textAlign: "center", marginBottom: 5 },
   languageHint: { color: "#766b60", fontSize: 13, textAlign: "center", lineHeight: 19, marginBottom: 18 },
   languageOptions: { flexDirection: "row", justifyContent: "space-around", alignItems: "flex-start" },
   languageOption: { alignItems: "center", gap: 7, minWidth: 78 },

@@ -34,32 +34,25 @@ export function pdfKey(book: Book): string | null {
     ? JSON.stringify([book.id, book.file_provider || "supabase", book.file_path, book.file_size])
     : null;
 }
+/** Small catalogues should not wait for a bridge call. Rust remains available
+ * for expensive searches as the catalogue grows; results never blank while waiting. */
 export function useCatalogueSearch(books: Book[], query: string, topic: string, school: string) {
-  const raw = useMemo(() => JSON.stringify(books.map(({ id, title, authors, translators, topics, schools }) =>
-    ({ id, title, authors, translators, topics, schools }))), [books]);
-  const [result, setResult] = useState<{ raw: string; query: string; topic: string; school: string; ids: Set<string> | null }>();
-  const native = !!core && !!query.trim();
-  useEffect(() => {
-    if (!core || !native) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      const finish = (ids: Set<string> | null) => {
-        if (active) setResult({ raw, query, topic, school, ids });
-      };
-      void core!.search(raw, query, topic, school).then(value => {
-        finish(value === null ? null : new Set<string>(JSON.parse(value)));
-      }).catch(() => finish(null));
-    }, 70);
-    return () => { active = false; clearTimeout(timer); };
-  }, [raw, query, topic, school, native]);
-  return useMemo(() => {
-    if (!native) return { books: filterBooks(books, query, topic, school), searching: false };
-    const current = result?.raw === raw && result.topic === topic && result.school === school;
-    if (current && result.query === query) {
-      return { books: result.ids ? books.filter(b => result.ids!.has(b.id)) : filterBooks(books, query, topic, school), searching: false };
+  const immediate=useMemo(()=>filterBooks(books,query,topic,school),[books,query,topic,school]);
+  const native=!!core&&books.length>=1200&&!!query.trim();
+  const raw=useMemo(()=>native?JSON.stringify(books.map(({id,title,authors,translators,topics,schools})=>({id,title,authors,translators,topics,schools}))):"",[books,native]);
+  const [result,setResult]=useState<{raw:string;query:string;topic:string;school:string;ids:Set<string>}>();
+  useEffect(()=>{
+    if(!native||!core)return;
+    let alive=true;
+    void core.search(raw,query,topic,school).then(data=>{
+      if(alive&&data!==null)setResult({raw,query,topic,school,ids:new Set<string>(JSON.parse(data))});
+    }).catch(()=>{});
+    return ()=>{alive=false;};
+  },[raw,query,topic,school,native]);
+  return useMemo(()=>{
+    if(native&&result?.raw===raw&&result.query===query&&result.topic===topic&&result.school===school){
+      return {books:books.filter(b=>result.ids.has(b.id)),searching:false};
     }
-    // Keep the previous query's results only while the new search runs; never
-    // keep results from a different catalogue, category or school.
-    return { books: current && result.ids ? books.filter(b => result.ids!.has(b.id)) : [], searching: true };
-  }, [books, raw, query, topic, school, result, native]);
+    return {books:immediate,searching:false};
+  },[native,result,raw,query,topic,school,books,immediate]);
 }

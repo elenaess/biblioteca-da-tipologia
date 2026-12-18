@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, StyleSheet, View } from "react-native";
+import { Text } from "./Typography";
 import { useReducedMotion } from "./Motion";
 
 export default function OrbitLoader({
@@ -83,3 +84,4 @@ const styles = StyleSheet.create({
   staticRow: { flexDirection: "row", gap: 6, paddingVertical: 8 },
   label: { color: "#6e5b42", fontSize: 13 },
 });
+

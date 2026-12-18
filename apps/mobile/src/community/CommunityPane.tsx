@@ -1,9 +1,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator, Alert, Animated, Clipboard, FlatList, Image, KeyboardAvoidingView,
-  Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, ToastAndroid, View,
-  type TextStyle,
-} from "react-native";
+import { ActivityIndicator, Alert, Animated, Clipboard, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, ToastAndroid, View, type TextStyle } from "react-native";
+import { Text, TextInput } from "../Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { MotionPressable, ScreenTransition, useReducedMotion } from "../Motion";
 import { useLocale } from "../i18n/LocaleProvider";
@@ -11,16 +8,17 @@ import { canManage, type Publication, type Role } from "../../../../packages/dom
 import type { User } from "@supabase/supabase-js";
 import * as api from "./api";
 import type { FeedPost, FeedMode, Kind, PublicProfile, Reply, Notification, Report } from "./api";
+import { palette, typography } from "../theme";
 import { useCommunityCopy } from "./copy";
 import type { CommunityRoute } from "./routes";
 import { projectConfig } from "../../../../packages/domain/src/project-config";
 
-const paper = "#f4eee4", card = "#fffaf3", ink = "#352c25", muted = "#786b5c", accent = "#914732", line = "#dfd3c3", tint = "#efe1d2";
+const {background:paper,surface:card,ink,muted,accent,border:line,selected:tint}=palette;
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 const kinds: Record<Kind, IconName> = { post: "chatbubble-outline", article: "document-text-outline", poll: "stats-chart-outline" };
 type Identity = { name: string; avatar: string | null };
 type Props = {
-  user: User | null; role: Role | null; me: PublicProfile | null; profileReady: boolean;
+  active: boolean; user: User | null; role: Role | null; me: PublicProfile | null; profileReady: boolean;
   route: CommunityRoute; navigate: (route: CommunityRoute) => void; back: () => void;
   identity: Identity; reloadProfile: () => Promise<void>; onLogin: () => void;
   onSaveName: (name: string) => Promise<void>; onChangePhoto: () => Promise<void>; uploadingPhoto: boolean;
@@ -121,24 +119,34 @@ const PostCard=memo(function PostCard({post,full,shared,onDelete,onUpdate,onRepl
 
 function FeedList({shared,mode,author,revision=0,header,active=true}: {shared:Shared;mode:FeedMode;author?:string;revision?:number;header?:React.ReactElement;active?:boolean}) {
   const c=useCommunityCopy();const [posts,setPosts]=useState<FeedPost[]>([]),[more,setMore]=useState(false),[loading,setLoading]=useState(true),[failure,setFailure]=useState(false);
-  const generation=useRef(0),pending=useRef(false);const cursor=useRef<FeedPost|undefined>(undefined);const [pulling,setPulling]=useState(false);
+  const generation=useRef(0),pending=useRef(false);const scope=useRef("");const cursor=useRef<FeedPost|undefined>(undefined);const [pulling,setPulling]=useState(false);
   const load=useCallback(async(append=false)=>{if(append&&pending.current)return;const token=++generation.current;pending.current=true;setLoading(true);setFailure(false);try{const page=await api.getFeed(mode,shared.user?.id,author,undefined,append?cursor.current:undefined);if(token!==generation.current)return;setPosts(old=>append?[...old,...page.posts.filter(p=>!old.some(x=>x.id===p.id))]:page.posts);cursor.current=page.posts.at(-1);setMore(page.more)}catch{if(token===generation.current)setFailure(true)}finally{if(token===generation.current){pending.current=false;setLoading(false)}}},[mode,author,shared.user?.id]);
-  useEffect(()=>{setPosts([]);cursor.current=undefined;setMore(false);void load();return()=>{generation.current++;pending.current=false}},[load,revision]);
+  useEffect(()=>{const key=JSON.stringify([mode,author,shared.user?.id]);if(scope.current!==key){scope.current=key;setPosts([]);cursor.current=undefined;setMore(false);}void load();return()=>{generation.current++;pending.current=false}},[load,revision,mode,author,shared.user?.id]);
   const update=useCallback((value:FeedPost)=>setPosts(old=>old.map(p=>p.id===value.id?value:p)),[]);
   const render=useCallback(({item}:{item:FeedPost})=><PostCard post={item} shared={shared} onDelete={()=>setPosts(old=>old.filter(p=>p.id!==item.id))} onUpdate={update}/>,[shared,update]);
-  return <FlatList data={posts} renderItem={render} keyExtractor={p=>p.id} ListHeaderComponent={header} contentContainerStyle={s.list} initialNumToRender={5} maxToRenderPerBatch={5} windowSize={7} updateCellsBatchingPeriod={48} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={pulling} onRefresh={()=>{setPulling(true);void load().finally(()=>setPulling(false))}} tintColor={accent} colors={[accent]}/>} onEndReachedThreshold={0.45} onEndReached={()=>{if(more&&!loading&&!failure)void load(true)}} ListEmptyComponent={<State loading={loading} message={failure?c("error"):c(mode==="following"?"emptyFollowing":"empty")} retry={failure?()=>void load():undefined}/>} ListFooterComponent={posts.length?(loading?<ActivityIndicator color={accent} style={{margin:20}}/>:failure?<State message={c("error")} retry={()=>void load(!!cursor.current)}/>:null):null}/>;
+  return <FlatList data={posts} renderItem={render} keyExtractor={p=>p.id} ListHeaderComponent={header} contentContainerStyle={s.list} initialNumToRender={5} maxToRenderPerBatch={5} windowSize={5} updateCellsBatchingPeriod={24} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={pulling} onRefresh={()=>{setPulling(true);void load().finally(()=>setPulling(false))}} tintColor={accent} colors={[accent]}/>} onEndReachedThreshold={0.45} onEndReached={()=>{if(active&&more&&!loading&&!failure)void load(true)}} ListEmptyComponent={<State loading={loading} message={failure?c("error"):c(mode==="following"?"emptyFollowing":"empty")} retry={failure?()=>void load():undefined}/>} ListFooterComponent={posts.length?(loading?<ActivityIndicator color={accent} style={{margin:20}}/>:failure?<State message={c("error")} retry={()=>void load(!!cursor.current)}/>:null):null}/>;
 }
 function FeedPage({shared,revision,active}: {shared:Shared;revision:number;active:boolean}) {
   const c=useCommunityCopy();const [mode,setMode]=useState<FeedMode>("recent"),[compose,setCompose]=useState(false),[unread,setUnread]=useState(0);
   useEffect(()=>{let alive=true;setUnread(0);if(!shared.me||!active)return;const check=()=>void api.unreadCount(shared.me!.id).then(n=>{if(alive)setUnread(n)}).catch(()=>{});check();const timer=setInterval(check,45000);return()=>{alive=false;clearInterval(timer)}},[shared.me?.id,revision,active]);
   const start=()=>{if(shared.participate())setCompose(true)};
   const openMe=()=>shared.me?goProfile(shared.navigate,shared.me):shared.participate();
-  const header=<View style={s.feedHeader}><View style={s.headingRow}><View style={s.flex}><Text style={s.eyebrow}>{c("eyebrow").toUpperCase()}</Text><Text style={s.heading}>{c("title")}</Text></View><IconButton icon="search-outline" label={c("searchPeople")} onPress={()=>shared.navigate({screen:"people"})}/>{shared.me&&<View><IconButton icon="notifications-outline" label={c("notifications")} onPress={()=>shared.navigate({screen:"notifications"})}/>{unread>0&&<View style={s.dot}/>}</View>}{canManage(shared.role)&&<IconButton icon="shield-checkmark-outline" label={c("moderation")} onPress={()=>shared.navigate({screen:"moderation"})}/>} {shared.user&&<Pressable accessibilityLabel={c("myProfile")} onPress={openMe}><Avatar size={36} uri={shared.identity.avatar} name={shared.identity.name}/></Pressable>}</View>
-    <View style={s.tabs}>{(["recent","following","articles"] as FeedMode[]).map(m=><Pressable key={m} accessibilityRole="tab" accessibilityState={{selected:m===mode}} onPress={()=>m==="following"&&!shared.participate()?undefined:setMode(m)} style={[s.tab,m===mode&&s.tabActive]}><Text style={[s.tabText,m===mode&&s.activeText]}>{c(m)}</Text></Pressable>)}</View>
-    {shared.me?<Pressable accessibilityRole="button" onPress={start} style={s.composer}><Avatar size={36} name={shared.identity.name} uri={shared.identity.avatar}/><View style={s.flex}><Text style={s.muted}>{c("newPost")}</Text><View style={s.composeTypes}>{(["post","article","poll"] as Kind[]).map(k=><Icon key={k} name={kinds[k]} size={17}/>)}</View></View><Icon name="add-circle-outline" color={accent} size={25}/></Pressable>:<View style={s.join}><Text style={[s.muted,s.flex]}>{c(shared.user?"activateHint":"login")}</Text><Button label={c(shared.user?"activate":"signIn")} onPress={()=>{shared.participate()}}/></View>}
+  const toolbar=<View style={s.feedHeader}>
+    <View style={s.headingRow}>
+      <Image source={require("../../assets/brand-symbol.png")} style={{width:27,height:27,resizeMode:"contain"}}/>
+      <Text style={[s.heading,s.flex]} numberOfLines={1}>{c("title")}</Text>
+      <IconButton icon="search-outline" label={c("searchPeople")} onPress={()=>shared.navigate({screen:"people"})}/>
+      {shared.me&&<View><IconButton icon="notifications-outline" label={c("notifications")} onPress={()=>shared.navigate({screen:"notifications"})}/>{unread>0&&<View style={s.dot}/>}</View>}
+      {canManage(shared.role)&&<IconButton icon="shield-checkmark-outline" label={c("moderation")} onPress={()=>shared.navigate({screen:"moderation"})}/>}
+      {shared.user&&<MotionPressable accessibilityLabel={c("myProfile")} onPress={openMe} style={{padding:4}}><Avatar size={31} uri={shared.identity.avatar} name={shared.identity.name}/></MotionPressable>}
+    </View>
+    <View style={s.tabs}>{(["recent","following","articles"] as FeedMode[]).map(m=><MotionPressable key={m} accessibilityRole="tab" accessibilityState={{selected:m===mode}} onPress={()=>m==="following"&&!shared.participate()?undefined:setMode(m)} style={[s.tab,m===mode&&s.tabActive]}><Text style={[s.tabText,m===mode&&s.activeText]}>{c(m)}</Text></MotionPressable>)}</View>
+  </View>;
+  const header=<View style={{gap:10}}>
+    {!shared.me&&<View style={s.join}><Text style={[s.muted,s.flex]}>{c(shared.user?"activateHint":"login")}</Text><Button label={c(shared.user?"activate":"signIn")} onPress={()=>{shared.participate()}}/></View>}
     {mode==="articles"&&shared.articles.length>0&&<View style={s.panel}><Text style={s.sectionTitle}>{c("editorial")}</Text>{shared.articles.map(a=><Pressable key={a.id} onPress={()=>shared.openArticle(a)} style={s.editorial}><Text style={[s.name,s.flex]} numberOfLines={2}>{a.title}</Text><Icon name="chevron-forward" color={accent} size={18}/></Pressable>)}</View>}
   </View>;
-  return <View style={s.flex}><FeedList shared={shared} mode={mode} header={header} revision={revision} active={active}/>{shared.me&&active&&<MotionPressable style={s.fab} accessibilityRole="button" accessibilityLabel={c("newPost")} onPress={start}><Icon name="pencil" size={23} color={card}/></MotionPressable>}{compose&&<EditorSheet visible close={()=>setCompose(false)} submit={async d=>{if(!shared.me)return;try{await api.publishPost(shared.me.id,d);setMode("recent");setCompose(false);shared.changed();ToastAndroid.show(c("published"),ToastAndroid.SHORT)}catch(e){shared.fail(e)}}}/>}</View>;
+  return <View style={s.flex}>{toolbar}<FeedList shared={shared} mode={mode} header={header} revision={revision} active={active}/>{shared.me&&active&&<MotionPressable style={s.fab} accessibilityRole="button" accessibilityLabel={c("newPost")} onPress={start}><Icon name="pencil" size={23} color={card}/></MotionPressable>}{compose&&active&&<EditorSheet visible close={()=>setCompose(false)} submit={async d=>{if(!shared.me)return;try{await api.publishPost(shared.me.id,d);setMode("recent");setCompose(false);shared.changed();ToastAndroid.show(c("published"),ToastAndroid.SHORT)}catch(e){shared.fail(e)}}}/>}</View>;
 }
 function PostPage({shared,id}: {shared:Shared;id:string}) {
   const c=useCommunityCopy();const [post,setPost]=useState<FeedPost|null>(null),[replies,setReplies]=useState<Reply[]>([]),[more,setMore]=useState(false),[body,setBody]=useState(""),[loading,setLoading]=useState(true),[failed,setFailed]=useState(false),[busy,setBusy]=useState(false);const list=useRef<FlatList<Reply>>(null),request=useRef(0),conversationY=useRef(0);
@@ -196,38 +204,39 @@ export default function CommunityPane(props:Props) {
   const participate=useCallback(()=>{if(!props.user){props.onLogin();return false}if(!props.profileReady){void props.reloadProfile();return false;}if(!props.me){props.navigate({screen:"edit"});return false}return true},[props.user,props.me,props.profileReady,props.onLogin,props.navigate,props.reloadProfile]);
   const fail=useCallback((error:unknown)=>{const kind=api.errorKind(error);Alert.alert(c(kind==="generic"?"error":kind))},[c]);
   const changed=useCallback(()=>setRevision(n=>n+1),[]);
-  const shared:Shared={...props,participate,fail,changed};
+  const shared:Shared=useMemo(()=>({...props,participate,fail,changed}),[props,participate,fail,changed]);
   const r=props.route;
-  return <View style={s.flex}><View style={r.screen==="feed"?s.flex:{display:"none"}}><FeedPage shared={shared} revision={revision} active={r.screen==="feed"}/></View>{r.screen!=="feed"&&<ScreenTransition transitionKey={JSON.stringify(r)}>
+  return <View style={s.flex}><View style={r.screen==="feed"?s.flex:{display:"none"}}><FeedPage shared={shared} revision={revision} active={props.active&&r.screen==="feed"}/></View>{r.screen!=="feed"&&<ScreenTransition transitionKey={JSON.stringify(r)}>
       {r.screen==="post"?<PostPage key={r.id} shared={shared} id={r.id}/>:r.screen==="profile"?<ProfilePage key={r.username} shared={shared} username={r.username} revision={revision}/>:r.screen==="edit"?<EditProfile shared={shared}/>:r.screen==="people"?<PeoplePage shared={shared}/>:r.screen==="notifications"?<Notifications shared={shared}/>:<Moderation shared={shared}/>}
     </ScreenTransition>}</View>;
 }
 
 const s=StyleSheet.create({
   flex:{flex:1,minWidth:0}, row:{flexDirection:"row",alignItems:"center",gap:9},
-  list:{paddingHorizontal:14,paddingTop:10,paddingBottom:88,gap:12},
-  iconBtn:{width:38,height:40,alignItems:"center",justifyContent:"center",borderRadius:20},
+  list:{paddingHorizontal:0,paddingTop:6,paddingBottom:76,gap:6},
+  iconBtn:{width:35,height:44,alignItems:"center",justifyContent:"center",borderRadius:20},
   avatar:{backgroundColor:tint,alignItems:"center",justifyContent:"center",overflow:"hidden",flexShrink:0},avatarLetter:{fontWeight:"700",color:accent},
   state:{paddingVertical:32,paddingHorizontal:12,alignItems:"center",gap:13},muted:{fontSize:13,color:muted,lineHeight:19},small:{fontSize:12,color:muted},tiny:{fontSize:10,color:muted},
   name:{fontSize:15,fontWeight:"700",color:ink},body:{fontSize:15,lineHeight:23,color:ink},
   button:{minHeight:40,paddingHorizontal:14,paddingVertical:10,backgroundColor:accent,borderRadius:9,alignItems:"center",justifyContent:"center",flexDirection:"row",gap:7},
   buttonText:{fontSize:13,fontWeight:"700",color:card},quiet:{backgroundColor:card,borderWidth:1,borderColor:line},quietText:{color:accent},disabled:{opacity:.5},activeText:{fontWeight:"700",color:accent},
-  subHeader:{paddingHorizontal:12,height:57,flexDirection:"row",alignItems:"center",gap:8,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:line},subTitle:{fontWeight:"700",fontSize:19,color:ink,flex:1},
-  feedHeader:{gap:12},headingRow:{flexDirection:"row",alignItems:"center",gap:3,paddingVertical:7},eyebrow:{fontSize:9,letterSpacing:1.4,color:accent,fontWeight:"700",marginBottom:5},heading:{fontSize:27,fontFamily:"serif",color:ink,letterSpacing:-.6},
-  tabs:{flexDirection:"row",borderBottomWidth:1,borderColor:line},tab:{flex:1,alignItems:"center",paddingVertical:12,borderBottomWidth:2,borderColor:"transparent"},tabActive:{borderColor:accent},tabText:{fontSize:14,color:muted,fontWeight:"500"},
+  subHeader:{paddingHorizontal:12,height:56,flexDirection:"row",alignItems:"center",gap:8,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:line},subTitle:{fontWeight:"700",fontSize:19,color:ink,flex:1},
+  feedHeader:{backgroundColor:paper},headingRow:{flexDirection:"row",alignItems:"center",gap:5,height:56,paddingHorizontal:10},
+  heading:{...typography.screenTitle,color:ink},
+  tabs:{flexDirection:"row",borderBottomWidth:StyleSheet.hairlineWidth,borderColor:line},tab:{flex:1,alignItems:"center",justifyContent:"center",minHeight:46,borderBottomWidth:2,borderColor:"transparent"},tabActive:{borderColor:accent},tabText:{fontSize:13,color:muted,fontWeight:"600"},
   dot:{position:"absolute",top:4,right:6,width:8,height:8,borderRadius:4,backgroundColor:accent,borderWidth:1,borderColor:paper},
-  composer:{flexDirection:"row",alignItems:"center",gap:12,backgroundColor:card,padding:14,borderRadius:12,borderWidth:1,borderColor:line},composeTypes:{flexDirection:"row",gap:12,marginTop:6},join:{backgroundColor:card,borderRadius:12,padding:14,borderWidth:1,borderColor:line,flexDirection:"row",alignItems:"center",gap:10},
+  composer:{flexDirection:"row",alignItems:"center",gap:12,backgroundColor:card,padding:14,borderRadius:12,borderWidth:1,borderColor:line},composeTypes:{flexDirection:"row",gap:12,marginTop:6},join:{backgroundColor:card,marginHorizontal:14,borderRadius:10,padding:14,borderWidth:1,borderColor:line,flexDirection:"row",alignItems:"center",gap:10},
   fab:{position:"absolute",right:19,bottom:17,width:53,height:53,borderRadius:27,backgroundColor:accent,alignItems:"center",justifyContent:"center",elevation:3},
-  post:{backgroundColor:card,borderColor:line,borderWidth:1,borderRadius:12,paddingHorizontal:14,paddingTop:14,paddingBottom:7,gap:13},postHeader:{flexDirection:"row",alignItems:"center",gap:8},meta:{alignItems:"flex-end",gap:4},
-  postTitle:{fontFamily:"serif",fontSize:20,color:ink,lineHeight:28},read:{flexDirection:"row",alignItems:"center",gap:7},
+  post:{backgroundColor:card,borderColor:line,borderBottomWidth:StyleSheet.hairlineWidth,borderTopWidth:StyleSheet.hairlineWidth,paddingHorizontal:16,paddingTop:13,paddingBottom:5,gap:10},postHeader:{flexDirection:"row",alignItems:"center",gap:8},meta:{alignItems:"flex-end",gap:4},
+  postTitle:{fontWeight:"600",fontSize:20,color:ink,lineHeight:28},read:{flexDirection:"row",alignItems:"center",gap:7},
   actions:{borderTopWidth:StyleSheet.hairlineWidth,borderColor:line,flexDirection:"row",justifyContent:"space-between",alignItems:"center",paddingTop:4},actionsGroup:{flexDirection:"row",alignItems:"center",gap:3},action:{minHeight:42,minWidth:39,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:5},
   poll:{gap:8},vote:{position:"relative",overflow:"hidden",flexDirection:"row",alignItems:"center",gap:8,borderWidth:1,borderColor:line,borderRadius:8,minHeight:44,padding:10},voteSelected:{borderColor:accent},voteBar:{position:"absolute",top:0,bottom:0,left:0,backgroundColor:tint},
-  articleHeading:{fontFamily:"serif",fontSize:20,color:ink},quote:{borderLeftWidth:2,borderLeftColor:accent,paddingLeft:12},
+  articleHeading:{fontWeight:"600",fontSize:20,color:ink},quote:{borderLeftWidth:2,borderLeftColor:accent,paddingLeft:12},
   overlay:{flex:1,justifyContent:"flex-end"},scrim:{position:"absolute",top:0,right:0,bottom:0,left:0,backgroundColor:"#352c2577"},sheet:{maxHeight:"90%",backgroundColor:paper,borderTopLeftRadius:23,borderTopRightRadius:23,paddingTop:8,paddingBottom:14},handle:{width:34,height:4,borderRadius:2,backgroundColor:line,alignSelf:"center"},sheetHeading:{flexDirection:"row",alignItems:"center",paddingHorizontal:18,paddingVertical:8},sheetBody:{padding:16,gap:13,paddingBottom:26},
   typeRow:{flexDirection:"row",gap:8},typeButton:{flex:1,alignItems:"center",gap:6,paddingVertical:12,borderRadius:9,borderWidth:1,borderColor:line},typeActive:{backgroundColor:tint,borderColor:accent},
   input:{minHeight:45,borderWidth:1,borderColor:line,borderRadius:9,backgroundColor:"#fffdf8",paddingHorizontal:12,paddingVertical:10,fontSize:15,color:ink},multiline:{minHeight:100,lineHeight:22},field:{gap:6},label:{color:ink,fontSize:13,fontWeight:"600"},
-  sectionTitle:{fontFamily:"serif",fontSize:17,color:ink},conversation:{flexDirection:"row",gap:9,alignItems:"center",marginTop:9,borderTopWidth:1,borderColor:line,paddingTop:16,paddingBottom:10},replyComposer:{gap:9},reply:{flexDirection:"row",alignItems:"flex-start",gap:9,paddingVertical:12,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:line},
-  profile:{backgroundColor:card,borderRadius:12,borderWidth:1,borderColor:line,padding:18,gap:9},profileMain:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:13},profileName:{fontFamily:"serif",fontSize:26,color:ink},typing:{fontSize:12,fontWeight:"600",color:accent,alignSelf:"flex-start",backgroundColor:tint,borderRadius:6,paddingHorizontal:9,paddingVertical:5},stats:{flexDirection:"row",gap:23,marginTop:7,paddingTop:12,borderTopWidth:StyleSheet.hairlineWidth,borderColor:line},stat:{gap:4},statNumber:{fontSize:16,fontWeight:"700",color:ink},
+  sectionTitle:{fontWeight:"600",fontSize:17,color:ink},conversation:{flexDirection:"row",gap:9,alignItems:"center",marginTop:9,borderTopWidth:1,borderColor:line,paddingTop:16,paddingBottom:10},replyComposer:{gap:9},reply:{flexDirection:"row",alignItems:"flex-start",gap:9,paddingVertical:12,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:line},
+  profile:{backgroundColor:card,borderRadius:10,borderWidth:1,borderColor:line,padding:16,gap:9,marginHorizontal:12},profileMain:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:13},profileName:{fontWeight:"600",fontSize:26,color:ink},typing:{fontSize:12,fontWeight:"600",color:accent,alignSelf:"flex-start",backgroundColor:tint,borderRadius:6,paddingHorizontal:9,paddingVertical:5},stats:{flexDirection:"row",gap:23,marginTop:7,paddingTop:12,borderTopWidth:StyleSheet.hairlineWidth,borderColor:line},stat:{gap:4},statNumber:{fontSize:16,fontWeight:"700",color:ink},
   person:{flexDirection:"row",alignItems:"center",gap:11,paddingVertical:11,paddingHorizontal:8,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:line},search:{flexDirection:"row",alignItems:"center",gap:9,borderWidth:1,borderColor:line,backgroundColor:card,margin:14,borderRadius:10,paddingHorizontal:13,minHeight:48},
-  panel:{backgroundColor:card,borderRadius:12,padding:16,gap:12,borderWidth:1,borderColor:line},editorial:{flexDirection:"row",alignItems:"center",gap:10,borderTopWidth:StyleSheet.hairlineWidth,borderColor:line,paddingTop:9},avatarEdit:{position:"relative"},editBadge:{position:"absolute",right:0,bottom:0,width:29,height:29,borderRadius:15,backgroundColor:accent,borderWidth:2,borderColor:card,alignItems:"center",justifyContent:"center"},danger:{alignItems:"center",paddingVertical:13},
+  panel:{backgroundColor:card,borderRadius:10,padding:16,gap:10,borderWidth:1,borderColor:line,marginHorizontal:12},editorial:{flexDirection:"row",alignItems:"center",gap:10,borderTopWidth:StyleSheet.hairlineWidth,borderColor:line,paddingTop:9},avatarEdit:{position:"relative"},editBadge:{position:"absolute",right:0,bottom:0,width:29,height:29,borderRadius:15,backgroundColor:accent,borderWidth:2,borderColor:card,alignItems:"center",justifyContent:"center"},danger:{alignItems:"center",paddingVertical:13},
 });
