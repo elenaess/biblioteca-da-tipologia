@@ -1,3 +1,6 @@
+import { Sparkles as SerafinaIcon } from "lucide-react";
+import { SerafinaVisit } from "./Morgana";
+import Serafina from "./Morgana";
 import { lazy, Suspense, useEffect, type CSSProperties } from "react";
 import {
   HashRouter,
@@ -56,7 +59,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
   const { locale, t } = useLocale();
   const location = useLocation();
   const isReading = Boolean(matchPath("/livro/:id/ler", location.pathname));
-  const navPaths = ["/", "/textos-base", "/comunidade", "/conta", ...(canManage(role) ? ["/admin"] : [])];
+  const navPaths = ["/", "/textos-base", "/serafina", "/comunidade", "/conta"];
   const activeNav = navPaths.findIndex(path => path === "/" ? location.pathname === "/" : location.pathname === path || location.pathname.startsWith(path + "/"));
   const navStyle = {"--nav-count": navPaths.length, "--nav-index": Math.max(0, activeNav)} as CSSProperties;
   const wordmark = locale === "en" ? "./brand-wordmark-en.png" : locale === "es" ? "./brand-wordmark-es.png" : "./brand-wordmark-pt.png";
@@ -74,11 +77,13 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
           <ShellLink direct={direct} nav end to="/"><LibraryBig size={20} /><span>{t("nav.library")}</span></ShellLink>
           <ShellLink direct={direct} nav to="/textos-base"><BookOpen size={20} /><span>{t("nav.readings")}</span></ShellLink>
           <ShellLink direct={direct} nav to="/comunidade"><UsersRound size={20} /><span>{locale === "en" ? "Community" : locale === "es" ? "Comunidad" : "Comunidade"}</span></ShellLink>
+          <ShellLink direct={direct} nav to="/serafina"><SerafinaIcon size={20}/><span>Serafina</span></ShellLink>
           <ShellLink direct={direct} nav to="/conta"><UserRound size={20} /><span>{t("nav.account")}</span></ShellLink>
           {canManage(role) && <ShellLink direct={direct} nav to="/admin"><ShieldCheck size={20} /><span>{t("nav.admin")}</span></ShellLink>}
           <ShellLink direct={direct} nav to="/apoiar"><Heart size={20} /><span>{t("nav.support")}</span></ShellLink>
         </nav>
       </aside>
+      {!legalDocument && location.pathname === "/" && <SerafinaVisit/>}
       <div className="main-shell">
         <header className="site-header">
           <ShellLink direct={direct} className="header-brand" to="/" label={t("nav.library")}>
@@ -91,16 +96,17 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
           <nav className="header-nav" aria-label={t("nav.library")} data-active={activeNav >= 0} style={navStyle}>
             <ShellLink direct={direct} nav end to="/"><LibraryBig size={20} /><span>{t("nav.library")}</span></ShellLink>
             <ShellLink direct={direct} nav to="/textos-base"><BookOpen size={20} /><span>{t("nav.readings")}</span></ShellLink>
+            <ShellLink direct={direct} nav to="/serafina" className="sf-nav-chat sf-orb-link" label="Conversar com Serafina"><span className="sf-nav-orb" aria-hidden="true"/></ShellLink>
             <ShellLink direct={direct} nav to="/comunidade"><UsersRound size={20} /><span>{locale === "en" ? "Community" : locale === "es" ? "Comunidad" : "Comunidade"}</span></ShellLink>
             <ShellLink direct={direct} nav to="/conta"><UserRound size={20} /><span>{t("nav.account")}</span></ShellLink>
-            {canManage(role) && <ShellLink direct={direct} nav to="/admin"><ShieldCheck size={20} /><span>{t("nav.admin")}</span></ShellLink>}
+
           </nav>
           <ShellLink direct={direct} className="account-link" to="/conta" label={t("nav.account")}>
             <span>{(profile?.display_name || user?.user_metadata.full_name)?.split(" ")[0] || t("account.continueGoogle")}</span>
             <div className="avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" referrerPolicy="no-referrer" /> : <UserRound size={18} />}</div>
           </ShellLink>
         </header>
-        {preview && !legalDocument && (
+        {preview && !legalDocument && location.pathname!=="/serafina" && (
           <div className="preview-banner">
             <span>{t("mobile.preview")}</span>
             <span>{t("library.subtitle")}</span>
@@ -110,6 +116,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
         <main id="main" tabIndex={-1} key={location.pathname} className="route-content">
           <Suspense fallback={<div className="empty">{t("common.loading")}</div>}>
             <Routes>
+              <Route path="/serafina" element={<Serafina/>} />
               <Route path="/" element={<Library />} />
               <Route path="/privacidade" element={<LegalPage kind="privacidade"/>} />
               <Route path="/termos" element={<LegalPage kind="termos"/>} />
@@ -139,10 +146,12 @@ export default function App({ legalDocument }: { legalDocument?: LegalKind }) {
   const content = <>
     <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); document.getElementById("main")?.focus(); document.getElementById("main")?.scrollIntoView(); }}>{t("book.backLibrary")}</a>
     <Layout legalDocument={legalDocument}/>
-    {!legalDocument && <AppDownload/>}
+    {!legalDocument && <SiteDownload/>}
   </>;
   return <LibraryProvider>{legalDocument
     ? <MemoryRouter initialEntries={["/" + legalDocument]}>{content}</MemoryRouter>
     : <HashRouter>{content}</HashRouter>}
   </LibraryProvider>;
 }
+
+function SiteDownload(){const loc=useLocation();return loc.pathname==="/serafina"?null:<AppDownload/>}

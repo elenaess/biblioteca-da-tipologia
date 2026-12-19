@@ -6,6 +6,9 @@ import { LocaleProvider } from "./i18n/LocaleContext";
 import "./styles.css";
 import "./i18n/i18n.css";
 import "./interface-polish.css";
+if (/^[/](serafina|morgana)[/]?$/.test(location.pathname)) {
+  history.replaceState(history.state, "", "/" + location.search + (location.hash || "#/serafina"));
+}
 const legal = legalRoute(window.location.pathname);
 if (legal) {
   const base = document.createElement("base");
