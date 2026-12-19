@@ -1,3 +1,4 @@
+import { client } from "./context";
 import { Link as SfLink } from "react-router-dom";
 import {useSerafinaAudio} from "./useSerafinaAudio";
 import { RotateCcw, ArrowLeft as SfBack, X as SfClose } from "lucide-react";
@@ -74,9 +75,18 @@ export default function Serafina() {
     setError("");
 
     try {
+      const { data: { session } } = await client.auth.getSession();
+
+      if (!session?.access_token) {
+        throw new Error("Hihihi! Entre na Biblioteca para conversar comigo.");
+      }
+
       const response = await fetch("/api/morgana", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + session.access_token
+        },
         body: JSON.stringify({ speak:narrator.enabled.current, messages: next.slice(-21) })
       });
 

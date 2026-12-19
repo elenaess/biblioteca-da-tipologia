@@ -365,6 +365,38 @@ export async function onRequestPost({ request, env }) {
     if(origin && origin!==new URL(request.url).origin)return bad("Origem inválida.",403);
     if(!request.headers.get("content-type")?.startsWith("application/json"))return bad("Use JSON.",415);
     if(Number(request.headers.get("content-length"))>300000)return bad("Relato longo demais.",413);
+
+    const token = request.headers.get("Authorization");
+
+    if (!token || !token.startsWith("Bearer ")) {
+      return bad("Entre na Biblioteca para conversar com Serafina.",401);
+    }
+
+    if (!env.SUPABASE_PUBLISHABLE_KEY) {
+      return bad("Autenticação temporariamente indisponível.",503);
+    }
+
+    const authResponse = await fetch(
+      "https://ghendeqnxybayhzhsjgz.supabase.co/auth/v1/user",
+      {
+        headers: {
+          "apikey": env.SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": token
+        },
+        signal: AbortSignal.timeout(10000)
+      }
+    );
+
+    if (!authResponse.ok) {
+      return bad("Sessão inválida ou expirada.",401);
+    }
+
+    const user = await authResponse.json();
+
+    if (!user.id || user.is_anonymous) {
+      return bad("Faça login na Biblioteca.",401);
+    }
+
     const body = await request.json();
     if(!Array.isArray(body?.messages) || body.messages.length>21)return bad("Histórico inválido.",400);
     if(limited(request,body.speak===true))return bad("Muitas mensagens. Aguarde um minuto ou desligue a leitura.",429);
