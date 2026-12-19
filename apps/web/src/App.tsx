@@ -25,7 +25,7 @@ Heart,
 import { LibraryProvider, useLibrary } from "./context";
 import { canManage } from "../../../packages/domain/src";
 import { useLocale } from "./i18n/LocaleContext";
-import AppDownload from "./AppDownload";
+
 import Library from "./pages/Library";
 import Book from "./pages/Book";
 import { Publications, PublicationDetail } from "./pages/Publications";
@@ -146,12 +146,10 @@ export default function App({ legalDocument }: { legalDocument?: LegalKind }) {
   const content = <>
     <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); document.getElementById("main")?.focus(); document.getElementById("main")?.scrollIntoView(); }}>{t("book.backLibrary")}</a>
     <Layout legalDocument={legalDocument}/>
-    {!legalDocument && <SiteDownload/>}
+
   </>;
   return <LibraryProvider>{legalDocument
     ? <MemoryRouter initialEntries={["/" + legalDocument]}>{content}</MemoryRouter>
     : <HashRouter>{content}</HashRouter>}
   </LibraryProvider>;
 }
-
-function SiteDownload(){const loc=useLocation();return loc.pathname==="/serafina"?null:<AppDownload/>}

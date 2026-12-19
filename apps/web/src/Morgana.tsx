@@ -14,6 +14,12 @@ type Message = {
 };
 
 export default function Serafina() {
+  useEffect(() => {
+    try {
+      localStorage.setItem("sf-visit-hidden", "1");
+    } catch {}
+  }, []);
+
   const { profile } = useLibrary();
   const displayName = profile?.display_name?.trim().slice(0, 80) || "";
   const [greetingIndex] = useState(() => Math.floor(Math.random() * 5));
@@ -557,7 +563,7 @@ export function SerafinaVisit(){
     const screen=matchMedia("(max-width: 650px)");
     function sync(){
       let hidden=false;
-      try { hidden=sessionStorage.getItem(hideKey)==="1" } catch {}
+      try { hidden=localStorage.getItem(hideKey)==="1" } catch {}
       setShow(screen.matches && !hidden);
     }
     sync();
@@ -577,7 +583,7 @@ export function SerafinaVisit(){
     return ()=>window.clearTimeout(t);
   },[leaving]);
   function hide(left=false){
-    try {sessionStorage.setItem(hideKey,"1")}catch{}
+    try {localStorage.setItem(hideKey,"1")}catch{}
     setLeaving(true);
     setDx((left?-1:1)*window.innerWidth);
   }
