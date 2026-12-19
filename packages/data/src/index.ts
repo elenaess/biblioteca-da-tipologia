@@ -372,7 +372,7 @@ export class Repository {
     }
     const { data, error } = await this.client.storage
       .from("library-files")
-      .createSignedUrl(book.file_path, 300);
+      .createSignedUrl(book.file_path, 3600);
     if (error) throw error;
     return data.signedUrl;
   }

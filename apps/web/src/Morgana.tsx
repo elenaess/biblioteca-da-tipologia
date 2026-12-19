@@ -77,11 +77,13 @@ export default function Serafina() {
   const [historyReady, setHistoryReady] = useState(false);
 
   useEffect(() => {
+    if (!client) return;
+    const db = client;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
 
     const { data: { subscription } } =
-      client.auth.onAuthStateChange((_event, session) => {
+      db.auth.onAuthStateChange((_event, session) => {
         const owner = session?.user.id ?? null;
         if (owner === historyOwner.current && owner) return;
 
@@ -98,7 +100,7 @@ export default function Serafina() {
         if (!owner) return;
 
         timer = setTimeout(async () => {
-          const { data, error } = await client
+          const { data, error } = await db
             .from("serafina_chats")
             .select("messages")
             .eq("user_id", owner)
@@ -127,6 +129,7 @@ export default function Serafina() {
   }, []);
 
   async function saveHistory(items: Message[], owner: string) {
+    if (!client) throw new Error("Biblioteca indisponível.");
     const trimmed = items.slice(-100);
 
     while (
@@ -150,6 +153,10 @@ export default function Serafina() {
 
   const narrator=useSerafinaAudio();
   async function send() {
+    if (!client) {
+      setError("Biblioteca indisponível.");
+      return;
+    }
     if (!input.trim() || busy || sending.current || wanted.current) return;
     if (!historyReady || !historyOwner.current) {
       setError("Entre na Biblioteca ou aguarde seu histórico carregar.");

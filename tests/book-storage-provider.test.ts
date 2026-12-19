@@ -20,7 +20,7 @@ test("legacy and R2 originals use the correct storage providers", async () => {
   assert.equal(await repo.pdfUrl({ ...old, file_provider: "supabase" }), "legacy");
   assert.equal(await repo.pdfUrl({ ...old, file_provider: "r2" }), "r2");
   assert.deepEqual(calls, [
-    ["library-files", "a/b.pdf", 300], ["library-files", "a/b.pdf", 300],
+    ["library-files", "a/b.pdf", 3600], ["library-files", "a/b.pdf", 3600],
     ["book-storage", {action: "read", bookId: "a"}],
   ]);
 });

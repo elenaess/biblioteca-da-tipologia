@@ -48,7 +48,6 @@ function Viewer({ book }: { book: Book }) {
   useEffect(() => {
     let alive = true,
       task: ReturnType<typeof getDocument> | undefined;
-    const controller = new AbortController();
     void (async () => {
       try {
         if (!repository)
@@ -58,11 +57,13 @@ function Viewer({ book }: { book: Book }) {
         const signed = await repository.pdfUrl(book);
         if (!alive) return;
         setUrl(signed);
-        const response = await fetch(signed, { signal: controller.signal });
-        if (!response.ok) throw Error("Não foi possível carregar o arquivo.");
-        const data = new Uint8Array(await response.arrayBuffer());
-        if (!alive) return;
-        task = getDocument({ data });
+        task = getDocument({
+          url: signed,
+          disableRange: false,
+          disableStream: true,
+          disableAutoFetch: true,
+          rangeChunkSize: 262144,
+        });
         const document = await task.promise;
         const first = (await document.getPage(1)).getViewport({ scale: 1 });
         if (alive) { setRatio(first.height / first.width); setDoc(document); }
@@ -75,7 +76,6 @@ function Viewer({ book }: { book: Book }) {
     })();
     return () => {
       alive = false;
-      controller.abort();
       void task?.destroy();
     };
   }, [book.file_path]);

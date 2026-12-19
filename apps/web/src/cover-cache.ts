@@ -112,7 +112,7 @@ export async function warmCoverCache(books: Book[]) {
   try {
     const cache = await caches.open(CACHE_NAME);
     const derivative = await caches.open(ADJUSTED_CACHE);
-    const queue = candidates(books);
+    const queue = candidates(books.slice(0, 16));
     let index = 0;
     await Promise.all(Array.from({ length: 4 }, async () => {
       while (index < queue.length) {
