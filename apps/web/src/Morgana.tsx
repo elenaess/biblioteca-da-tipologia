@@ -1,4 +1,4 @@
-import { client } from "./context";
+import { client, useLibrary } from "./context";
 import { Link as SfLink } from "react-router-dom";
 import {useSerafinaAudio} from "./useSerafinaAudio";
 import { RotateCcw, ArrowLeft as SfBack, X as SfClose } from "lucide-react";
@@ -14,6 +14,18 @@ type Message = {
 };
 
 export default function Serafina() {
+  const { profile } = useLibrary();
+  const displayName = profile?.display_name?.trim().slice(0, 80) || "";
+  const [greetingIndex] = useState(() => Math.floor(Math.random() * 5));
+
+  const greetings = [
+    `Eae, ${displayName}! Tudo bem?`,
+    `Hihihi! ${displayName} chegou ao Oráculo!`,
+    `Ora, ora, ${displayName}!`,
+    `Piririm, piririm! O Oráculo te espera, ${displayName}!`,
+    `Que bom te ver, ${displayName}!`
+  ];
+
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -348,7 +360,7 @@ export default function Serafina() {
             <span className="sf-eyebrow">
               <Sparkles size={13}/> ROBOZINHA AJUDANTE
             </span>
-            <h2>Oi, sou a Serafina.</h2>
+            <h2>{displayName ? greetings[greetingIndex] : "Oi, sou a Serafina."}</h2>
             <p>Há muito a descobrir sobre quem somos.
             Que tal começarmos por você?</p>
             <div className="sf-topics">
