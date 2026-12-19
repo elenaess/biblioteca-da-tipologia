@@ -1,0 +1,28 @@
+name: Testes do bot Discord
+on:
+  pull_request:
+    paths:
+      - 'apps/discord-bot/**'
+      - '.github/workflows/discord-bot.yml'
+  push:
+    branches: ['feature/discord-biblioteca']
+    paths:
+      - 'apps/discord-bot/**'
+      - '.github/workflows/discord-bot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/discord-bot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --workspaces=false
+      - run: node --check src/index.mjs && node --check src/publisher.mjs
+      - run: npm test
