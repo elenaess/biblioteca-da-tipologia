@@ -273,7 +273,8 @@ function AppContent() {
       }
       await catalogue;
     };
-    const { data } = client.auth.onAuthStateChange((_event, session) => {
+    const { data } = client.auth.onAuthStateChange((event, session) => {
+      if (event === "TOKEN_REFRESHED") return;
       setTimeout(() => void sync(session?.user || null), 0);
     });
     return () => {
