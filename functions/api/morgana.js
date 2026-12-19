@@ -431,20 +431,20 @@ export async function onRequestPost({ request, env }) {
       total+=messages[i].content.length;
       if(total>26000){messages.splice(0,i+1);break;}
     }
-    const primary = chooseModel(messages);
-    const secondary =
-      primary === "gemini" ? "qwen" : "gemini";
+    const primary = env.GROQ_API_KEY ? "groq" : "gemini";
+    const providers = { groq, gemini, qwen };
+    const order = env.GROQ_API_KEY
+      ? ["groq", "gemini", "qwen"]
+      : ["gemini", "qwen"];
 
-    const providers = { gemini, qwen };
-
-    for (const model of [primary, secondary]) {
+    for (const model of order) {
       try {
         const answer =
           await providers[model](env, messages);
 
         const text=concise(answer,messages);
         let audio=null; let audioProvider=null;
-        if(body.speak===true && env.GEMINI_API_KEY){
+        if(body.speak===true && (env.GEMINI_API_KEY || env.FISH_API_KEY)){
           try {
             
             const result = await synthesizeWithFishFallback(text, env);
@@ -546,4 +546,50 @@ async function synthesizeWithFishFallback(text, env) {
     console.warn("Fish Audio indisponível");
     return {audio:null, provider:null};
   }
+}
+
+
+async function groq(env, messages) {
+  if (!env.GROQ_API_KEY) {
+    throw new Error("Groq indisponível");
+  }
+
+  const response = await fetch(
+    "https://api.groq.com/openai/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + env.GROQ_API_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "openai/gpt-oss-120b",
+        messages: [
+          {
+            role: "system",
+            content: analyticalGuidance(messages)
+          },
+          ...messages
+        ],
+        reasoning_effort: "medium",
+        max_completion_tokens: 4096,
+        stream: false
+      }),
+      signal: AbortSignal.timeout(35000)
+    }
+  );
+
+  if (!response.ok) {
+    console.warn("Groq HTTP:", response.status);
+    throw new Error("Groq indisponível");
+  }
+
+  const data = await response.json();
+  const answer = data.choices?.[0]?.message?.content;
+
+  if (typeof answer !== "string" || !answer.trim()) {
+    throw new Error("Resposta vazia da Groq");
+  }
+
+  return answer.trim();
 }
