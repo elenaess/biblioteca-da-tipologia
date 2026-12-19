@@ -151,13 +151,18 @@ class SerafinaModule : Module() {
  }
 
  AsyncFunction("play"){ data:String ->
-      require(data.length<8000001 && data.startsWith("UklG"))
+      require(data.isNotEmpty() && data.length<8000001)
+      val generation = speechGeneration.incrementAndGet()
       val bytes=Base64.decode(data,Base64.DEFAULT)
+      require(bytes.size >= 4)
+      val wav = data.startsWith("UklG")
+      val mp3 = (bytes[0].toInt() == 73 && bytes[1].toInt() == 68 && bytes[2].toInt() == 51) || ((bytes[0].toInt() and 255) == 255 && (bytes[1].toInt() and 224) == 224)
+      require(wav || mp3)
       val ctx=appContext.reactContext ?: throw IllegalStateException()
       ui.post {
-        if(!listening)try{
+        if(!listening && speechGeneration.get() == generation)try{
           releaseAudio()
-          val file=File.createTempFile("sf-", ".wav",ctx.cacheDir)
+          val file=File.createTempFile("sf-", if(wav) ".wav" else ".mp3",ctx.cacheDir)
           audioFile=file
           file.writeBytes(bytes)
           val p=MediaPlayer()

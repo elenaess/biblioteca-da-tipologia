@@ -2,7 +2,7 @@
   "expo": {
     "name": "Biblioteca da Tipologia",
     "slug": "biblioteca-da-tipologia",
-    "version": "2.4.6",
+    "version": "2.4.7",
     "scheme": [
       "bibliotecadatipologia",
       "bibliotecatipologia"
@@ -13,7 +13,7 @@
     "android": {
       "package": "br.org.bibliotecadatipologia",
       "softwareKeyboardLayoutMode": "resize",
-      "versionCode": 18,
+      "versionCode": 19,
       "adaptiveIcon": {
         "foregroundImage": "./assets/app-icon-foreground.png",
         "backgroundColor": "#f4eee4"

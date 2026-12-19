@@ -4,6 +4,8 @@ import {requireOptionalNativeModule} from "expo";
 import Svg,{Circle,Ellipse,Path,Defs,RadialGradient,Stop,Rect} from "react-native-svg";
 import {Feather} from "@expo/vector-icons";
 import {useReducedMotion} from "./Motion";
+import {client} from "./client";
+import {Alert} from "react-native";
 
 const voice=requireOptionalNativeModule<any>("SerafinaVoice");
 type Msg={role:"user"|"assistant";content:string};
@@ -40,6 +42,53 @@ export default function Serafina({active,back}:{active:boolean;back:()=>void}){
  const [items,setItems]=useState<Msg[]>([]),[draft,setDraft]=useState(""),[partial,setPartial]=useState(""),[busy,setBusy]=useState(false),[reading,setReading]=useState(false),[mic,setMic]=useState(false),[err,setErr]=useState("");
  const list=useRef<ScrollView>(null),running=useRef<AbortController|null>(null),open=useRef(active),speaking=useRef(false),listening=useRef(false),pending=useRef("");
  open.current=active;
+ const owner=useRef<string|null>(null), epoch=useRef(0), readyRef=useRef(false), audioFallback=useRef(""), revision=useRef<string|null>(null);
+ const [ready,setReady]=useState(false);
+ useEffect(()=>{
+  if(!active||!client)return;
+  let alive=true; let timer:ReturnType<typeof setTimeout>;
+  const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{
+   const uid=session?.user.id??null;
+   if(event!=="INITIAL_SESSION"&&uid===owner.current)return;
+   const generation=++epoch.current;
+   owner.current=uid;revision.current=null;readyRef.current=false;setReady(false);
+   running.current?.abort();voice?.stop();audioFallback.current="";
+   setItems([]);setDraft("");setErr("");stop(false);clearTimeout(timer);
+   if(!uid){setErr("Entre na Biblioteca para conversar comigo.");return;}
+   timer=setTimeout(async()=>{
+    try{
+     const {data,error}=await client!.from("serafina_chats").select("messages,updated_at").eq("user_id",uid).maybeSingle();
+     if(error)throw error;
+     if(!alive||epoch.current!==generation)return;
+     revision.current=data?.updated_at??null;
+     setItems(Array.isArray(data?.messages)?data.messages.filter((m:any)=>m&&(m.role==="user"||m.role==="assistant")&&typeof m.content==="string").slice(-100):[]);
+     readyRef.current=true;setReady(true);
+    }catch{if(alive&&epoch.current===generation)setErr("Não consegui recuperar seu histórico. Reabra a Serafina.");}
+   },0);
+  });
+  return ()=>{alive=false;clearTimeout(timer);subscription.unsubscribe();epoch.current++;owner.current=null;readyRef.current=false;running.current?.abort();audioFallback.current="";};
+ },[active]);
+ async function saveHistory(messages:Msg[],uid:string){
+  const trimmed=messages.slice(-100);
+  while(trimmed.length&&encodeURIComponent(JSON.stringify(trimmed)).replace(/%[0-9A-F]{2}/gi,"x").length>140000)trimmed.shift();
+  const previous=revision.current,generation=epoch.current;
+  const stamp=new Date(Math.max(Date.now(),previous?Date.parse(previous)+1:0)).toISOString();
+  const query=previous===null
+   ? client!.from("serafina_chats").insert({user_id:uid,messages:trimmed,updated_at:stamp})
+   : client!.from("serafina_chats").update({messages:trimmed,updated_at:stamp}).eq("user_id",uid).eq("updated_at",previous);
+  const {data,error}=await query.select("updated_at").maybeSingle();
+  if(error||!data)throw Error("Histórico alterado ou indisponível");
+  if(epoch.current===generation)revision.current=data.updated_at;
+  return trimmed;
+ }
+ async function resetHistory(){
+  const uid=owner.current,generation=epoch.current;
+  if(!uid||!readyRef.current||running.current)return;
+  const task=new AbortController();running.current=task;setBusy(true);
+  try{await saveHistory([],uid);if(epoch.current===generation){stop(false);setItems([]);setDraft("");setErr("");}}
+  catch{if(epoch.current===generation)setErr("Não consegui apagar seu histórico. Reabra a Serafina para sincronizar antes de tentar novamente.");}
+  finally{if(running.current===task){running.current=null;setBusy(false);}}
+ }
  function stop(keep=true){
   listening.current=false;voice?.stop();setMic(false);
   const p=pending.current;
@@ -49,7 +98,11 @@ export default function Serafina({active,back}:{active:boolean;back:()=>void}){
  useEffect(()=>{
   if(!active)return;
   const sub=voice?.addListener("speech",({kind,text}:{kind:string;text:string})=>{
-   if(kind==="audioError"){setErr("Áudio indisponível.");return}
+   if(kind==="audioError"){
+    const text=audioFallback.current;audioFallback.current="";
+    if(text&&speaking.current&&open.current){try{voice.speakLocal(text);return}catch{}}
+    setErr("Áudio indisponível.");return
+   }
    if(!listening.current)return;
    if(kind==="partial"){pending.current=text;setPartial(text)}
    if(kind==="final"){const v=text||pending.current;setDraft(d=>(d+" "+v).trim().slice(0,12000));pending.current="";setPartial("")}
@@ -69,31 +122,43 @@ export default function Serafina({active,back}:{active:boolean;back:()=>void}){
   Keyboard.dismiss();setErr("");listening.current=true;setMic(true);voice.listen()
  }
  async function send(){
-  if(!draft.trim()||running.current||listening.current)return;
+  if(!draft.trim()||running.current||listening.current||!readyRef.current||!owner.current||!client)return;
+  const uid=owner.current,generation=epoch.current;
+  audioFallback.current="";
   const next:Msg[]=[...items,{role:"user",content:draft.trim()}];
   const task=new AbortController();running.current=task;
-  const timer=setTimeout(()=>task.abort(),70000);
+  const timer=setTimeout(()=>task.abort(),180000);
   voice?.stop();setBusy(true);setErr("");setDraft("");setItems(next);
   try{
-   const res=await fetch("https://bibliotecadatipologia.pages.dev/api/morgana",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:next.slice(-21),speak:false}),signal:task.signal});
+   const {data:{session}}=await client.auth.getSession();
+   if(!session?.access_token||session.user.id!==uid||epoch.current!==generation)throw Error();
+   const res=await fetch("https://bibliotecadatipologia.pages.dev/api/morgana",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({messages:next.slice(-21),speak:speaking.current}),signal:task.signal});
    if(!res.ok)throw Error();
    const data=await res.json();
    if(!data.answer||typeof data.answer!=="string")throw Error();
-   setItems([...next,{role:"assistant",content:data.answer}]);
+   if(epoch.current!==generation)return;
+   const completed:Msg[]=[...next,{role:"assistant",content:data.answer}];
+   setItems(completed.slice(-100));
+   try{const saved=await saveHistory(completed,uid);if(epoch.current!==generation)return;setItems(saved);}
+   catch{if(epoch.current!==generation)return;setErr("Resposta recebida, mas o histórico não foi salvo. Copie a resposta se desejar e reabra a Serafina para sincronizar.");}
    if(reading&&speaking.current&&open.current&&AppState.currentState==="active"){
      try {
-       if(!voice?.speakLocal)throw Error();
+       if(data.audio&&typeof data.audio==="string"&&voice?.play){
+        audioFallback.current=data.answer;
+        try{await voice.play(data.audio);return;}catch{audioFallback.current="";}
+     }
+     if(!voice?.speakLocal)throw Error();
        voice.speakLocal(data.answer);
      }catch{
        setErr("Não consegui iniciar a voz neural.");
      }
    }
-  }catch{setItems(items);setDraft(d=>[draft,d].filter(Boolean).join(" "));setErr("Não consegui responder. Confira a conexão e tente de novo.")}
-  finally{clearTimeout(timer);running.current=null;setBusy(false)}
+  }catch{if(epoch.current!==generation)return;setItems(items);setDraft(d=>[draft,d].filter(Boolean).join(" "));setErr("Não consegui responder. Confira a conexão e tente de novo.")}
+  finally{clearTimeout(timer);if(running.current===task){running.current=null;setBusy(false)}}
  }
  return <View style={{flex:1,backgroundColor:"#f4eee4"}}>
  <View style={s.row}><Pressable onPress={back} style={s.action}><Feather name="arrow-left" size={16} color={brown}/><Text style={s.link}>Voltar à biblioteca</Text></Pressable>
- <Pressable disabled={busy} style={s.action} onPress={()=>{stop(false);setItems([]);setDraft("");setErr("")}}><Feather name="rotate-ccw" color={brown} size={15}/><Text style={s.link}>Resetar chat</Text></Pressable></View>
+ <Pressable disabled={busy||!ready} style={s.action} onPress={()=>Alert.alert("Resetar chat","Apagar toda a conversa com Serafina?",[{text:"Cancelar",style:"cancel"},{text:"Apagar",style:"destructive",onPress:()=>void resetHistory()}])}><Feather name="rotate-ccw" color={brown} size={15}/><Text style={s.link}>Resetar chat</Text></Pressable></View>
  <ScrollView ref={list} onLayout={()=>{if(active)list.current?.scrollToEnd({animated:false})}} onContentSizeChange={()=>{if(active)list.current?.scrollToEnd({animated:false})}} keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={{padding:16,flexGrow:1}}>
  {!items.length&&<View style={{flex:1,justifyContent:"center",alignItems:"center",gap:9}}><Witch/><Text style={{fontSize:11,letterSpacing:2,color:brown}}>ROBOZINHA AJUDANTE</Text><Text style={{fontSize:27,fontFamily:"serif",color:"#654532"}}>Oi, sou a Serafina.</Text>
  {["Quero descobrir meu eneatipo","Quero entender a Psicossofia","Quero conversar sobre mim"].map(x=><Pressable key={x} onPress={()=>setDraft(x)} style={s.chip}><Text style={s.link}>{x}</Text></Pressable>)}</View>}
@@ -105,9 +170,9 @@ export default function Serafina({active,back}:{active:boolean;back:()=>void}){
  <TextInput placeholder="O que passa pela sua mente?" placeholderTextColor="#887563" multiline maxLength={12000} value={draft} onChangeText={setDraft} style={[s.text,{maxHeight:106,minHeight:40,paddingHorizontal:12}]}/>
  <View style={s.row}>
  <Pressable disabled={busy} accessibilityLabel={mic?"Parar ditado":"Ditar"} onPress={dictate} style={s.action}><Feather name={mic?"square":"mic"} size={21} color={brown}/></Pressable>
- <Pressable accessibilityLabel="Ler em voz alta" accessibilityState={{selected:reading}} disabled={mic} onPress={()=>{if(reading)voice?.stop();speaking.current=!reading;setReading(!reading)}} style={[s.action,{marginRight:"auto",marginLeft:18}]}><Feather name={reading?"volume-2":"volume-x"} size={23} color={brown}/></Pressable>
- <Pressable accessibilityLabel="Enviar" disabled={busy||mic||!draft.trim()} onPress={send} style={{padding:10,borderRadius:24,backgroundColor:busy||mic||!draft.trim()?"#c8b8a5":brown}}><Feather name="arrow-up" size={21} color="white"/></Pressable></View></View>
- <Pressable onPress={()=>{setErr("Mensagens processadas por Google ou Cloudflare. Leitura neural offline pela Dora e ditado pelo serviço do Android.")}}><Text style={{textAlign:"center",color:"#735e50",fontSize:11,padding:6}}>Não compartilhe informações íntimas ou vulneráveis</Text></Pressable></View>
+ <Pressable accessibilityLabel="Ler em voz alta" accessibilityState={{selected:reading}} disabled={mic} onPress={()=>{if(reading){audioFallback.current="";voice?.stop();}speaking.current=!reading;setReading(!reading)}} style={[s.action,{marginRight:"auto",marginLeft:18}]}><Feather name={reading?"volume-2":"volume-x"} size={23} color={brown}/></Pressable>
+ <Pressable accessibilityLabel="Enviar" disabled={busy||mic||!ready||!draft.trim()} onPress={send} style={{padding:10,borderRadius:24,backgroundColor:busy||mic||!ready||!draft.trim()?"#c8b8a5":brown}}><Feather name="arrow-up" size={21} color="white"/></Pressable></View></View>
+ <Pressable onPress={()=>{setErr("Conversas salvas na sua conta. Mensagens processadas por serviços de IA; leitura por serviços de voz, com alternativa offline. Ditado pelo Android.")}}><Text style={{textAlign:"center",color:"#735e50",fontSize:11,padding:6}}>Não compartilhe informações íntimas ou vulneráveis</Text></Pressable></View>
 }
 const s=StyleSheet.create({
  row:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:15,paddingVertical:4},
