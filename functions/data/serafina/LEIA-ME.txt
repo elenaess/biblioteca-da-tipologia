@@ -1,0 +1,1 @@
+Base editorial da Serafina. Tipagens interpretativas fornecidas pela curadoria, não diagnósticos. Não inventar justificativas ou citações. Obras ausentes não foram preenchidas por suposição. Tiberius requer identificação. Fernando Pessoa exclusivamente SP5. A planilha é editável; CSV e JSON são versões para integração. Este pacote não modifica o backend automaticamente.

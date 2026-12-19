@@ -1,0 +1,2586 @@
+[
+  {
+    "nome": "Bucciarati",
+    "subtipo": "SO1",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Byakuya Kuchiki",
+    "subtipo": "SO1",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Conde Dukan",
+    "subtipo": "SO1",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Higuruma",
+    "subtipo": "SO1",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Monteiro Lobato",
+    "subtipo": "SO1",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Nanami",
+    "subtipo": "SO1",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Overhaul",
+    "subtipo": "SO1",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Poseidon",
+    "subtipo": "SO1",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Retsu Kaioh",
+    "subtipo": "SO1",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Sherlock Holmes",
+    "subtipo": "SO1",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Sonho",
+    "subtipo": "SO1",
+    "obra": "Sandman",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Spider-Man Noir",
+    "subtipo": "SO1",
+    "obra": "HQ 2008",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Tobirama",
+    "subtipo": "SO1",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Yi",
+    "subtipo": "SO1",
+    "obra": "Nine Sols",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Dabura Karaba",
+    "subtipo": "SP1",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Homem-Aranha",
+    "subtipo": "SP1",
+    "obra": "Terra 616",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Levi",
+    "subtipo": "SP1",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Maomao",
+    "subtipo": "SP1",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Ariana Grande",
+    "subtipo": "SP2",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Austin Young",
+    "subtipo": "SP2",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Edie Sedgwick",
+    "subtipo": "SP2",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Imperador Nero",
+    "subtipo": "SP2",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Justin Bieber",
+    "subtipo": "SP2",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Maria Antonieta",
+    "subtipo": "SP2",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Neymar Junior",
+    "subtipo": "SP2",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Olivia Rodrigo",
+    "subtipo": "SP2",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Pushkin",
+    "subtipo": "SP2",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Shakira",
+    "subtipo": "SP2",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Sören Kierkegaard",
+    "subtipo": "SP2",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Wolfgang Amadeus Mozart",
+    "subtipo": "SP2",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Xuxa Meneghel",
+    "subtipo": "SP2",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Arnold Schwarzenegger",
+    "subtipo": "SP3",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Ayrton Senna",
+    "subtipo": "SP3",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Barack Obama",
+    "subtipo": "SP3",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Catarina de Sena",
+    "subtipo": "SP3",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Erika Hilton",
+    "subtipo": "SP3",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Gisele Bündchen",
+    "subtipo": "SP3",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Jay-Z",
+    "subtipo": "SP3",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Joseph Haydn",
+    "subtipo": "SP3",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Michael Jordan",
+    "subtipo": "SP3",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Michelle Obama",
+    "subtipo": "SP3",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Pitbull",
+    "subtipo": "SP3",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Quentin Tarantino",
+    "subtipo": "SP3",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Santa Clara de Assis",
+    "subtipo": "SP3",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Amy Winehouse",
+    "subtipo": "SO4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Augusto dos Anjos",
+    "subtipo": "SO4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Baudelaire",
+    "subtipo": "SO4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Edgar Allan Poe",
+    "subtipo": "SO4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Elliott Smith",
+    "subtipo": "SO4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Emily Brontë",
+    "subtipo": "SO4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Hayao Miyazaki",
+    "subtipo": "SO4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Mariana Alcoforado",
+    "subtipo": "SO4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Mary Shelley",
+    "subtipo": "SO4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Mitski",
+    "subtipo": "SO4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Osamu Dazai",
+    "subtipo": "SO4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Thom Yorke",
+    "subtipo": "SO4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Toulouse-Lautrec",
+    "subtipo": "SO4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Vincent Van Gogh",
+    "subtipo": "SO4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Aki Hayakawa",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Albafica",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Amity Blight",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Aquamarine Hoshino",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Blake Belladonna",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Caleb Wittbane \"Hunter\"",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Carolina Maria de Jesus",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Chico Buarque",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Chigiri Hyoma",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Clarice Lispector",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Elsa",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Fiona Apple",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Giyuu Tomioka",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Hild",
+    "subtipo": "SP4",
+    "obra": "Vinland Saga",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Honoré de Balzac",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Hot Pants",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Jaune Arc",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Jean-Paul Sartre",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Jonathan Byers",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Kai’Sa",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Kayle",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Kenyu Yukimiya",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Kenzo Tenma",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Kunigami Rensuke",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Kyoshi",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Lapis Lazuli",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Louis-Ferdinand Céline",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Marcel Proust",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Marceline Abadeer",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Mechamaru",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Megumi Fushiguro",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Milton Nascimento",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Miwa Kasumi",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Nico Di Angelo",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Noé Archiviste",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Pérola",
+    "subtipo": "SP4",
+    "obra": "SU",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Rumi",
+    "subtipo": "SP4",
+    "obra": "K-pop Demon Hunters",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Sakunosuke Oda",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Sasaki Kojiro",
+    "subtipo": "SP4",
+    "obra": "Shuumatsu No Valkyrie",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Sebastian",
+    "subtipo": "SP4",
+    "obra": "SV",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Stanley Marsh",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Todoroki Shoto",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Weiss Schnee",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Yukio Mishima",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Zuko",
+    "subtipo": "SP4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Aatrox",
+    "subtipo": "SX4",
+    "obra": "LoL",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Adam Taurus",
+    "subtipo": "SX4",
+    "obra": "RWBY",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Agatha Volkomenn",
+    "subtipo": "SX4",
+    "obra": "Ordem Paranormal",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Arthur Watts",
+    "subtipo": "SX4",
+    "obra": "RWBY",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Buggy",
+    "subtipo": "SX4",
+    "obra": "One Piece",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Charada",
+    "subtipo": "SX4",
+    "obra": "DC Comics",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Guzma",
+    "subtipo": "SX4",
+    "obra": "Pokémon",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Hoshiumi Korai",
+    "subtipo": "SX4",
+    "obra": "Haikyuu",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Itoshi Rin",
+    "subtipo": "SX4",
+    "obra": "Blue Lock",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Jae-Yoon",
+    "subtipo": "SX4",
+    "obra": "Ordem Paranormal",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Jinx",
+    "subtipo": "SX4",
+    "obra": "Arcane",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Jogo",
+    "subtipo": "SX4",
+    "obra": "Jujutsu Kaisen",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Johnny Joestar",
+    "subtipo": "SX4",
+    "obra": "JoJo",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Katsuki Bakugou",
+    "subtipo": "SX4",
+    "obra": "Boku No Hero",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Lars Barriga",
+    "subtipo": "SX4",
+    "obra": "Steven Universo",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Mai Zenin",
+    "subtipo": "SX4",
+    "obra": "Jujutsu Kaisen",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Maria",
+    "subtipo": "SX4",
+    "obra": "Ordem Paranormal",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Michael Kaiser",
+    "subtipo": "SX4",
+    "obra": "Blue Lock",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Neopolitan",
+    "subtipo": "SX4",
+    "obra": "RWBY",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Nnoitra Gilga",
+    "subtipo": "SX4",
+    "obra": "Bleach",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Oikawa Tooru",
+    "subtipo": "SX4",
+    "obra": "Haikyuu",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Pinguim",
+    "subtipo": "SX4",
+    "obra": "DC Comics",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Polaris",
+    "subtipo": "SX4",
+    "obra": "Marvel Comics",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Punchline",
+    "subtipo": "SX4",
+    "obra": "DC Comics",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Red Prince",
+    "subtipo": "SX4",
+    "obra": "RWBY",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Renji Amarai",
+    "subtipo": "SX4",
+    "obra": "Bleach",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Rigby",
+    "subtipo": "SX4",
+    "obra": "Apenas Um Show",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Ryunosuke Akutagawa",
+    "subtipo": "SX4",
+    "obra": "Bungou Stray Dogs",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Thorfinn",
+    "subtipo": "SX4",
+    "obra": "",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Toshikazu Hazamada",
+    "subtipo": "SX4",
+    "obra": "JoJo",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Tyrian Callows",
+    "subtipo": "SX4",
+    "obra": "RWBY",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Vampira",
+    "subtipo": "SX4",
+    "obra": "Marvel Comics",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Yukako Yamagishi",
+    "subtipo": "SX4",
+    "obra": "JoJo",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Akatsuki",
+    "subtipo": "SP5",
+    "obra": "Tsubaki-chou Lonely Planet",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Alê",
+    "subtipo": "SP5",
+    "obra": "Psikoleira — RPG: Ordem Paranormal",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Angel Devil",
+    "subtipo": "SP5",
+    "obra": "Chainsaw Man",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Baruch Spinoza",
+    "subtipo": "SP5",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "Spinoza"
+  },
+  {
+    "nome": "Chito",
+    "subtipo": "SP5",
+    "obra": "Girl's Last Tour",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Cillian Murphy",
+    "subtipo": "SP5",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Columbina",
+    "subtipo": "SP5",
+    "obra": "Genshin Impact",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Daria",
+    "subtipo": "SP5",
+    "obra": "Daria",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Fernando Pessoa",
+    "subtipo": "SP5",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "SP5 confirmado pela curadoria; excluir SP4."
+  },
+  {
+    "nome": "Francisco de Quevedo",
+    "subtipo": "SP5",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Franz Kafka",
+    "subtipo": "SP5",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Frieren",
+    "subtipo": "SP5",
+    "obra": "Sousou no Frieren",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Futaba Sakura",
+    "subtipo": "SP5",
+    "obra": "Persona 5",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "H. P. Lovecraft",
+    "subtipo": "SP5",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Henry David Thoreau",
+    "subtipo": "SP5",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Hirotaka Nifuji",
+    "subtipo": "SP5",
+    "obra": "Wotakou Ni Koi Wa Muzumashii",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Houtarou Oreki",
+    "subtipo": "SP5",
+    "obra": "Hyouka",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "Oreki Houtarou"
+  },
+  {
+    "nome": "James",
+    "subtipo": "SP5",
+    "obra": "The End of the F*ing World",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "José Saramago",
+    "subtipo": "SP5",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Kenma Kozume",
+    "subtipo": "SP5",
+    "obra": "Haikyuu!",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Kou Mabuchi",
+    "subtipo": "SP5",
+    "obra": "Ao Haru Ride",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "Kou Tanak (grafia fornecida); Kou Tanaka"
+  },
+  {
+    "nome": "Lynette",
+    "subtipo": "SP5",
+    "obra": "Genshin Impact",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Lynx",
+    "subtipo": "SP5",
+    "obra": "Honkai Star Rail",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Mai",
+    "subtipo": "SP5",
+    "obra": "Avatar",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Mark Zuckerberg",
+    "subtipo": "SP5",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Maurice Blanchot",
+    "subtipo": "SP5",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Max Born",
+    "subtipo": "SP5",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Noriaki Kakyoin",
+    "subtipo": "SP5",
+    "obra": "JoJo's Bizarre Adventure",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Robert Crumb",
+    "subtipo": "SP5",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Saiki Kusuo",
+    "subtipo": "SP5",
+    "obra": "Saiki Kusuo no Psi-Nan",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "San Juan de la Cruz",
+    "subtipo": "SP5",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Shino Aburame",
+    "subtipo": "SP5",
+    "obra": "Naruto",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Shiro",
+    "subtipo": "SP5",
+    "obra": "No Game No Life",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Shoko Ieiri",
+    "subtipo": "SP5",
+    "obra": "Jujutsu Kaisen",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Sunny",
+    "subtipo": "SP5",
+    "obra": "OMORI",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Tenshi Kanade",
+    "subtipo": "SP5",
+    "obra": "Angel Beats!",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Tiberius",
+    "subtipo": "SP5",
+    "obra": "",
+    "categoria": "A confirmar",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Yotasuke Takahashi",
+    "subtipo": "SP5",
+    "obra": "Blue Period",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Aang",
+    "subtipo": "SO7",
+    "obra": "Avatar: A Lenda de Aang",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Ahri",
+    "subtipo": "SO7",
+    "obra": "LoL",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Albus Dumbledore",
+    "subtipo": "SO7",
+    "obra": "Harry Potter",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Alegria",
+    "subtipo": "SO7",
+    "obra": "Divertidamente",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Alice",
+    "subtipo": "SO7",
+    "obra": "Alice No País das Maravilhas, Livro",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Charles Xavier",
+    "subtipo": "SO7",
+    "obra": "Marvel Comics",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Erwin Smith",
+    "subtipo": "SO7",
+    "obra": "Shingeki No Kyojin",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Fami",
+    "subtipo": "SO7",
+    "obra": "Chainsaw Man",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Fumihiko Takaba",
+    "subtipo": "SO7",
+    "obra": "Jujutsu Kaisen",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Heiter",
+    "subtipo": "SO7",
+    "obra": "Sousou No Frieren",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Jack Skellington",
+    "subtipo": "SO7",
+    "obra": "Estranho Mundo de Jack",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Jayce Tails",
+    "subtipo": "SO7",
+    "obra": "Arcane",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "John Hammond",
+    "subtipo": "SO7",
+    "obra": "Jurassic Park",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Leif Eriksson",
+    "subtipo": "SO7",
+    "obra": "Vinland Saga",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Minato Namikaze",
+    "subtipo": "SO7",
+    "obra": "Naruto",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Morte",
+    "subtipo": "SO7",
+    "obra": "DC Comics",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Nikola Tesla",
+    "subtipo": "SO7",
+    "obra": "Shuumatsu No Valkyrie",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Oh Il-nam",
+    "subtipo": "SO7",
+    "obra": "Round 6",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Shunsui Kyoraku",
+    "subtipo": "SO7",
+    "obra": "Bleach",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Steven Steel",
+    "subtipo": "SO7",
+    "obra": "JoJo",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Venti",
+    "subtipo": "SO7",
+    "obra": "Genshin Impact",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Zatanna Zatara",
+    "subtipo": "SO7",
+    "obra": "DC Comics",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "50 Cent",
+    "subtipo": "SP8",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Genghis Khan",
+    "subtipo": "SP8",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "George Ivanovich Gurdjieff",
+    "subtipo": "SP8",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Joseph Stalin",
+    "subtipo": "SP8",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Kobe Bryant",
+    "subtipo": "SP8",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Monique Wittig",
+    "subtipo": "SP8",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Pablo Escobar",
+    "subtipo": "SP8",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Rei Henrique VIII",
+    "subtipo": "SP8",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Winston Churchill",
+    "subtipo": "SP8",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Zlatan Ibrahimovic",
+    "subtipo": "SP8",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": ""
+  },
+  {
+    "nome": "Edogawa Ranpo",
+    "subtipo": "SX7",
+    "obra": "Bungō Stray Dogs",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Anime"
+  },
+  {
+    "nome": "Lala Satalin Deviluke",
+    "subtipo": "SX7",
+    "obra": "To Love-Ru",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Anime"
+  },
+  {
+    "nome": "Edward Wong Hau Pepelu Tivrusky IV",
+    "subtipo": "SX7",
+    "obra": "Cowboy Bebop",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "Radical Edward",
+    "midia": "Anime"
+  },
+  {
+    "nome": "Juuzou Suzuya",
+    "subtipo": "SX7",
+    "obra": "Tokyo Ghoul",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Anime"
+  },
+  {
+    "nome": "Hikaru",
+    "subtipo": "SX7",
+    "obra": "O Verão em que Hikaru Morreu",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Anime"
+  },
+  {
+    "nome": "Undertaker",
+    "subtipo": "SX7",
+    "obra": "Black Butler",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Anime"
+  },
+  {
+    "nome": "Kaworu Nagisa",
+    "subtipo": "SX7",
+    "obra": "Neon Genesis Evangelion",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Anime"
+  },
+  {
+    "nome": "Hange Zöe",
+    "subtipo": "SX7",
+    "obra": "Attack on Titan",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Anime"
+  },
+  {
+    "nome": "Osamu Dazai",
+    "subtipo": "SX7",
+    "obra": "Bungō Stray Dogs",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Anime"
+  },
+  {
+    "nome": "Mahito",
+    "subtipo": "SX7",
+    "obra": "Jujutsu Kaisen",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Anime"
+  },
+  {
+    "nome": "Jack, o Estripador",
+    "subtipo": "SX7",
+    "obra": "Shuumatsu no Valkyrie",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Anime"
+  },
+  {
+    "nome": "Eto Yoshimura",
+    "subtipo": "SX7",
+    "obra": "Tokyo Ghoul",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Anime"
+  },
+  {
+    "nome": "Nikolai Gogol",
+    "subtipo": "SX7",
+    "obra": "Bungō Stray Dogs",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Anime"
+  },
+  {
+    "nome": "Jabami Yumeko",
+    "subtipo": "SX7",
+    "obra": "Kakegurui",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Anime"
+  },
+  {
+    "nome": "Anne Shirley-Cuthbert",
+    "subtipo": "SX7",
+    "obra": "Anne with an E",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Fleabag",
+    "subtipo": "SX7",
+    "obra": "Fleabag",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Edward Nygma",
+    "subtipo": "SX7",
+    "obra": "Gotham",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "O Charada; Riddler",
+    "midia": "Série"
+  },
+  {
+    "nome": "Gumball Watterson",
+    "subtipo": "SX7",
+    "obra": "O Incrível Mundo de Gumball",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "BMO",
+    "subtipo": "SX7",
+    "obra": "Hora de Aventura",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Jubilation Lee",
+    "subtipo": "SX7",
+    "obra": "X-Men",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "Jubileu",
+    "midia": "Série"
+  },
+  {
+    "nome": "Yoon-Yina",
+    "subtipo": "SX7",
+    "obra": "Nine Puzzles",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Madeleine Hatter",
+    "subtipo": "SX7",
+    "obra": "Ever After High",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Audrey Horne",
+    "subtipo": "SX7",
+    "obra": "Twin Peaks",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Mira Kanō",
+    "subtipo": "SX7",
+    "obra": "Alice in Borderland",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Eclipsa Butterfly",
+    "subtipo": "SX7",
+    "obra": "Star vs. as Forças do Mal",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Mabel Pines",
+    "subtipo": "SX7",
+    "obra": "Gravity Falls",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Ramona Flowers",
+    "subtipo": "SX7",
+    "obra": "Scott Pilgrim Takes Off",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Phoebe Buffay-Hannigan",
+    "subtipo": "SX7",
+    "obra": "Friends",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Rose Quartz",
+    "subtipo": "SX7",
+    "obra": "Steven Universo",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Cassie Ainsworth",
+    "subtipo": "SX7",
+    "obra": "Skins",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Trixie",
+    "subtipo": "SX7",
+    "obra": "My Little Pony",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Clancy Gilroy",
+    "subtipo": "SX7",
+    "obra": "Midnight Gospel",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Sara G. Lato",
+    "subtipo": "SX7",
+    "obra": "O Incrível Mundo de Gumball",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Bill Cipher",
+    "subtipo": "SX7",
+    "obra": "Gravity Falls",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Lorelai Gilmore",
+    "subtipo": "SX7",
+    "obra": "Gilmore Girls",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Emília",
+    "subtipo": "SX7",
+    "obra": "Sítio do Picapau Amarelo",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Série"
+  },
+  {
+    "nome": "Howl Jenkins Pendragon",
+    "subtipo": "SX7",
+    "obra": "Castelo Animado",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Kunio Mamiya",
+    "subtipo": "SX7",
+    "obra": "Cure",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Holly Golightly",
+    "subtipo": "SX7",
+    "obra": "Bonequinha de Luxo",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Isabelle",
+    "subtipo": "SX7",
+    "obra": "Os Sonhadores",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Leslie Burke",
+    "subtipo": "SX7",
+    "obra": "Ponte para Terabítia",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Patrick Stewart",
+    "subtipo": "SX7",
+    "obra": "As Vantagens de Ser Invisível",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Juliet Hulme",
+    "subtipo": "SX7",
+    "obra": "Almas Gêmeas",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Amélie Poulain",
+    "subtipo": "SX7",
+    "obra": "O Fabuloso Destino de Amélie Poulain",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Céline",
+    "subtipo": "SX7",
+    "obra": "Trilogia Antes",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Willy Wonka",
+    "subtipo": "SX7",
+    "obra": "A Fantástica Fábrica de Chocolate",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Marie II",
+    "subtipo": "SX7",
+    "obra": "Pequenas Margaridas",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Aladdin",
+    "subtipo": "SX7",
+    "obra": "Aladdin",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Faye",
+    "subtipo": "SX7",
+    "obra": "Amores Expressos",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Luna Lovegood",
+    "subtipo": "SX7",
+    "obra": "Harry Potter",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Ariel",
+    "subtipo": "SX7",
+    "obra": "A Pequena Sereia",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Bella Baxter",
+    "subtipo": "SX7",
+    "obra": "Pobres Criaturas",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Filme"
+  },
+  {
+    "nome": "Ricky Potts",
+    "subtipo": "SX7",
+    "obra": "Ride the Cyclone",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Teatro"
+  },
+  {
+    "nome": "Puck",
+    "subtipo": "SX7",
+    "obra": "Sonho de Uma Noite de Verão",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Teatro"
+  },
+  {
+    "nome": "Noel Gruber",
+    "subtipo": "SX7",
+    "obra": "Ride the Cyclone",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Teatro"
+  },
+  {
+    "nome": "Romeu Montague",
+    "subtipo": "SX7",
+    "obra": "Romeu e Julieta",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Teatro"
+  },
+  {
+    "nome": "Arlecchino",
+    "subtipo": "SX7",
+    "obra": "Commedia dell'Arte",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Teatro"
+  },
+  {
+    "nome": "Harrier Du Bois",
+    "subtipo": "SX7",
+    "obra": "Disco Elysium",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Misfortune Ramirez Hernandez",
+    "subtipo": "SX7",
+    "obra": "Little Misfortune",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Klara Böhringer",
+    "subtipo": "SX7",
+    "obra": "Valorant",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "Killjoy",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Briar",
+    "subtipo": "SX7",
+    "obra": "League of Legends",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Fran Bow Dagenhart",
+    "subtipo": "SX7",
+    "obra": "Fran Bow",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Beatrice",
+    "subtipo": "SX7",
+    "obra": "Umineko no Naku Koro Ni",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Lulu",
+    "subtipo": "SX7",
+    "obra": "League of Legends",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Hu Tao",
+    "subtipo": "SX7",
+    "obra": "Genshin Impact",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Edith Edie Finch",
+    "subtipo": "SX7",
+    "obra": "What Remains of Edith Finch",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Vesna",
+    "subtipo": "SX7",
+    "obra": "Genshin Impact",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Junko Enoshima",
+    "subtipo": "SX7",
+    "obra": "Danganronpa",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Otonashi Ayana",
+    "subtipo": "SX7",
+    "obra": "Subarashiki Hibi",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Sparkle",
+    "subtipo": "SX7",
+    "obra": "Honkai: Star Rail",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Timekeeper Cookie",
+    "subtipo": "SX7",
+    "obra": "Cookie Run Kingdom",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Kokichi Ouma",
+    "subtipo": "SX7",
+    "obra": "Danganronpa",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Neeko",
+    "subtipo": "SX7",
+    "obra": "League of Legends",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Jogo"
+  },
+  {
+    "nome": "Anne Shirley",
+    "subtipo": "SX7",
+    "obra": "Anne de Green Gables",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Literatura"
+  },
+  {
+    "nome": "Jo March",
+    "subtipo": "SX7",
+    "obra": "Little Women",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Literatura"
+  },
+  {
+    "nome": "Delírio",
+    "subtipo": "SX7",
+    "obra": "Sandman",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Literatura"
+  },
+  {
+    "nome": "Snoopy",
+    "subtipo": "SX7",
+    "obra": "Peanuts",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Literatura"
+  },
+  {
+    "nome": "Lucy Gray Baird",
+    "subtipo": "SX7",
+    "obra": "Jogos Vorazes",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Literatura"
+  },
+  {
+    "nome": "Calvin",
+    "subtipo": "SX7",
+    "obra": "Calvin & Haroldo",
+    "categoria": "Ficção",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Literatura"
+  },
+  {
+    "nome": "Goethe",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "Johann Wolfgang von Goethe",
+    "midia": "Real"
+  },
+  {
+    "nome": "Lolly Vômito",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Björk",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Aurora Aksnes",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Antoine de Saint-Exupéry",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Lewis Carroll",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Djavan",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Alan Watts",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Rita Lee",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Marina Sena",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Chris Chan",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Hölderlin",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "Friedrich Hölderlin",
+    "midia": "Real"
+  },
+  {
+    "nome": "Maria de Naglowska",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Doja Cat",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Richard Feynman",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Elis Regina",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Hilda Hilst",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Micarah Tewers",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "David Lynch",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "William Shakespeare",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Kate Bush",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Michael Jackson",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Salvador Dalí",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "Federico García Lorca",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  },
+  {
+    "nome": "David Bowie",
+    "subtipo": "SX7",
+    "obra": "",
+    "categoria": "Real",
+    "fonte": "Curadoria da Biblioteca",
+    "observacoes": "",
+    "midia": "Real"
+  }
+]
