@@ -59,9 +59,93 @@ export default function Serafina() {
     list.scrollTop=Math.min(list.scrollHeight,Math.max(0,list.scrollTop+before-12));
   },[messages]);
 
+
+  const historyOwner = useRef<string | null>(null);
+  const historyEpoch = useRef(0);
+  const [historyReady, setHistoryReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const { data: { subscription } } =
+      client.auth.onAuthStateChange((_event, session) => {
+        const owner = session?.user.id ?? null;
+        if (owner === historyOwner.current && owner) return;
+
+        const epoch = ++historyEpoch.current;
+        historyOwner.current = owner;
+
+        setMessages([]);
+        setInput("");
+        setError("");
+        setHistoryReady(false);
+
+        clearTimeout(timer);
+
+        if (!owner) return;
+
+        timer = setTimeout(async () => {
+          const { data, error } = await client
+            .from("serafina_chats")
+            .select("messages")
+            .eq("user_id", owner)
+            .maybeSingle();
+
+          if (!active || epoch !== historyEpoch.current) return;
+
+          if (error) {
+            setError("Não consegui recuperar seu histórico.");
+            return;
+          }
+
+          setMessages(Array.isArray(data?.messages)
+            ? data.messages.slice(-100) : []);
+
+          setHistoryReady(true);
+        }, 0);
+      });
+
+    return () => {
+      active = false;
+      historyEpoch.current++;
+      clearTimeout(timer);
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  async function saveHistory(items: Message[], owner: string) {
+    const trimmed = items.slice(-100);
+
+    while (
+      trimmed.length &&
+      new TextEncoder().encode(JSON.stringify(trimmed)).length > 140000
+    ) {
+      trimmed.shift();
+    }
+
+    const { error } = await client
+      .from("serafina_chats")
+      .upsert({
+        user_id: owner,
+        messages: trimmed,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "user_id" });
+
+    if (error) throw error;
+    return trimmed;
+  }
+
   const narrator=useSerafinaAudio();
   async function send() {
     if (!input.trim() || busy || sending.current || wanted.current) return;
+    if (!historyReady || !historyOwner.current) {
+      setError("Entre na Biblioteca ou aguarde seu histórico carregar.");
+      return;
+    }
+
+    const owner = historyOwner.current;
+    const epoch = historyEpoch.current;
     sending.current=true;
 
     const next: Message[] = [
@@ -77,7 +161,7 @@ export default function Serafina() {
     try {
       const { data: { session } } = await client.auth.getSession();
 
-      if (!session?.access_token) {
+      if (!session?.access_token || session.user.id !== owner || epoch !== historyEpoch.current) {
         throw new Error("Hihihi! Entre na Biblioteca para conversar comigo.");
       }
 
@@ -96,13 +180,27 @@ export default function Serafina() {
         throw new Error(data.error || "Falha na conexão.");
       }
 
-      setMessages([
+      if (epoch !== historyEpoch.current) return;
+
+      const completed: Message[] = [
         ...next,
         { role: "assistant", content: data.answer }
-      ]);
+      ];
+
+      setMessages(completed.slice(-100));
+
+      try {
+        const saved = await saveHistory(completed, owner);
+        if (epoch !== historyEpoch.current) return;
+        setMessages(saved);
+      } catch {
+        if (epoch !== historyEpoch.current) return;
+        setError("Resposta recebida, mas o histórico não foi salvo.");
+      }
 
       if (!wanted.current) void narrator.play(data.answer,data.audio);
     } catch (e) {
+      if (epoch !== historyEpoch.current) return;
       setError(e instanceof Error ? e.message : "Erro de conexão.");
       setMessages(messages);
       setInput(draft => [next[next.length - 1].content, draft].filter(Boolean).join("\n"));
@@ -211,8 +309,28 @@ export default function Serafina() {
           <button className="sf-reset"
           title="Resetar chat"
           aria-label="Resetar chat"
-          disabled={busy}
-          onClick={() => {
+          disabled={busy || !historyReady}
+          onClick={async () => {
+            const owner = historyOwner.current;
+            const epoch = historyEpoch.current;
+            if (!owner || sending.current) return;
+            if (!window.confirm("Apagar toda a conversa com Serafina?")) return;
+
+            sending.current = true;
+            setBusy(true);
+
+            try {
+              await saveHistory([], owner);
+            } catch {
+              if (epoch === historyEpoch.current)
+                setError("Não consegui apagar seu histórico.");
+              return;
+            } finally {
+              sending.current = false;
+              setBusy(false);
+            }
+
+            if (epoch !== historyEpoch.current) return;
             narrator.stop(); stopMic(false); setMessages([]);
             setInput("");
             setError("");
