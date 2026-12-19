@@ -84,9 +84,28 @@ function TabFade({tab}:{tab:string}) {
 }
 function AppContent() {
   const [keyboardOpen,setKeyboardOpen]=React.useState(false);
+  const [keyboardTop,setKeyboardTop]=React.useState<number|null>(null);
+  const [keyboardInset,setKeyboardInset]=React.useState(0);
+  const chatHost=useRef<View>(null);
+
+  const updateKeyboardInset=React.useCallback(()=>{
+    if(keyboardTop===null){
+      setKeyboardInset(0);
+      return;
+    }
+    chatHost.current?.measureInWindow((_x,y,_w,h)=>{
+      setKeyboardInset(Math.max(0,Math.round(y+h-keyboardTop)));
+    });
+  },[keyboardTop]);
+
   React.useEffect(()=>{
-    const show=Keyboard.addListener("keyboardDidShow",()=>setKeyboardOpen(true));
-    const hide=Keyboard.addListener("keyboardDidHide",()=>setKeyboardOpen(false));
+    updateKeyboardInset();
+    const timer=setTimeout(updateKeyboardInset,250);
+    return ()=>clearTimeout(timer);
+  },[updateKeyboardInset]);
+  React.useEffect(()=>{
+    const show=Keyboard.addListener("keyboardDidShow",e=>{setKeyboardOpen(true);setKeyboardTop(e.endCoordinates.screenY)});
+    const hide=Keyboard.addListener("keyboardDidHide",()=>{setKeyboardOpen(false);setKeyboardTop(null);setKeyboardInset(0)});
     return ()=>{show.remove();hide.remove()};
   },[]);
   const { locale, setLocale, t, options } = useLocale();
@@ -438,7 +457,11 @@ function AppContent() {
         </TabSlot>}
         {mounted("serafina")&&<TabSlot visible={tab==="serafina"&&!book&&!publication&&!reader}>
         <CommunityHeader title="Serafina" active={tab==="serafina"&&!book&&!reader} shared={{user,role,me:publicProfile?.id===user?.id?publicProfile:null,navigate:navigateCommunity,identity:{name:displayName,avatar:avatarUrl}}} openMe={()=>navigateCommunity(publicProfile&&publicProfile.id===user?.id?{screen:"profile",username:publicProfile.username}:{screen:"edit"})}/>
-<Serafina active={tab==="serafina"&&!book&&!publication&&!reader} back={()=>switchTab("library")}/>
+<View ref={chatHost} collapsable={false} onLayout={updateKeyboardInset} style={{flex:1,minHeight:0}}>
+  <View style={{flex:1,minHeight:0,paddingBottom:keyboardInset}}>
+    <Serafina active={tab==="serafina"&&!book&&!publication&&!reader} back={()=>switchTab("library")}/>
+  </View>
+</View>
 </TabSlot>}
         {mounted("community")&&<TabSlot visible={tab==="community"&&!book&&!publication&&!reader}>
         <CommunityPane user={user} role={role} me={publicProfile?.id===user?.id?publicProfile:null} profileReady={profileReady}
