@@ -783,3 +783,9 @@ textarea[placeholder="O que passa pela sua mente?"]:focus-visible {
   border-color: transparent !important;
   -webkit-tap-highlight-color: transparent;
 }
+
+.sf-welcome .sf-language-note{
+  margin:-4px 0 12px;
+  font-size:12px;
+  opacity:.8;
+}

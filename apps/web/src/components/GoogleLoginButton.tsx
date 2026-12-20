@@ -31,7 +31,7 @@ export default function GoogleLoginButton({ login, notice, disabled }: {
       const {data,error} = await auth!.getSession();
       if (!active || data.session) return;
       if (error) { setFallback(true); return; }
-      const rendered = await renderGoogleLoginButton(node!,clientId,locale === "pt" ? "pt-BR" : locale,async ({token,nonce}) => {
+      const rendered = await renderGoogleLoginButton(node!,clientId,locale === "pt" || locale === "neo" ? "pt-BR" : locale,async ({token,nonce}) => {
         if (!active || inFlight.current) return;
         oneTapAttempted = true;
         inFlight.current = true;

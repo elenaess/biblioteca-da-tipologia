@@ -1,7 +1,8 @@
 
+import type { TranslationKey } from "../../../packages/domain/src";
 import {useEffect,useRef,useState} from "react";
 export function useSerafinaAudio(){
-  const [label,setLabel]=useState("");
+  const [label,setLabel]=useState<TranslationKey | "">("");
   const enabled=useRef(false);
   const ctx=useRef<AudioContext|null>(null);
   const source=useRef<AudioBufferSourceNode|null>(null);
@@ -42,15 +43,15 @@ export function useSerafinaAudio(){
       const node=ac.createBufferSource();
       source.current=node;node.buffer=buffer;node.connect(ac.destination);
       node.onended=()=>{if(task===job.current)setLabel("")};
-      node.start();setLabel("Serafina falando");
+      node.start();setLabel("serafina.voiceSpeaking");
     }catch{
       if(!current())return;
-      setLabel("Voz neural indisponível · usando voz do aparelho");
-      if(!window.speechSynthesis){setLabel("Áudio indisponível");return}
+      setLabel("serafina.voiceFallback");
+      if(!window.speechSynthesis){setLabel("serafina.audioUnavailable");return}
       const msg=new SpeechSynthesisUtterance(text.replace(/[*_#`]/g,""));
       msg.lang="pt-BR";
       msg.onend=()=>{if(task===job.current)setLabel("")};
-      msg.onerror=()=>{if(task===job.current)setLabel("Áudio indisponível")};
+      msg.onerror=()=>{if(task===job.current)setLabel("serafina.audioUnavailable")};
       window.speechSynthesis.speak(msg);
     }
   }

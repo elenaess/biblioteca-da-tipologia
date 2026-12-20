@@ -7,13 +7,8 @@ import { useLibrary } from "../context";
 import { useLocale } from "../i18n/LocaleContext";
 import BookCover from "./BookCover";
 
-const copy = {
-  pt: { title: "Ordem de leitura", intro: "Livros sugeridos na sequência recomendada, com prioridade para o seu idioma.", previous: "Livros anteriores", next: "Próximos livros" },
-  en: { title: "Reading order", intro: "Suggested books in the recommended sequence, prioritizing your language.", previous: "Previous books", next: "Next books" },
-  es: { title: "Orden de lectura", intro: "Libros sugeridos en la secuencia recomendada, priorizando tu idioma.", previous: "Libros anteriores", next: "Siguientes libros" },
-};
 
-type Labels = (typeof copy)[keyof typeof copy];
+type Labels = { title: string; intro: string; previous: string; next: string };
 
 function ReadingRail({ steps, heading, label, labels }: {
   steps: ReadingStep<Book>[];
@@ -87,10 +82,10 @@ function ReadingRail({ steps, heading, label, labels }: {
 
 export default function ReadingOrder({ topic }: { topic: string }) {
   const { books, loading, error } = useLibrary();
-  const { locale } = useLocale();
-  const labels = copy[locale];
+  const { locale, t } = useLocale();
+  const labels = {title:t("readingOrder.title"), intro:t("readingOrder.intro"), previous:t("readingOrder.previous"), next:t("readingOrder.next")};
   const groups = useMemo(() => (topic ? [topic] : TOPICS.map(item => item.id))
-    .map(id => ({ id, steps: getReadingOrder(books, id, locale) }))
+    .map(id => ({ id, steps: getReadingOrder(books, id, locale === "neo" ? "pt" : locale) }))
     .filter(group => group.steps.length > 0), [books, topic, locale]);
   if (loading || error || !groups.length) return null;
   return (

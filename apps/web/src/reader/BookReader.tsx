@@ -1,3 +1,4 @@
+import { t as translate, type WebLocale, type TranslationKey, type TranslationParams } from "../../../../packages/domain/src";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type {
   ReaderAPI,
@@ -15,7 +16,9 @@ import { sanitizeReaderHtml } from "../book-parser/sanitizer";
 import { ArrowLeft, List, Settings2, ExternalLink, X, Search, ChevronDown } from "lucide-react";
 import "./reader.css";
 import "./reader-polish.css";
+type ReaderTranslate = (key: TranslationKey, params?: TranslationParams) => string;
 interface Props {
+  locale?: WebLocale;
   bookId: string;
   title: string;
   api: ReaderAPI;
@@ -30,14 +33,16 @@ export default function BookReader({
   onClose,
   initial,
   onLocation,
+  locale = "pt",
 }: Props) {
+  const t: ReaderTranslate = (key, params) => translate(locale, key, params);
   const [manifest, setManifest] = useState<ReaderManifest | null>(),
     [chapters, setChapters] = useState<Record<string, ReaderChapter>>({}),
     [active, setActive] = useState(0),
     [section, setSection] = useState(""),
     [drawer, setDrawer] = useState(false),
     [settings, setSettings] = useState(false),
-    [status, setStatus] = useState(""),
+    [status, setStatus] = useState<TranslationKey | "">(""),
     [percent, setPercent] = useState(0),
     [note, setNote] = useState<{
       html: string;
@@ -77,7 +82,7 @@ export default function BookReader({
       void api.save(position.current).catch(() => {
         if (mounted.current)
           setStatus(
-            "Progresso salvo neste dispositivo. A sincronização será tentada novamente.",
+            "reader.localProgress",
           );
       });
   };
@@ -109,7 +114,7 @@ export default function BookReader({
         if (alive) {
           setManifest(null);
           setStatus(
-            "Não foi possível carregar o livro. Tente abrir novamente.",
+            "reader.failed",
           );
         }
       });
@@ -189,7 +194,7 @@ export default function BookReader({
               ...old,
               [c.id]: {
                 ...c,
-                html: "<p>Não foi possível carregar esta seção.</p>",
+                html: "",
                 plainText: "",
                 error: true,
               },
@@ -363,13 +368,13 @@ export default function BookReader({
       .original()
       .catch(() =>
         setStatus(
-          "Não foi possível abrir o arquivo original. Tente novamente.",
+          "reader.openFailed",
         ),
       );
   return (
     <section
       className={`semantic-reader reader-theme-${prefs.theme}`}
-      aria-label={"Leitor: " + title}
+      aria-label={t("reader.label",{title})}
       style={
         {
           "--reader-size": Math.max(14, Math.min(28, prefs.size)) + "px",
@@ -384,7 +389,7 @@ export default function BookReader({
             save();
             onClose();
           }}
-          aria-label="Fechar leitor"
+          aria-label={t("reader.close")}
         >
           <ArrowLeft size={20} />
         </button>
@@ -394,22 +399,22 @@ export default function BookReader({
           aria-controls="reader-index"
           onClick={() => setDrawer(!drawer)}
         >
-          <List size={20} /> <span>Índice</span>
+          <List size={20} /> <span>{t("reader.index")}</span>
         </button>
         <strong>{tocActive?.title || current?.title || title}</strong>
-        <button aria-expanded={settings} onClick={() => setSettings(!settings)}>
+        <button aria-label={t("common.settings")} aria-expanded={settings} onClick={() => setSettings(!settings)}>
           <Settings2 size={20} />
         </button>
-        <button onClick={original} title="Abrir arquivo original">
+        <button onClick={original} title={t("book.openOriginal")}>
           <ExternalLink size={20} />
         </button>
       </header>
       {settings && (
         <div className="reader-settings">
           <label>
-            Tamanho{" "}
+            {t("reader.size")}{" "}
             <input
-              aria-label="Tamanho do texto"
+              aria-label={t("reader.textSize")}
               type="range"
               min="14"
               max="28"
@@ -418,36 +423,36 @@ export default function BookReader({
             />
           </label>
           <label>
-            Espaçamento{" "}
+            {t("reader.spacing")}{" "}
             <select
               value={prefs.line}
               onChange={(e) => setPrefs({ ...prefs, line: +e.target.value })}
             >
-              <option value="1.5">Compacto</option>
-              <option value="1.75">Normal</option>
-              <option value="2">Amplo</option>
+              <option value="1.5">{t("reader.compact")}</option>
+              <option value="1.75">{t("reader.normal")}</option>
+              <option value="2">{t("reader.wide")}</option>
             </select>
           </label>
           <label>
-            Largura{" "}
+            {t("reader.width")}{" "}
             <select
               value={prefs.width}
               onChange={(e) => setPrefs({ ...prefs, width: +e.target.value })}
             >
-              <option value="600">Estreita</option>
-              <option value="760">Normal</option>
-              <option value="940">Larga</option>
+              <option value="600">{t("reader.narrow")}</option>
+              <option value="760">{t("reader.normal")}</option>
+              <option value="940">{t("reader.large")}</option>
             </select>
           </label>
           <label>
-            Tema{" "}
+            {t("reader.theme")}{" "}
             <select
               value={prefs.theme}
               onChange={(e) => setPrefs({ ...prefs, theme: e.target.value })}
             >
-              <option value="paper">Papel</option>
-              <option value="light">Claro</option>
-              <option value="dark">Escuro</option>
+              <option value="paper">{t("reader.paper")}</option>
+              <option value="light">{t("reader.light")}</option>
+              <option value="dark">{t("reader.dark")}</option>
             </select>
           </label>
         </div>
@@ -456,7 +461,7 @@ export default function BookReader({
         {drawer && (
           <button
             className="reader-scrim"
-            aria-label="Fechar índice"
+            aria-label={t("reader.closeIndex")}
             onClick={() => setDrawer(false)}
           />
         )}
@@ -464,30 +469,31 @@ export default function BookReader({
           aria-hidden={!drawer}
           id="reader-index"
           className={"reader-index " + (drawer ? "open" : "")}
-          aria-label="Conteúdo do livro"
+          aria-label={t("reader.bookContents")}
         >
           <button
             className="reader-index-close"
             onClick={() => setDrawer(false)}
           >
-            <X size={17} /> <span>Fechar</span>
+            <X size={17} /> <span>{t("common.close")}</span>
           </button>
           <div className="reader-index-head">
-            <h2>Sumário</h2>
-            <span>{manifest?.chapters.length || 0} capítulos</span>
+            <h2>{t("legal.index")}</h2>
+            <span>{t("reader.chapterCount",{count:manifest?.chapters.length || 0})}</span>
           </div>
           <label className="reader-toc-search">
             <Search size={16} aria-hidden="true" />
             <input
               type="search"
-              aria-label="Buscar no sumário"
-              placeholder="Buscar seção ou capítulo"
+              aria-label={t("reader.searchIndex")}
+              placeholder={t("reader.searchPlaceholder")}
               value={tocQuery}
               onChange={(event) => setTocQuery(event.target.value)}
             />
           </label>
           {manifest && (
             <Toc
+              t={t}
               items={filterToc(
                 manifest.toc.length
                   ? manifest.toc
@@ -512,20 +518,20 @@ export default function BookReader({
           onScroll={scroll}
           onClick={clickContent}
           tabIndex={0}
-          aria-label="Texto do livro"
+          aria-label={t("reader.bookText")}
         >
           {manifest === undefined ? (
             <p className="reader-loading" role="status">
-              Preparando livro…
+              {t("reader.preparing")}
             </p>
           ) : !manifest || manifest.processing_status !== "ready" ? (
             <div className="reader-loading">
               <p>
                 {manifest?.message ||
-                  status ||
-                  "Este livro ainda não possui uma versão compatível com o leitor interno."}
+                  (status && t(status)) ||
+                  t("reader.incompatible")}
               </p>
-              <button onClick={original}>Abrir arquivo original</button>
+              <button onClick={original}>{t("book.openOriginal")}</button>
             </div>
           ) : (
             manifest.chapters.map((c, i) => (
@@ -552,6 +558,7 @@ export default function BookReader({
                           __html: chapters[c.id].html,
                         }}
                       />
+                      {chapters[c.id].error && <p role="alert">{t("reader.sectionFailed")}</p>}
                       {chapters[c.id].error && (
                         <button
                           onClick={() =>
@@ -562,13 +569,13 @@ export default function BookReader({
                             })
                           }
                         >
-                          Tentar carregar seção
+                          {t("reader.sectionRetry")}
                         </button>
                       )}
                     </>
                   ) : (
                     <p className="reader-loading" role="status">
-                      Carregando capítulo…
+                      {t("reader.chapterLoading")}
                     </p>
                   )
                 ) : null}
@@ -580,21 +587,21 @@ export default function BookReader({
       <div className="semantic-progress">
         <span>{tocActive?.title || current?.title || title}</span>
         <span>{Math.round(percent * 100)}%</span>
-        <progress max={1} value={percent} aria-label="Progresso no livro" />
-        {status && <small role="status">{status}</small>}
+        <progress max={1} value={percent} aria-label={t("reader.progress")} />
+        {status && <small role="status">{t(status)}</small>}
       </div>
       {note && (
         <div
           className="reader-footnote"
           role="dialog"
-          aria-label="Nota de rodapé"
+          aria-label={t("reader.footnote")}
         >
-          <button onClick={() => setNote(null)} aria-label="Fechar nota">
+          <button onClick={() => setNote(null)} aria-label={t("reader.closeNote")}>
             <X size={17} />
           </button>
           <div dangerouslySetInnerHTML={{ __html: note.html }} />
           <button onClick={() => navigate(note.chapter, note.anchor)}>
-            Ir para a nota
+            {t("reader.goNote")}
           </button>
         </div>
       )}
@@ -613,23 +620,25 @@ function filterToc(items: TocItem[], query: string): TocItem[] {
   });
 }
 function Toc({
-  items, current, section, go, forceOpen = false,
+  items, current, section, go, forceOpen = false, t,
 }: {
   items: TocItem[];
+  t: ReaderTranslate;
   current: string;
   section: string;
   go: (c: string, a?: string) => void;
   forceOpen?: boolean;
 }) {
-  if (!items.length) return <p className="reader-toc-empty">Nenhuma seção encontrada.</p>;
+  if (!items.length) return <p className="reader-toc-empty">{t("reader.tocEmpty")}</p>;
   return <ul className="reader-toc-list">{items.map((item) => (
-    <TocNode key={item.id} item={item} current={current} section={section} go={go} forceOpen={forceOpen} />
+    <TocNode t={t} key={item.id} item={item} current={current} section={section} go={go} forceOpen={forceOpen} />
   ))}</ul>;
 }
 function TocNode({
-  item, current, section, go, forceOpen,
+  item, current, section, go, forceOpen, t,
 }: {
   item: TocItem;
+  t: ReaderTranslate;
   current: string;
   section: string;
   go: (c: string, a?: string) => void;
@@ -650,7 +659,7 @@ function TocNode({
         </button>
         {children.length > 0 && (
           <button type="button" className="toc-toggle"
-            aria-label={(expanded || forceOpen ? "Recolher " : "Expandir ") + item.title}
+            aria-label={t(expanded || forceOpen ? "reader.collapse" : "reader.expand",{title:item.title})}
             aria-expanded={expanded || forceOpen}
             onClick={() => setExpanded((value) => !value)}>
             <ChevronDown size={17} style={{ transform: expanded || forceOpen ? "none" : "rotate(-90deg)" }} />
@@ -658,7 +667,7 @@ function TocNode({
         )}
       </div>
       {children.length > 0 && (expanded || forceOpen) && (
-        <Toc items={children} current={current} section={section} go={go} forceOpen={forceOpen} />
+        <Toc t={t} items={children} current={current} section={section} go={go} forceOpen={forceOpen} />
       )}
     </li>
   );

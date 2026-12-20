@@ -293,7 +293,7 @@ function BookEditorForm() {
     setB((x) => ({ ...x, [key]: value }));
   function duplicateDriveMessage(title?: string) {
     const target = title ? ` “${title}”` : "";
-    return locale === "pt"
+    return (locale === "pt" || locale === "neo")
       ? `Este link do Google Drive já está cadastrado em outro livro${target}. Edite a ficha existente ou use o link correto do novo livro.`
       : locale === "en"
         ? `This Google Drive link is already registered to another book${target}. Edit the existing record or use the correct link for the new book.`
@@ -659,7 +659,7 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
         title: demo ? t("admin.writingSpace") : "",
         kind: "article",
         summary: "",
-        html: demo ? (locale === "pt" ? starter : locale === "en" ? "<h2>A new perspective on personality</h2><p>Start writing here. Select text to format it or insert an image.</p>" : "<h2>Una nueva mirada a la personalidad</h2><p>Empieza a escribir aquí. Selecciona texto para darle formato o insertar una imagen.</p>") : "<p></p>",
+        html: demo ? ((locale === "pt" || locale === "neo") ? starter : locale === "en" ? "<h2>A new perspective on personality</h2><p>Start writing here. Select text to format it or insert an image.</p>" : "<h2>Una nueva mirada a la personalidad</h2><p>Empieza a escribir aquí. Selecciona texto para darle formato o insertar una imagen.</p>") : "<p></p>",
         topics: [],
         schools: [],
         author_name: "",

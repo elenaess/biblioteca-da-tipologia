@@ -76,7 +76,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
         <nav className="sidebar-nav" aria-label={t("nav.library")}>
           <ShellLink direct={direct} nav end to="/"><LibraryBig size={20} /><span>{t("nav.library")}</span></ShellLink>
           <ShellLink direct={direct} nav to="/textos-base"><BookOpen size={20} /><span>{t("nav.readings")}</span></ShellLink>
-          <ShellLink direct={direct} nav to="/comunidade"><UsersRound size={20} /><span>{locale === "en" ? "Community" : locale === "es" ? "Comunidad" : "Comunidade"}</span></ShellLink>
+          <ShellLink direct={direct} nav to="/comunidade"><UsersRound size={20} /><span>{t("nav.community")}</span></ShellLink>
           <ShellLink direct={direct} nav to="/serafina"><SerafinaIcon size={20}/><span>Serafina</span></ShellLink>
           <ShellLink direct={direct} nav to="/conta"><UserRound size={20} /><span>{t("nav.account")}</span></ShellLink>
           {canManage(role) && <ShellLink direct={direct} nav to="/admin"><ShieldCheck size={20} /><span>{t("nav.admin")}</span></ShellLink>}
@@ -96,8 +96,8 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
           <nav className="header-nav" aria-label={t("nav.library")} data-active={activeNav >= 0} style={navStyle}>
             <ShellLink direct={direct} nav end to="/"><LibraryBig size={20} /><span>{t("nav.library")}</span></ShellLink>
             <ShellLink direct={direct} nav to="/textos-base"><BookOpen size={20} /><span>{t("nav.readings")}</span></ShellLink>
-            <ShellLink direct={direct} nav to="/serafina" className="sf-nav-chat sf-orb-link" label="Conversar com Serafina"><span className="sf-nav-orb" aria-hidden="true"/></ShellLink>
-            <ShellLink direct={direct} nav to="/comunidade"><UsersRound size={20} /><span>{locale === "en" ? "Community" : locale === "es" ? "Comunidad" : "Comunidade"}</span></ShellLink>
+            <ShellLink direct={direct} nav to="/serafina" className="sf-nav-chat sf-orb-link" label={t("serafina.chat")}><span className="sf-nav-orb" aria-hidden="true"/></ShellLink>
+            <ShellLink direct={direct} nav to="/comunidade"><UsersRound size={20} /><span>{t("nav.community")}</span></ShellLink>
             <ShellLink direct={direct} nav to="/conta"><UserRound size={20} /><span>{t("nav.account")}</span></ShellLink>
 
           </nav>
@@ -136,7 +136,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
             </Routes>
           </Suspense>
         </main>
-        <footer className="library-footer"><span>Biblioteca da Tipologia <span className="cc-symbol" aria-label="Creative Commons">cc</span> - 2026 | {t("footer.rights")}</span>{!(location.pathname === "/conta" && !user) && <a className="privacy-reference footer-privacy-reference" href="./privacidade.html"><ShieldCheck size={14} aria-hidden="true"/>{locale === "en" ? "Privacy Policy" : locale === "es" ? "Política de privacidad" : "Política de Privacidade"}</a>}</footer>
+        <footer className="library-footer"><span>Biblioteca da Tipologia <span className="cc-symbol" aria-label="Creative Commons">cc</span> - 2026 | {t("footer.rights")}</span>{!(location.pathname === "/conta" && !user) && <a className="privacy-reference footer-privacy-reference" href="./privacidade.html"><ShieldCheck size={14} aria-hidden="true"/>{t("legal.privacy")}</a>}</footer>
       </div>
     </div>
   );

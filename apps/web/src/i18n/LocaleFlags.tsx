@@ -1,8 +1,10 @@
+import { Globe } from "lucide-react";
 import { useLocale } from "./LocaleContext";
 
-type FlagLocale = "pt" | "en" | "es";
+type FlagLocale = "pt" | "en" | "es" | "neo";
 
 function FlagCircle({ locale }: { locale: FlagLocale }) {
+  if (locale === "neo") return <span className="locale-neo-icon"><Globe size={29} aria-hidden="true"/></span>;
   if (locale === "pt") {
     return (
       <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
@@ -62,6 +64,7 @@ export default function LocaleFlags() {
       <div className="locale-picker-copy">
         <strong>{t("account.language")}</strong>
         <small>{t("account.languageHint")}</small>
+        {locale === "neo" && <small lang="pt-BR">{t("account.neoNotice")}</small>}
       </div>
       <div className="locale-options">
         {options.map((option) => (
@@ -74,7 +77,7 @@ export default function LocaleFlags() {
             onClick={() => setLocale(option.locale)}
           >
             <span className="locale-flag" aria-hidden="true">
-              <FlagCircle locale={option.locale as FlagLocale} />
+              <FlagCircle locale={option.locale} />
             </span>
             <span>{option.label}</span>
           </button>

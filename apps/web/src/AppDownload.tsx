@@ -5,11 +5,6 @@ import "./app-download.css";
 
 const apk = "https://github.com/elenaess/biblioteca-da-tipologia/releases/download/v2.4.3/Biblioteca-da-Tipologia-2.4.3-arm64.apk";
 const seenKey = "bdt.appInviteSeen";
-const copy = {
-  pt: ["Agora temos um aplicativo!", "Leia com mais facilidade no celular ou tablet. Baixe agora!", "Baixar para Android", "Fechar"],
-  en: ["We now have an app!", "Read more easily on your phone or tablet. Get the app now!", "Download for Android", "Close"],
-  es: ["¡Ya tenemos una aplicación!", "Lee con más comodidad en tu móvil o tableta. ¡Descárgala ahora!", "Descargar para Android", "Cerrar"],
-};
 
 function mobileOrTablet() {
   const {userAgent, platform, maxTouchPoints} = navigator;
@@ -20,8 +15,8 @@ function mobileOrTablet() {
 }
 
 export default function AppDownload() {
-  const { locale } = useLocale();
-  const [title, description, download, close] = copy[locale];
+  const { t } = useLocale();
+  const [title, description, download, close] = [t("appInvite.title"), t("appInvite.description"), t("appInvite.download"), t("common.close")];
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;

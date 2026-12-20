@@ -3,10 +3,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import {
   dateLocale,
   detectSupportedLocale,
-  languageOptions,
-  normalizeLocale,
+  webLanguageOptions,
+  normalizeWebLocale,
   t as translate,
-  type Locale,
+  type WebLocale,
   type TranslationKey,
   type TranslationParams,
 } from "../../../../packages/domain/src";
@@ -14,42 +14,42 @@ import {
 const STORAGE_KEY = "bdt.locale.v1";
 
 type LocaleContextValue = {
-  locale: Locale;
-  setLocale: (locale: Locale) => void;
+  locale: WebLocale;
+  setLocale: (locale: WebLocale) => void;
   t: (key: TranslationKey, params?: TranslationParams) => string;
   dateLocale: ReturnType<typeof dateLocale>;
-  options: ReturnType<typeof languageOptions>;
+  options: ReturnType<typeof webLanguageOptions>;
 };
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
-export function detectWebLocale(): Locale {
+export function detectWebLocale(): WebLocale {
   try {
-    const stored = normalizeLocale(localStorage.getItem(STORAGE_KEY));
+    const stored = normalizeWebLocale(localStorage.getItem(STORAGE_KEY));
     if (stored) return stored;
   } catch {}
   const values = typeof navigator !== "undefined"
     ? [...(navigator.languages || []), navigator.language].filter(Boolean)
     : [];
-  return detectSupportedLocale(values);
+  return normalizeWebLocale(values[0]) === "neo" ? "neo" : detectSupportedLocale(values);
 }
 
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
-  const [locale, updateLocale] = useState<Locale>(() => detectWebLocale());
-  const setLocale = useCallback((next: Locale) => {
+  const [locale, updateLocale] = useState<WebLocale>(() => detectWebLocale());
+  const setLocale = useCallback((next: WebLocale) => {
     updateLocale(next);
     try { localStorage.setItem(STORAGE_KEY, next); } catch {}
   }, []);
   useEffect(() => {
-    document.documentElement.lang = locale === "pt" ? "pt-BR" : locale === "en" ? "en-US" : "es-MX";
-    if (!legalRoute(window.location.pathname)) document.title = locale === "en" ? "The Typology Archive" : "Biblioteca da Tipologia";
+    document.documentElement.lang = locale === "neo" ? "art-x-neo" : dateLocale(locale);
+    if (!legalRoute(window.location.pathname)) document.title = translate(locale, "site.title");
   }, [locale]);
   const value = useMemo<LocaleContextValue>(() => ({
     locale,
     setLocale,
     t: (key, params) => translate(locale, key, params),
     dateLocale: dateLocale(locale),
-    options: languageOptions(locale),
+    options: webLanguageOptions(locale),
   }), [locale, setLocale]);
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }

@@ -1,8 +1,18 @@
 import { en, es, pt, type TranslationKey } from "./catalogs";
-import type { LanguageOption, Locale, TranslationParams } from "./types";
-export type { LanguageOption, Locale, TranslationParams, TranslationKey };
+import { neo } from "./neo";
+import type { LanguageOption, Locale, WebLocale, TranslationParams } from "./types";
+export type { LanguageOption, Locale, WebLocale, TranslationParams, TranslationKey };
 
-const catalogs = { pt, en, es } as const;
+const catalogs: Record<WebLocale, Partial<Record<TranslationKey, string>>> = { pt, en, es, neo };
+
+export function normalizeWebLocale(value: string | null | undefined): WebLocale | null {
+  const tag = value?.trim().toLowerCase();
+  return tag === "neo" || tag === "art-x-neo" ? "neo" : normalizeLocale(value);
+}
+
+export function webLanguageOptions(locale: WebLocale): LanguageOption<WebLocale>[] {
+  return [...(locale === "neo" ? [{locale:"pt", label:"Português", flag:"🇧🇷"}, {locale:"en", label:"English", flag:"🇺🇸"}, {locale:"es", label:"Español", flag:"🇲🇽"}] as LanguageOption[] : languageOptions(locale)), {locale: "neo", flag: "🌐", label: "Neo"}];
+}
 
 export function normalizeLocale(value: string | null | undefined): Locale | null {
   if (!value) return null;
@@ -23,14 +33,14 @@ export function detectSupportedLocale(values: readonly string[]): Locale {
   return "en";
 }
 
-export function t(locale: Locale, key: TranslationKey, params: TranslationParams = {}): string {
+export function t(locale: WebLocale, key: TranslationKey, params: TranslationParams = {}): string {
   let value: string = catalogs[locale][key] || pt[key];
-  return value.replace(/\{([a-zA-Z0-9_]+)\}/g, (_match, name: string) =>
+  return (value || key).replace(/\{([a-zA-Z0-9_]+)\}/g, (_match, name: string) =>
     Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : `{${name}}`,
   );
 }
 
-export function dateLocale(locale: Locale): "pt-BR" | "en-US" | "es-MX" {
+export function dateLocale(locale: WebLocale): "pt-BR" | "en-US" | "es-MX" {
   return locale === "en" ? "en-US" : locale === "es" ? "es-MX" : "pt-BR";
 }
 
@@ -53,17 +63,18 @@ export function resolveBookLanguage(raw: string): BookLanguageCode | null {
 
 export function prioritizeBooksByLocale<T extends { language: string }>(
   books: readonly T[],
-  locale: Locale,
+  locale: WebLocale,
 ): T[] {
   return [...books].sort((a, b) => {
-    const aMatches = resolveBookLanguage(a.language) === locale;
-    const bMatches = resolveBookLanguage(b.language) === locale;
+    const preferred = locale === "neo" ? "pt" : locale;
+    const aMatches = resolveBookLanguage(a.language) === preferred;
+    const bMatches = resolveBookLanguage(b.language) === preferred;
 
     return Number(bMatches) - Number(aMatches);
   });
 }
 
-export function bookLanguageLabel(raw: string, locale: Locale): string {
+export function bookLanguageLabel(raw: string, locale: WebLocale): string {
   const resolved = resolveBookLanguage(raw);
   if (!resolved) return raw;
   const labels: Record<Locale, Record<BookLanguageCode, string>> = {
@@ -71,7 +82,7 @@ export function bookLanguageLabel(raw: string, locale: Locale): string {
     en: { pt: "Portuguese", en: "English", es: "Spanish", ru: "Russian" },
     es: { pt: "Portugués", en: "Inglés", es: "Español", ru: "Ruso" },
   };
-  return labels[locale][resolved];
+  return locale === "neo" ? t(locale, ("language." + resolved) as TranslationKey) : labels[locale][resolved];
 }
 
 export function languageOptions(locale: Locale): LanguageOption[] {
@@ -82,7 +93,7 @@ export function languageOptions(locale: Locale): LanguageOption[] {
   ];
 }
 
-export function topicLabelLocalized(id: string, locale: Locale): string {
+export function topicLabelLocalized(id: string, locale: WebLocale): string {
   const labels: Record<string, Record<Locale, string>> = {
     mbti: { pt: "MBTI", en: "MBTI", es: "MBTI" },
     eneagrama: { pt: "Eneagrama", en: "Enneagram", es: "Eneagrama" },
@@ -92,5 +103,9 @@ export function topicLabelLocalized(id: string, locale: Locale): string {
     neurotype: { pt: "Neurotype", en: "Neurotype", es: "Neurotype" },
     psicossofia: { pt: "Psicossofia", en: "Psychosophy", es: "Psicosofía" },
   };
+  if (locale === "neo") {
+    const key = ("topic." + id) as TranslationKey;
+    return key in pt ? t(locale, key) : labels[id]?.pt || id;
+  }
   return labels[id]?.[locale] || id;
 }

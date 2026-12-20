@@ -24,8 +24,8 @@ export default function LegalPage({ kind }: { kind: LegalKind }) {
     </header>
     <div className="legal-tools">
       <details className="legal-index">
-        <summary className="button secondary"><List size={17} aria-hidden="true"/> Sumário <ChevronDown size={15} className="legal-chevron" aria-hidden="true"/></summary>
-        <nav aria-label="Sumário">
+        <summary className="button secondary"><List size={17} aria-hidden="true"/> {t("legal.index")} <ChevronDown size={15} className="legal-chevron" aria-hidden="true"/></summary>
+        <nav aria-label={t("legal.index")}>
           {doc.sections.map(section => <a key={section.id} href={"#" + section.id} onClick={event => {
             // On hash-router entries, section anchors must not become routes.
             event.preventDefault();
@@ -42,6 +42,6 @@ export default function LegalPage({ kind }: { kind: LegalKind }) {
         <div dangerouslySetInnerHTML={{__html:section.html}}/>
       </section>)}
     </div>
-    <a className="button primary legal-contact-action" href="mailto:ehrenren629@gmail.com"><Mail size={17} aria-hidden="true"/> Entrar em contato</a>
+    <a className="button primary legal-contact-action" href="mailto:ehrenren629@gmail.com"><Mail size={17} aria-hidden="true"/> {t("legal.contact")}</a>
   </article>;
 }

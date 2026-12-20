@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n/LocaleContext";
 import { useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { repository, useLibrary } from "../context";
@@ -9,6 +10,7 @@ import type {
 } from "../../../../packages/domain/src/reader";
 import BookReader from "./BookReader";
 export default function WebReader() {
+  const { t, locale } = useLocale();
   const { id } = useParams(),
     nav = useNavigate();
   const { books, user, loading } = useLibrary();
@@ -59,10 +61,11 @@ export default function WebReader() {
       },
     };
   }, [book, user?.id]);
-  if (loading) return <p>Preparando livro…</p>;
-  if (!book || !api) return <p>Livro não encontrado.</p>;
+  if (loading) return <p>{t("reader.preparing")}</p>;
+  if (!book || !api) return <p>{t("book.notFound")}</p>;
   return (
     <BookReader
+      locale={locale}
       bookId={book.id}
       title={book.title}
       api={api}

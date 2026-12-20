@@ -64,7 +64,7 @@ export default function Book() {
   if(loading)return <p>{t("common.loading")}</p>;
   if(!book)return <div className="empty"><h1>{t("book.notFound")}</h1><Link to="/">{t("book.backCollection")}</Link></div>;
   const discordUrl = discordReadingUrl(book);
-  const discordLabel = locale === "en" ? "Hard to read? Read on Discord" : locale === "es" ? "¿Difícil de leer? Lee en Discord" : "Difícil de ler? leia no Discord";
+  const discordLabel = t("book.discord");
   if(reader)return <div className="reader"><div className="reader-toolbar"><button className="button secondary" onClick={()=>setReader(false)}><ArrowLeft size={18}/>{t("common.back")}</button><strong data-no-i18n>{book.title}</strong>{book.source_type==="drive"&&<a className="button secondary" href={driveUrl(book)} target="_blank" rel="noreferrer"><ExternalLink size={16}/><span>{t("book.openDrive")}</span></a>}</div>{book.source_type==="upload"?<Suspense fallback={<p>{t("common.loading")}</p>}><PdfReader book={book}/></Suspense>:<><p className="reader-note">{t("book.readerHint")}</p><iframe src={driveUrl(book,true)} title={book.title} allow="fullscreen" referrerPolicy="no-referrer" allowFullScreen/></>}</div>;
   return <><Link className="back-link" to="/"><ArrowLeft size={16}/>{t("book.backLibrary")}</Link><div className="book-detail"><BookCover book={book}/><div className="book-summary"><div className="pills">{book.topics.map((x)=><span key={x}>{topicLabelLocalized(x, locale)}</span>)}{book.schools.map((x)=><span key={x}>{x}</span>)}</div><h1 data-no-i18n>{book.title}</h1><p className="byline" data-no-i18n>{book.authors.join(", ")||t("common.authorPending")}</p><dl>
     <div><dt>{t("book.translation")}</dt><dd data-no-i18n>{book.translators.length ? book.translators.map((name, index) => {

@@ -19,8 +19,8 @@ test("main web page headings use one consistent typography rule at desktop and m
 
 test("community feed has the localized pre-title used by the other main tabs", () => {
   const page = readFileSync("apps/web/src/community/Community.tsx", "utf8");
-  const copy = readFileSync("apps/web/src/community/copy.ts", "utf8");
+  const copy = readFileSync("packages/domain/src/i18n/catalogs.ts", "utf8");
   assert.match(page, /eyebrow=\{c\("eyebrow"\)\}/);
   assert.match(page, /className="eyebrow"\>\{eyebrow\}/);
-  assert.match(copy, /eyebrow: \["Um espaço pra conversa", "A place for conversation", "Un espacio para conversar"\]/);
+  for (const label of ["Um espaço pra conversa", "A place for conversation", "Un espacio para conversar"]) assert.ok(copy.includes('"community.eyebrow": "' + label + '"'));
 });

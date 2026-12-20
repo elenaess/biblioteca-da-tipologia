@@ -1,3 +1,5 @@
+import { useLocale } from "./i18n/LocaleContext";
+import { t as domainT, type TranslationKey } from "../../../packages/domain/src";
 import { client, useLibrary } from "./context";
 import { Link as SfLink } from "react-router-dom";
 import {useSerafinaAudio} from "./useSerafinaAudio";
@@ -21,16 +23,15 @@ export default function Serafina() {
   }, []);
 
   const { profile } = useLibrary();
+  const { t, locale } = useLocale();
   const displayName = profile?.display_name?.trim().slice(0, 80) || "";
   const [greetingIndex] = useState(() => Math.floor(Math.random() * 5));
 
   const greetings = [
-    `Eae, ${displayName}! Tudo bem?`,
-    `Hihihi! ${displayName} chegou ao Oráculo!`,
-    `Ora, ora, ${displayName}!`,
-    `Piririm, piririm! O Oráculo te espera, ${displayName}!`,
-    `Que bom te ver, ${displayName}!`
-  ];
+    "serafina.greeting1", "serafina.greeting2", "serafina.greeting3",
+    "serafina.greeting4", "serafina.greeting5"
+  ] as const;
+  const topics = ["serafina.topicEnneagram", "serafina.topicPsychosophy", "serafina.topicSelf"] as const;
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -115,7 +116,7 @@ export default function Serafina() {
           if (!active || epoch !== historyEpoch.current) return;
 
           if (error) {
-            setError("Não consegui recuperar seu histórico.");
+            setError("serafina.historyFailed");
             return;
           }
 
@@ -135,7 +136,7 @@ export default function Serafina() {
   }, []);
 
   async function saveHistory(items: Message[], owner: string) {
-    if (!client) throw new Error("Biblioteca indisponível.");
+    if (!client) throw new Error("serafina.unavailable");
     const trimmed = items.slice(-100);
 
     while (
@@ -160,12 +161,12 @@ export default function Serafina() {
   const narrator=useSerafinaAudio();
   async function send() {
     if (!client) {
-      setError("Biblioteca indisponível.");
+      setError("serafina.unavailable");
       return;
     }
     if (!input.trim() || busy || sending.current || wanted.current) return;
     if (!historyReady || !historyOwner.current) {
-      setError("Entre na Biblioteca ou aguarde seu histórico carregar.");
+      setError("serafina.historyWait");
       return;
     }
 
@@ -187,7 +188,7 @@ export default function Serafina() {
       const { data: { session } } = await client.auth.getSession();
 
       if (!session?.access_token || session.user.id !== owner || epoch !== historyEpoch.current) {
-        throw new Error("Hihihi! Entre na Biblioteca para conversar comigo.");
+        throw new Error("serafina.signIn");
       }
 
       const response = await fetch("/api/morgana", {
@@ -202,7 +203,7 @@ export default function Serafina() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Falha na conexão.");
+        throw new Error(data.error || "serafina.connection");
       }
 
       if (epoch !== historyEpoch.current) return;
@@ -220,13 +221,13 @@ export default function Serafina() {
         setMessages(saved);
       } catch {
         if (epoch !== historyEpoch.current) return;
-        setError("Resposta recebida, mas o histórico não foi salvo.");
+        setError("serafina.historySaveFailed");
       }
 
       if (!wanted.current) void narrator.play(data.answer,data.audio);
     } catch (e) {
       if (epoch !== historyEpoch.current) return;
-      setError(e instanceof Error ? e.message : "Erro de conexão.");
+      setError(e instanceof Error ? e.message : "serafina.connection");
       setMessages(messages);
       setInput(draft => [next[next.length - 1].content, draft].filter(Boolean).join("\n"));
     } finally {
@@ -271,7 +272,7 @@ export default function Serafina() {
     if(wanted.current){stopMic();return}
     const w=window as any;
     const Recognition=w.SpeechRecognition || w.webkitSpeechRecognition;
-    if(!Recognition){setError("O ditado não está disponível neste navegador.");return}
+    if(!Recognition){setError("serafina.dictationUnavailable");return}
     window.speechSynthesis?.cancel();
     narrator.stop(); wanted.current=true;
     setError("");
@@ -304,7 +305,7 @@ export default function Serafina() {
           if(activeMic.current!==r || event.error==="no-speech")return;
           if(event.error==="network" && ++failures<=3){retry=true;return}
           stopMic();
-          setError(event.error==="not-allowed"?"Permita o microfone no navegador para ditar.":"Ditado interrompido. Confira a conexão e o microfone.");
+          setError(event.error==="not-allowed"?"serafina.dictationPermission":"serafina.dictationInterrupted");
         };
         r.onend=()=>{
           if(activeMic.current!==r || !wanted.current)return;
@@ -315,7 +316,7 @@ export default function Serafina() {
           restart.current=window.setTimeout(begin,retry?1000*failures:400);
         };
         r.start();
-      }catch{stopMic();setError("Não consegui iniciar o microfone.")}
+      }catch{stopMic();setError("serafina.micFailed")}
     }
     begin();
   }
@@ -330,16 +331,16 @@ export default function Serafina() {
 
       <div className="sf-controls">
         <div className="sf-tools">
-          <SfLink to="/"><SfBack size={16}/> Voltar à biblioteca</SfLink>
+          <SfLink to="/"><SfBack size={16}/> {t("book.backLibrary")}</SfLink>
           <button className="sf-reset"
-          title="Resetar chat"
-          aria-label="Resetar chat"
+          title={t("serafina.reset")}
+          aria-label={t("serafina.reset")}
           disabled={busy || !historyReady}
           onClick={async () => {
             const owner = historyOwner.current;
             const epoch = historyEpoch.current;
             if (!owner || sending.current) return;
-            if (!window.confirm("Apagar toda a conversa com Serafina?")) return;
+            if (!window.confirm(t("serafina.resetConfirm"))) return;
 
             sending.current = true;
             setBusy(true);
@@ -348,7 +349,7 @@ export default function Serafina() {
               await saveHistory([], owner);
             } catch {
               if (epoch === historyEpoch.current)
-                setError("Não consegui apagar seu histórico.");
+                setError("serafina.historyDeleteFailed");
               return;
             } finally {
               sending.current = false;
@@ -361,7 +362,7 @@ export default function Serafina() {
             setError("");
             window.speechSynthesis?.cancel();
           }}>
-          <RotateCcw size={15}/> Resetar chat
+          <RotateCcw size={15}/> {t("serafina.reset")}
         </button>
         </div>
       </div>
@@ -371,20 +372,16 @@ export default function Serafina() {
           <div className="sf-welcome">
             <Mascot/>
             <span className="sf-eyebrow">
-              <Sparkles size={13}/> ROBOZINHA AJUDANTE
+              <Sparkles size={13}/> {t("serafina.eyebrow")}
             </span>
-            <h2>{displayName ? greetings[greetingIndex] : "Oi, sou a Serafina."}</h2>
-            <p>Há muito a descobrir sobre quem somos.
-            Que tal começarmos por você?</p>
+            <h2>{displayName ? t(greetings[greetingIndex], {name: displayName}) : t("serafina.welcome")}</h2>
+            <p>{t("serafina.subtitle")}</p>
+            {locale !== "pt" && <p className="sf-language-note">{t("serafina.portugueseNotice")}</p>}
             <div className="sf-topics">
-              {[
-                "Quero descobrir meu eneatipo",
-                "Quero entender a Psicossofia",
-                "Quero conversar sobre mim"
-              ].map(topic => (
+              {topics.map(topic => (
                 <button key={topic}
-                  onClick={() => setInput(topic)}>
-                  {topic}
+                  onClick={() => setInput(domainT("pt", topic))}>
+                  {t(topic)}
                 </button>
               ))}
             </div>
@@ -397,7 +394,7 @@ export default function Serafina() {
             {message.role === "assistant" && <Mascot small/>}
             <div className="sf-message-body">
               <span className="sf-author">
-                {message.role === "user" ? "Você" : "Serafina"}
+                {message.role === "user" ? t("serafina.you") : "Serafina"}
               </span>
               <div className="sf-bubble">
                 {message.role === "assistant" ? (
@@ -426,8 +423,8 @@ export default function Serafina() {
         {error && (
           <div className="sf-error" role="alert">
             {error === "Failed to fetch"
-              ? "A conexão se perdeu. Tente enviar novamente."
-              : error}
+              ? t("serafina.connectionLost")
+              : error.startsWith("serafina.") ? t(error as TranslationKey) : error}
           </div>
         )}
         <div ref={bottom}/>
@@ -443,7 +440,7 @@ export default function Serafina() {
             value={input}
             maxLength={12000}
             onChange={e => setInput(e.target.value)}
-            placeholder="O que passa pela sua mente?"
+            placeholder={t("serafina.placeholder")}
             rows={2}
             onKeyDown={e => {
               if (e.key === "Enter" && !e.shiftKey
@@ -453,16 +450,16 @@ export default function Serafina() {
               }
             }}
           />
-          {listening && <div className="sf-transcript">{partial || "Ouvindo… toque em Parar para encerrar."}</div>}
-          {narrator.label && <div className="sf-transcript" role="status">{narrator.label}</div>}
+          {listening && <div className="sf-transcript">{partial || t("serafina.listening")}</div>}
+          {narrator.label && <div className="sf-transcript" role="status">{t(narrator.label)}</div>}
           <div className="sf-actions">
             <button type="button" disabled={busy} className={"sf-icon sf-live-dictation"+(listening?" recording":"")}
-              aria-label={listening?"Parar ditado":"Iniciar ditado"} aria-pressed={listening} onClick={listen}>
-              <Mic size={20}/>{listening && <span>Parar</span>}
+              aria-label={t(listening?"serafina.stopDictation":"serafina.startDictation")} aria-pressed={listening} onClick={listen}>
+              <Mic size={20}/>{listening && <span>{t("serafina.stop")}</span>}
             </button>
             <button type="button"
               className={"sf-icon " + (voice ? "active" : "")}
-              aria-label="Leitura em voz alta"
+              aria-label={t("serafina.readAloud")}
               aria-pressed={voice}
               onClick={() => {
                 narrator.toggle(!voice);
@@ -473,7 +470,7 @@ export default function Serafina() {
             <span className="sf-spacer"/>
             <button type="submit"
               className="sf-send"
-              aria-label="Enviar mensagem"
+              aria-label={t("serafina.send")}
               disabled={busy || listening || !input.trim()}>
               <ArrowUp size={22}/>
             </button>
@@ -481,8 +478,8 @@ export default function Serafina() {
         </form>
         
         <details className="sf-privacy">
-          <summary>Não compartilhe informações íntimas ou vulneráveis</summary>
-          <p>Com a leitura ligada, a resposta também é enviada ao Google para gerar a voz. As mensagens podem ser processadas pelo Google ou pela Cloudflare. Evite compartilhar dados pessoais sensíveis.</p>
+          <summary>{t("serafina.privacy")}</summary>
+          <p>{t("serafina.privacyDetail")}</p>
         </details>
       </footer>
     </section>
@@ -547,12 +544,13 @@ function MagicCircle({ className }: { className: string }) {
 }
 
 const invitations = [
-  "Fala, bom, quer descobrir seu tipo?",
-  "Vamos entender melhor a tipologia!",
-  "Me conta um pouco sobre você?"
-];
+  "serafina.invite1",
+  "serafina.invite2",
+  "serafina.invite3"
+] as const;
 const hideKey = "sf-visit-hidden";
 export function SerafinaVisit(){
+  const { t } = useLocale();
   const [show,setShow]=useState(false);
   const [mood,setMood]=useState(0);
   const [dx,setDx]=useState(0);
@@ -591,7 +589,7 @@ export function SerafinaVisit(){
   return <div className="sf-visit" data-face={mood}
     style={{transform:"translateX("+dx+"px)",opacity:leaving?0:1,
       transition:!leaving && dx!==0?"none":undefined}}>
-    <SfLink to="/serafina" aria-label="Conversar com Serafina" draggable={false}
+    <SfLink to="/serafina" aria-label={t("serafina.chat")} draggable={false}
       onPointerDown={e=>{
         if(!e.isPrimary || e.button!==0)return;
         start.current=e.clientX; moved.current=false;
@@ -611,9 +609,9 @@ export function SerafinaVisit(){
         if(Math.abs(d)>=62){moved.current=true;hide(d<0)}else setDx(0);
       }}
       onClick={e=>{if(leaving || (e.detail && moved.current))e.preventDefault()}}>
-      <span className="sf-say"><b>Serafina</b><span key={mood}>{invitations[mood]}</span></span>
+      <span className="sf-say"><b>Serafina</b><span key={mood}>{t(invitations[mood])}</span></span>
       <Mascot/>
     </SfLink>
-    <button type="button" aria-label="Dispensar Serafina" onClick={()=>hide()}><SfClose size={15}/></button>
+    <button type="button" aria-label={t("serafina.dismiss")} onClick={()=>hide()}><SfClose size={15}/></button>
   </div>;
 }

@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n/LocaleContext";
 import { useState } from "react";
 import { findKnownTranslator } from "./translator-profiles";
 import "./translator-profile.css";
@@ -17,6 +18,7 @@ function OcarinaMark() {
 }
 
 export default function TranslatorProfileCard({ translators }: { translators: readonly string[] }) {
+  const { t } = useLocale();
   const profile = findKnownTranslator(translators);
   if (!profile) return null;
   return <section className="translator-profile-section" aria-label={profile.role + ": " + profile.name} data-no-i18n>
@@ -29,7 +31,7 @@ export default function TranslatorProfileCard({ translators }: { translators: re
               <h2>{profile.name}</h2>
               <span className="translator-type-tag">{profile.tag}</span>
             </div>
-            <span className="translator-credit-label">Sobre a tradução</span>
+            <span className="translator-credit-label">{t("book.aboutTranslation")}</span>
           </div>
           <span className="translator-role">{profile.role}</span>
         </div>

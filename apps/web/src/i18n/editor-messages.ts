@@ -1,4 +1,4 @@
-import { t, type Locale, type TranslationKey } from "../../../../packages/domain/src";
+import { t, type WebLocale, type TranslationKey } from "../../../../packages/domain/src";
 const messages: Record<string, TranslationKey> = {
   "Envie o arquivo antes de salvar.": "admin.fileRequired",
   "Use PNG, JPEG ou WebP de até 5 MB.": "admin.imageLimit",
@@ -21,7 +21,7 @@ const messages: Record<string, TranslationKey> = {
   "Formato incompatível.": "admin.invalidFormat",
   "Ficha inválida.": "admin.invalidRecord"
 };
-export function localizeEditorMessage(locale: Locale, message: string, fallback?: TranslationKey): string {
+export function localizeEditorMessage(locale: WebLocale, message: string, fallback?: TranslationKey): string {
   const match = messages[message];
   if (match) return t(locale, match);
   const page = /^Lendo página (\d+) de (\d+)…$/.exec(message);

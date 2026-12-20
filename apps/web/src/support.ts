@@ -15,8 +15,8 @@ export function isSupportAmount(value: unknown): value is SupportAmount {
     && SUPPORT_AMOUNTS.some((item) => item.amount === value);
 }
 
-export function formatSupportAmount(amount: SupportAmount, locale: "pt" | "en" | "es") {
-  const language = locale === "pt" ? "pt-BR" : locale === "es" ? "es-BR" : "en-BR";
+export function formatSupportAmount(amount: SupportAmount, locale: "pt" | "en" | "es" | "neo") {
+  const language = locale === "pt" || locale === "neo" ? "pt-BR" : locale === "es" ? "es-BR" : "en-BR";
   return new Intl.NumberFormat(language, {
     style: "currency",
     currency: "BRL",

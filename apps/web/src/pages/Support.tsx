@@ -197,7 +197,7 @@ export default function Support() {
                 options={{
                   clientSecret,
                   appearance,
-                  locale: locale === "pt" ? "pt-BR" : locale === "es" ? "es" : "en",
+                  locale: locale === "pt" || locale === "neo" ? "pt-BR" : locale === "es" ? "es" : "en",
                   loader: "auto",
                 }}
               >

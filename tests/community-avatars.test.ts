@@ -34,10 +34,10 @@ test("Storage failure never resurrects a replaced photo", async () => {
 test("Community profile and post styles reuse the library conversation and split action groups", () => {
   const community = fs.readFileSync("apps/web/src/community/Community.tsx", "utf8");
   const css = fs.readFileSync("apps/web/src/community/community.css", "utf8");
-  const copy = fs.readFileSync("apps/web/src/community/copy.ts", "utf8");
+  const copy = fs.readFileSync("packages/domain/src/i18n/catalogs.ts", "utf8");
   const account = fs.readFileSync("apps/web/src/pages/Account.tsx", "utf8");
   assert.match(community, /className="section-title"><h2><MessageSquare size=\{20\}\/>\{c\("conversation"\)\}/);
-  assert.match(copy, /Conversa sobre o post/);
+  assert.match(copy, /"community.conversation": "Conversa sobre o post"/);
   assert.match(community, /className="community-actions-left"[\s\S]*<Heart[\s\S]*<MessageCircle[\s\S]*<Link2[\s\S]*className="community-actions-right"[\s\S]*<Flag/);
   assert.doesNotMatch(community, /<footer className="community-post-actions"/);
   assert.match(css, /\.community-actions-right\s*\{[^}]*margin-inline-start:auto/);
