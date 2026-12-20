@@ -43,7 +43,7 @@ test("credential rejection does not silently fall back to redirect OAuth", () =>
   assert.match(context, /googleCredential = await getGoogleIdToken/);
   assert.match(
     context,
-    /if \(googleCredential\) \{[\s\S]*?signInWithIdToken[\s\S]*?if \(error\) \{[\s\S]*?notice\(error\.message\);[\s\S]*?return;[\s\S]*?\}/,
+    /if \(googleCredential\) \{[\s\S]*?signInWithIdToken[\s\S]*?if \(error\) \{[\s\S]*?notice\(locale === "neo" \? t\("auth\.loginFailed"\) : error\.message\);[\s\S]*?return;[\s\S]*?\}/,
   );
 
   const idTokenPosition = context.indexOf("signInWithIdToken");

@@ -31,7 +31,7 @@ export default function Account() {
     preview,
     notice,
   } = useLibrary();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const c = useCommunityCopy();
   const [publicProfile, setPublicProfile] = useState<PublicProfile | null>(null);
   useEffect(() => {
@@ -57,7 +57,7 @@ export default function Account() {
         provider: "discord",
         options: { redirectTo: location.origin + location.pathname },
       });
-      if (error) notice(error.message);
+      if (error) notice(locale === "neo" ? t("auth.loginFailed") : error.message);
     } catch {
       notice(t("common.retry"));
     } finally {
@@ -74,7 +74,7 @@ export default function Account() {
       await refreshProfile();
       notice(t("account.changePhoto"));
     } catch (error) {
-      notice(error instanceof Error ? error.message : "Upload failed");
+      notice(error instanceof Error && error.message === "3 MB" ? t("account.photoHint") : locale !== "neo" && error instanceof Error ? error.message : t("admin.uploadFailed"));
     } finally {
       setUploading(false);
       if (photoInput.current) photoInput.current.value = "";

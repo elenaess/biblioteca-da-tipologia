@@ -7,11 +7,13 @@ import {
 } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { ExternalLink, Minus, Plus, ChevronLeft, ChevronRight, Maximize, Minimize } from "lucide-react";
+import { useLocale } from "../i18n/LocaleContext";
 import { repository } from "../context";
 import type { Book } from "../../../../packages/domain/src";
 GlobalWorkerOptions.workerSrc = workerUrl;
 
 function Viewer({ book }: { book: Book }) {
+  const { t } = useLocale();
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null),
     [page, setPage] = useState(1),
     [zoom, setZoom] = useState(1),
@@ -52,7 +54,7 @@ function Viewer({ book }: { book: Book }) {
       try {
         if (!repository)
           throw Error(
-            "O leitor estará disponível após a configuração da biblioteca.",
+            "pdf.unavailable",
           );
         const signed = await repository.pdfUrl(book);
         if (!alive) return;
@@ -70,7 +72,7 @@ function Viewer({ book }: { book: Book }) {
       } catch (e) {
         if (alive)
           setError(
-            e instanceof Error ? e.message : "Não foi possível abrir este PDF.",
+            e instanceof Error && e.message === "pdf.unavailable" ? e.message : "pdf.openFailed",
           );
       }
     })();
@@ -89,7 +91,7 @@ function Viewer({ book }: { book: Book }) {
       a.rel = "noopener noreferrer";
       a.click();
     } catch {
-      setError("Não foi possível abrir o arquivo. Reabra o leitor.");
+      setError("pdf.openFailed");
     }
   }
   const total = doc?.numPages || 1;
@@ -128,26 +130,27 @@ function Viewer({ book }: { book: Book }) {
         {Array.from({length:end-start+1}, (_,i) => <Sheet key={start+i} doc={doc} n={start+i} step={step} paper={paper}/>)}
       </div>}
     </div>
-    {(error || !doc) && <div className="message" role="status">{error || "Carregando PDF…"}</div>}
-    <div className="tools" role="toolbar" aria-label="Leitor PDF">
-      <button aria-label="Anterior" disabled={page<=1} onClick={()=>go(page-1)}><ChevronLeft/></button>
-      <input aria-label="Página" inputMode="numeric" value={draft ?? page} onFocus={e=>e.target.select()}
+    {(error || !doc) && <div className="message" role="status">{error ? t(error === "pdf.unavailable" ? "pdf.unavailable" : "pdf.openFailed") : t("pdf.opening")}</div>}
+    <div className="tools" role="toolbar" aria-label={t("pdf.viewer")}>
+      <button aria-label={t("common.previous")} disabled={page<=1} onClick={()=>go(page-1)}><ChevronLeft/></button>
+      <input aria-label={t("pdf.page")} inputMode="numeric" value={draft ?? page} onFocus={e=>e.target.select()}
         onChange={e=>setDraft(e.target.value.replace(/\D/g,""))}
         onBlur={()=>{if(draft!==null) go(Number(draft)||page)}}
         onKeyDown={e=>{if(e.key==="Enter") e.currentTarget.blur()}}/>
       <span>/ {doc?.numPages ?? "…"}</span>
-      <button aria-label="Próxima" disabled={page>=total} onClick={()=>go(page+1)}><ChevronRight/></button>
+      <button aria-label={t("common.next")} disabled={page>=total} onClick={()=>go(page+1)}><ChevronRight/></button>
       <i/>
-      <button aria-label="Reduzir" disabled={zoom<=.75} onClick={()=>setZoom(zoom-.25)}><Minus/></button>
-      <button aria-label="Ajustar à largura" style={{width:44,fontSize:12}} onClick={()=>setZoom(1)}>{zoom*100}%</button>
-      <button aria-label="Ampliar" disabled={zoom>=3} onClick={()=>setZoom(zoom+.25)}><Plus/></button>
-      <button aria-label={full?"Sair da tela cheia":"Tela cheia"} onClick={()=>setFull(!full)}>{full?<Minimize/>:<Maximize/>}</button>
-      {url && <button aria-label="Abrir arquivo" onClick={open}><ExternalLink/></button>}
+      <button aria-label={t("publication.decreaseText")} disabled={zoom<=.75} onClick={()=>setZoom(zoom-.25)}><Minus/></button>
+      <button aria-label={t("pdf.fitWidth")} style={{width:44,fontSize:12}} onClick={()=>setZoom(1)}>{zoom*100}%</button>
+      <button aria-label={t("publication.increaseText")} disabled={zoom>=3} onClick={()=>setZoom(zoom+.25)}><Plus/></button>
+      <button aria-label={t(full?"pdf.exitFullscreen":"pdf.fullscreen")} onClick={()=>setFull(!full)}>{full?<Minimize/>:<Maximize/>}</button>
+      {url && <button aria-label={t("pdf.openFile")} onClick={open}><ExternalLink/></button>}
     </div>
   </div>;
 }
 
 function Sheet({doc,n,step,paper}:{doc:PDFDocumentProxy;n:number;step:number;paper:number}) {
+  const { t } = useLocale();
   const ref = useRef<HTMLCanvasElement>(null);
   const [failed,setFailed] = useState(false);
   useEffect(()=>{
@@ -172,8 +175,8 @@ function Sheet({doc,n,step,paper}:{doc:PDFDocumentProxy;n:number;step:number;pap
     return ()=>{active=false;task?.cancel();canvas.width=canvas.height=0};
   },[doc,n,paper,step]);
   return <div className="sheet" style={{top:12+(n-1)*step,width:paper,height:step-12}}>
-    <canvas ref={ref} aria-label={"Página "+n} style={{visibility:failed?"hidden":"visible"}}/>
-    {failed && <span style={{position:"absolute"}}>Erro ao exibir a página {n}.</span>}
+    <canvas ref={ref} aria-label={t("pdf.page")+" "+n} style={{visibility:failed?"hidden":"visible"}}/>
+    {failed && <span style={{position:"absolute"}}>{t("reader.sectionFailed")} ({n})</span>}
   </div>;
 }
 

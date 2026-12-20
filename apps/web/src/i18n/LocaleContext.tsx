@@ -2,6 +2,7 @@ import { legalRoute } from "../legal-route";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
   dateLocale,
+  formatUiDate,
   detectSupportedLocale,
   webLanguageOptions,
   normalizeWebLocale,
@@ -18,6 +19,7 @@ type LocaleContextValue = {
   setLocale: (locale: WebLocale) => void;
   t: (key: TranslationKey, params?: TranslationParams) => string;
   dateLocale: ReturnType<typeof dateLocale>;
+  formatDate: (date: Date | string, options?: Intl.DateTimeFormatOptions) => string;
   options: ReturnType<typeof webLanguageOptions>;
 };
 
@@ -49,6 +51,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     setLocale,
     t: (key, params) => translate(locale, key, params),
     dateLocale: dateLocale(locale),
+    formatDate: (date, options) => formatUiDate(locale, date, options),
     options: webLanguageOptions(locale),
   }), [locale, setLocale]);
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;

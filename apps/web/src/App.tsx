@@ -70,7 +70,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
     <div className={isReading ? "app-shell is-reading" : "app-shell"}>
       <aside className="sidebar desktop-sidebar">
         <ShellLink direct={direct} className="header-brand desktop-wordmark-link" to="/" label={t("nav.library")}>
-          <img className="desktop-wordmark-image locale-wordmark-image" src={wordmark} alt={t("nav.library")} />
+          {locale === "neo" ? <span className="neo-brand"><img className="header-symbol" src="./brand-symbol.png" alt=""/><span>{t("nav.library")}<small>{t("site.brandSubtitle")}</small></span></span> : <img className="desktop-wordmark-image locale-wordmark-image" src={wordmark} alt={t("nav.library")} />}
         </ShellLink>
         <div className="sidebar-divider" />
         <nav className="sidebar-nav" aria-label={t("nav.library")}>
@@ -89,8 +89,8 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
           <ShellLink direct={direct} className="header-brand" to="/" label={t("nav.library")}>
             <img className="header-symbol" src="./brand-symbol.png" alt="" />
             <span className="header-wordmark" aria-hidden="true">
-              <span className="wordmark-title"><span className="wordmark-initial">B</span>IBLIOTECA</span>
-              <span className="wordmark-subtitle">{"DA TIPOLOGIA".split("").map((letter, i) => <span key={i}>{letter === " " ? "\u00a0" : letter}</span>)}</span>
+              <span className="wordmark-title">{locale === "pt" ? <><span className="wordmark-initial">B</span>IBLIOTECA</> : t("nav.library").toUpperCase()}</span>
+              <span className="wordmark-subtitle">{(locale === "pt" ? "DA TIPOLOGIA" : t("site.brandSubtitle").toUpperCase()).split("").map((letter, i) => <span key={i}>{letter === " " ? "\u00a0" : letter}</span>)}</span>
             </span>
           </ShellLink>
           <nav className="header-nav" aria-label={t("nav.library")} data-active={activeNav >= 0} style={navStyle}>
@@ -136,7 +136,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
             </Routes>
           </Suspense>
         </main>
-        <footer className="library-footer"><span>Biblioteca da Tipologia <span className="cc-symbol" aria-label="Creative Commons">cc</span> - 2026 | {t("footer.rights")}</span>{!(location.pathname === "/conta" && !user) && <a className="privacy-reference footer-privacy-reference" href="./privacidade.html"><ShieldCheck size={14} aria-hidden="true"/>{t("legal.privacy")}</a>}</footer>
+        <footer className="library-footer"><span>{t("site.title")} <span className="cc-symbol" aria-label="Creative Commons">cc</span> - 2026 | {t("footer.rights")}</span>{!(location.pathname === "/conta" && !user) && <a className="privacy-reference footer-privacy-reference" href="./privacidade.html"><ShieldCheck size={14} aria-hidden="true"/>{t("legal.privacy")}</a>}</footer>
       </div>
     </div>
   );

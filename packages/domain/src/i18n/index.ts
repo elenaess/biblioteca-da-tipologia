@@ -3,7 +3,7 @@ import { neo } from "./neo";
 import type { LanguageOption, Locale, WebLocale, TranslationParams } from "./types";
 export type { LanguageOption, Locale, WebLocale, TranslationParams, TranslationKey };
 
-const catalogs: Record<WebLocale, Partial<Record<TranslationKey, string>>> = { pt, en, es, neo };
+const catalogs: Record<WebLocale, Record<TranslationKey, string>> = { pt, en, es, neo };
 
 export function normalizeWebLocale(value: string | null | undefined): WebLocale | null {
   const tag = value?.trim().toLowerCase();
@@ -34,7 +34,7 @@ export function detectSupportedLocale(values: readonly string[]): Locale {
 }
 
 export function t(locale: WebLocale, key: TranslationKey, params: TranslationParams = {}): string {
-  let value: string = catalogs[locale][key] || pt[key];
+  let value: string = catalogs[locale][key];
   return (value || key).replace(/\{([a-zA-Z0-9_]+)\}/g, (_match, name: string) =>
     Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : `{${name}}`,
   );
@@ -42,6 +42,20 @@ export function t(locale: WebLocale, key: TranslationKey, params: TranslationPar
 
 export function dateLocale(locale: WebLocale): "pt-BR" | "en-US" | "es-MX" {
   return locale === "en" ? "en-US" : locale === "es" ? "es-MX" : "pt-BR";
+}
+
+/** Neo has no Intl locale; use Gregorian numeric dates and Neo month labels. */
+export function formatUiDate(locale: WebLocale, value: Date | string, options?: Intl.DateTimeFormatOptions): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (!Number.isFinite(date.getTime())) return "—";
+  if (locale !== "neo") return date.toLocaleDateString(dateLocale(locale), options);
+  const parts = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "numeric", year: "numeric", ...(options?.timeZone ? { timeZone: options.timeZone } : {}) }).formatToParts(date);
+  const part = (name: string) => parts.find(p => p.type === name)?.value || "";
+  const day = part("day"), month = part("month"), year = part("year");
+  if (options?.month === "short" || options?.month === "long") {
+    return [options.day && day, t("neo", ("date.month" + Number(month)) as TranslationKey), options.year && year].filter(Boolean).join(" ");
+  }
+  return [day.padStart(2,"0"), month.padStart(2,"0"), year].join("/");
 }
 
 export type BookLanguageCode = Locale | "ru";

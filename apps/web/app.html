@@ -25,17 +25,17 @@
 </head>
 <body>
   <main>
-    <img src="./brand-wordmark-pt.png" alt="Biblioteca da Tipologia" width="1400" height="356">
+    <img id="brand" src="./brand-wordmark-pt.png" alt="Biblioteca da Tipologia" width="1400" height="356">
     <section>
-      <h1>A Biblioteca no seu Android</h1>
-      <p>Explore o acervo, participe da comunidade e salve livros para ler sem internet.</p>
+      <h1 id="app-title">A Biblioteca no seu Android</h1>
+      <p id="app-description">Explore o acervo, participe da comunidade e salve livros para ler sem internet.</p>
       <a id="download" href="https://github.com/elenaess/biblioteca-da-tipologia/releases/download/v2.4.8/Biblioteca-da-Tipologia-2.4.8-arm64.apk">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-        Baixar para Android
+        <span id="app-download">Baixar para Android</span>
       </a>
-      <small>Versão <span id="version">2.4.8</span> · APK · ARM64</small>
+      <small><span id="version">2.4.8</span> · APK · ARM64</small>
     </section>
-    <footer>Após o download, abra o arquivo APK para instalar ou atualizar o aplicativo.</footer>
+    <footer id="app-install">Após o download, abra o arquivo APK para instalar ou atualizar o aplicativo.</footer>
   </main>
   <script>
     // Keep a working direct link even when GitHub's metadata API is unavailable.
@@ -52,5 +52,6 @@
         document.getElementById("version").textContent = version;
       }).catch(() => {});
   </script>
+  <script type="module" src="/src/app-page.ts"></script>
 </body>
 </html>

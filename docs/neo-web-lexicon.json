@@ -1,0 +1,251 @@
+{
+  "source": "elenaess/neo@482ec3920cbe7e6d241e65381ed51390344b2ffc",
+  "status": "proposta lexical para revisão humana; exclusiva da Biblioteca",
+  "entries": [
+    {
+      "neo": "selege-kapaso",
+      "pt": "opcional",
+      "classe": "adjetivo",
+      "origem": "escolha livre (escolha: selege + livre: kapaso)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "kipator-katirir",
+      "pt": "escanear",
+      "classe": "verbo",
+      "origem": "ler imagem (imagem: kipator + ler: katirir)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "leiro-sino",
+      "pt": "recebedor",
+      "classe": "substantivo",
+      "origem": "pessoa que recebe (receber: leiro + pessoa: sino)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "lefipi-midi",
+      "pt": "curadoria",
+      "classe": "substantivo",
+      "origem": "cuidado do acervo (acervo: lefipi + cuidado: midi)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "tasimeso",
+      "pt": "vírgula",
+      "classe": "substantivo",
+      "origem": "conceito sem entrada ativa correspondente; raiz original proposta",
+      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
+    },
+    {
+      "neo": "riman-letanar",
+      "pt": "rascunho",
+      "classe": "substantivo",
+      "origem": "texto inicial (texto: riman + inicial: letanar)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "kipanase",
+      "pt": "pré-visualizar",
+      "classe": "verbo",
+      "origem": "conceito sem entrada ativa correspondente; raiz original proposta",
+      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
+    },
+    {
+      "neo": "hesapiko",
+      "pt": "formatação",
+      "classe": "substantivo",
+      "origem": "conceito sem entrada ativa correspondente; raiz original proposta",
+      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
+    },
+    {
+      "neo": "nafa-asi",
+      "pt": "autoria",
+      "classe": "substantivo",
+      "origem": "origem autoral (autor: nafa + origem: asi)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "riman-laimo",
+      "pt": "negrito",
+      "classe": "substantivo",
+      "origem": "texto forte (texto: riman + forte: laimo)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "tuilasi-koti",
+      "pt": "sublinhado",
+      "classe": "substantivo",
+      "origem": "linha inferior (linha: tuilasi + baixo: koti)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "tuilasi-kodeir",
+      "pt": "tachado",
+      "classe": "substantivo",
+      "origem": "linha ao meio (linha: tuilasi + meio: kodeir)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "kafai-keroi",
+      "pt": "marcador",
+      "classe": "substantivo",
+      "origem": "sinal de marcação (marca: kafai + sinal: keroi)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "sairo-lisou",
+      "pt": "visualizador",
+      "classe": "substantivo",
+      "origem": "ferramenta de visualização (ver: sairo + ferramenta: lisou)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "kipator-mokoi",
+      "pt": "digitalizado",
+      "classe": "adjetivo",
+      "origem": "convertido em imagem digital (imagem: kipator + digital: mokoi)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "lopeniti",
+      "pt": "diagramação",
+      "classe": "substantivo",
+      "origem": "conceito sem entrada ativa correspondente; raiz original proposta",
+      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
+    },
+    {
+      "neo": "rahifori",
+      "pt": "legível",
+      "classe": "adjetivo",
+      "origem": "conceito sem entrada ativa correspondente; raiz original proposta",
+      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
+    },
+    {
+      "neo": "keimerei-naira",
+      "pt": "tipologia",
+      "classe": "substantivo",
+      "origem": "estudo dos tipos (tipo: keimerei + estudo: naira)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "rifiponi",
+      "pt": "indisponivel",
+      "classe": "adjetivo",
+      "origem": "conceito sem entrada ativa correspondente; raiz original proposta",
+      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
+    },
+    {
+      "neo": "kigos-lorenele",
+      "pt": "neural",
+      "classe": "adjetivo",
+      "origem": "relativo ao neurônio (neurônio: kigos + relativo: lorenele)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "goponepa",
+      "pt": "rodapé",
+      "classe": "substantivo",
+      "origem": "conceito sem entrada ativa correspondente; raiz original proposta",
+      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
+    },
+    {
+      "neo": "orai-keimerei",
+      "pt": "eneagrama",
+      "classe": "substantivo",
+      "origem": "sistema dos nove tipos (nove: orai + tipo: keimerei)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "nalafope",
+      "pt": "protoanálise",
+      "classe": "substantivo",
+      "origem": "conceito sem entrada ativa correspondente; raiz original proposta",
+      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
+    },
+    {
+      "neo": "lape-rakidi",
+      "pt": "psicossofia",
+      "classe": "substantivo",
+      "origem": "sabedoria da psique (mente: lape + sabedoria: rakidi)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "keimerei-lefoi",
+      "pt": "tipagem",
+      "classe": "substantivo",
+      "origem": "identificação do tipo (tipo: keimerei + identificação: lefoi)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "ronu-sino",
+      "pt": "seguidor",
+      "classe": "substantivo",
+      "origem": "pessoa que segue (seguir: ronu + pessoa: sino)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "hefireta",
+      "pt": "moderação",
+      "classe": "substantivo",
+      "origem": "conceito sem entrada ativa correspondente; raiz original proposta",
+      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
+    },
+    {
+      "neo": "makenima",
+      "pt": "forma de uso (pateeleia)",
+      "classe": "substantivo",
+      "origem": "alias fonotático da forma canônica pateeleia",
+      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
+    },
+    {
+      "neo": "megokela",
+      "pt": "forma de conta (priranaia)",
+      "classe": "substantivo",
+      "origem": "alias fonotático da forma canônica priranaia",
+      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
+    },
+    {
+      "neo": "hatofeti",
+      "pt": "Temporística",
+      "classe": "substantivo",
+      "origem": "conceito sem entrada ativa correspondente; raiz original proposta",
+      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
+    },
+    {
+      "neo": "soratepo",
+      "pt": "performar",
+      "classe": "verbo",
+      "origem": "conceito sem entrada ativa correspondente; raiz original proposta",
+      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
+    },
+    {
+      "neo": "todisoke",
+      "pt": "guaxinim",
+      "classe": "substantivo",
+      "origem": "conceito sem entrada ativa correspondente; raiz original proposta",
+      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
+    },
+    {
+      "neo": "lasomedo",
+      "pt": "shoujo",
+      "classe": "substantivo",
+      "origem": "conceito sem entrada ativa correspondente; raiz original proposta",
+      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
+    },
+    {
+      "neo": "riman-keroi",
+      "pt": "caractere escrito",
+      "classe": "substantivo",
+      "origem": "riman (texto) + keroi (sinal)",
+      "fonotatica": "composto com fronteira morfológica"
+    },
+    {
+      "neo": "mufitir",
+      "pt": "instalar",
+      "classe": "verbo",
+      "origem": "adaptação candidata de mufiintir, pela redução da vogal geminada e simplificação do encontro consonantal",
+      "fonotatica": "verificada pelo filtro strict; revisão de colisão fonética pendente"
+    }
+  ]
+}

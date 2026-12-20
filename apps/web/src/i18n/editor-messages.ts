@@ -30,5 +30,6 @@ export function localizeEditorMessage(locale: WebLocale, message: string, fallba
     const parts = (page || chapter)!;
     return t(locale, page ? "admin.parserPage" : "admin.parserChapter", { current: parts[1], total: parts[2] });
   }
+  if (locale === "neo" && fallback) return t(locale, fallback);
   return fallback && locale !== "pt" ? t(locale, fallback) + " (" + message + ")" : message;
 }

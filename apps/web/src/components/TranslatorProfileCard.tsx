@@ -1,4 +1,5 @@
 import { useLocale } from "../i18n/LocaleContext";
+import type { TranslationKey } from "../../../../packages/domain/src";
 import { useState } from "react";
 import { findKnownTranslator } from "./translator-profiles";
 import "./translator-profile.css";
@@ -21,7 +22,9 @@ export default function TranslatorProfileCard({ translators }: { translators: re
   const { t } = useLocale();
   const profile = findKnownTranslator(translators);
   if (!profile) return null;
-  return <section className="translator-profile-section" aria-label={profile.role + ": " + profile.name} data-no-i18n>
+  const role = t(profile.role === "Tradutora" ? "translator.roleFemale" : "translator.role");
+  const key = profile.name.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
+  return <section className="translator-profile-section" aria-label={role + ": " + profile.name} data-no-i18n>
     <article className={"translator-profile-card translator-tone-" + profile.tone}>
       <header className="translator-profile-header">
         <TranslatorAvatar key={profile.name + (profile.avatar ?? "")} name={profile.name} avatar={profile.avatar} />
@@ -33,13 +36,13 @@ export default function TranslatorProfileCard({ translators }: { translators: re
             </div>
             <span className="translator-credit-label">{t("book.aboutTranslation")}</span>
           </div>
-          <span className="translator-role">{profile.role}</span>
+          <span className="translator-role">{role}</span>
         </div>
       </header>
       <div className="translator-profile-footer">
-        <p className="translator-bio">{profile.bio}</p>
+        <p className="translator-bio">{t(("translator." + key) as TranslationKey)}</p>
         {profile.project === "ocarina" && <OcarinaMark />}
-        {profile.project === "luisa" && <span className="translator-project-mark translator-luisa-mark" role="img" aria-label="Símbolo de Luísa" />}
+        {profile.project === "luisa" && <span className="translator-project-mark translator-luisa-mark" role="img" aria-label={t("translator.symbol")} />}
       </div>
     </article>
   </section>;

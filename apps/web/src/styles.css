@@ -2622,3 +2622,5 @@ button:active, .button:active, .edit-pencil:active { transform: scale(.98); }
 .account-community-link > span { flex:1; min-width:0; display:grid; gap:2px; }
 .account-community-link small { color:var(--muted); overflow-wrap:anywhere; }
 .account-community-link:hover { background:#f1e6d8; }
+
+.neo-brand{display:flex;align-items:center;gap:8px;color:inherit;font-family:"Libre Baskerville",Georgia,serif;font-size:20px;line-height:1.2;min-width:0}.neo-brand .header-symbol{width:36px;height:36px;object-fit:contain}.neo-brand small{display:block;font-size:11px;margin-top:4px;overflow-wrap:anywhere}.desktop-sidebar .neo-brand{color:#e8ddcc}

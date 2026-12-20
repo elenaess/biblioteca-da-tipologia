@@ -36,7 +36,7 @@ function Header({title,description,eyebrow,back=false}:{title:string;description
 }
 
 function ProfileIdentityEditor(){
-  const c=useCommunityCopy();const {t}=useLocale();
+  const c=useCommunityCopy();const {t,locale}=useLocale();
   const {user,profile,refreshProfile,notice}=useLibrary();
   const [name,setName]=useState(profile?.display_name||"");
   const [busy,setBusy]=useState(false);const [uploading,setUploading]=useState(false);
@@ -50,7 +50,7 @@ function ProfileIdentityEditor(){
   async function changePhoto(file?:File){
     if(!file||!repository||!user||uploading)return;setUploading(true);
     try{if(file.size>MAX_AVATAR_BYTES)throw new Error(t("account.photoHint"));await repository.uploadAvatar(await file.arrayBuffer());await refreshProfile();notice(c("photoSaved"));}
-    catch(err){notice(err instanceof Error?err.message:c("error"));}finally{setUploading(false);if(photoInput.current)photoInput.current.value="";}
+    catch(err){notice(locale !== "neo" && err instanceof Error?err.message:c("error"));}finally{setUploading(false);if(photoInput.current)photoInput.current.value="";}
   }
   return <section className="community-panel community-identity-editor">
     <div className="community-profile-preview">
@@ -89,7 +89,7 @@ function ProfileEditor(){
   </div>;
 }
 function Composer({onPublished}:{onPublished:()=>void}){
-  const c=useCommunityCopy();const {user,profile,notice}=useLibrary();const {me,loading,error,notifyError}=useSocial();
+  const c=useCommunityCopy();const {t}=useLocale();const {user,profile,notice}=useLibrary();const {me,loading,error,notifyError}=useSocial();
   const [kind,setKind]=useState<Kind|null>(null);const [title,setTitle]=useState("");const [body,setBody]=useState("");const [options,setOptions]=useState(["",""]);const [busy,setBusy]=useState(false);const [preview,setPreview]=useState(false);const editor=useRef<HTMLTextAreaElement>(null);
   if(loading)return null;
   if(!user)return <div className="community-join"><Avatar size={38}/><p>{c("login")}</p><Link to="/conta" className="community-primary">{c("signIn")}</Link></div>;
@@ -103,7 +103,7 @@ function Composer({onPublished}:{onPublished:()=>void}){
     <div className="community-compose-types">{(["post","article","poll"] as Kind[]).map(k=>{const Icon=icons[k];return <button onClick={()=>{setKind(k);setPreview(false)}} type="button" key={k} aria-pressed={kind===k} className={kind===k?"active":""}><Icon size={18}/>{c(k)}</button>})}</div>
     {kind&&<form onSubmit={publish} className="community-form community-compose-form">
       {kind!=="post"&&<label>{c(kind==="poll"?"question":"articleTitle")}<input required maxLength={180} value={title} onChange={e=>setTitle(e.target.value)}/></label>}
-      {kind==="article"&&<div className="community-format"><button type="button" className="community-quiet" onClick={()=>setPreview(false)} aria-pressed={!preview}>{c("write")}</button><button type="button" className="community-quiet" onClick={()=>setPreview(true)} aria-pressed={preview}>{c("preview")}</button>{!preview&&<><button type="button" onClick={()=>format("**","**")} aria-label="Bold"><b>B</b></button><button type="button" onClick={()=>format("*","*")} aria-label="Italic"><i>I</i></button><button type="button" onClick={()=>format("\n## ")} aria-label="Heading">H2</button><button type="button" onClick={()=>format("\n> ")} aria-label="Quote">❝</button></>}</div>}
+      {kind==="article"&&<div className="community-format"><button type="button" className="community-quiet" onClick={()=>setPreview(false)} aria-pressed={!preview}>{c("write")}</button><button type="button" className="community-quiet" onClick={()=>setPreview(true)} aria-pressed={preview}>{c("preview")}</button>{!preview&&<><button type="button" onClick={()=>format("**","**")} aria-label={t("admin.bold")}><b>B</b></button><button type="button" onClick={()=>format("*","*")} aria-label={t("admin.italic")}><i>I</i></button><button type="button" onClick={()=>format("\n## ")} aria-label={t("admin.heading2")}>H2</button><button type="button" onClick={()=>format("\n> ")} aria-label={t("admin.quote")}>❝</button></>}</div>}
       {kind==="article"&&preview?<div className="community-markdown" data-no-i18n dangerouslySetInnerHTML={{__html:communityMarkdown(body)}}/>:<textarea ref={editor} aria-label={c(kind==="article"?"articleBody":kind==="poll"?"pollBody":"body")} required={kind!=="poll"} rows={kind==="article"?12:kind==="poll"?2:4} maxLength={kind==="article"?50000:kind==="poll"?1500:2800} value={body} placeholder={c(kind==="article"?"articleBody":kind==="poll"?"pollBody":"body")} onChange={e=>setBody(e.target.value)}/>}
       {kind==="poll"&&<div className="community-poll-edit">{options.map((option,i)=><div key={i}><input required aria-label={c("option")+" "+(i+1)} placeholder={c("option")+" "+(i+1)} value={option} maxLength={120} onChange={e=>setOptions(old=>old.map((o,index)=>index===i?e.target.value:o))}/>{options.length>2&&<button type="button" aria-label={c("remove")+" "+(i+1)} className="community-icon-button" onClick={()=>setOptions(old=>old.filter((_,index)=>index!==i))}><X size={17}/></button>}</div>)}{options.length<6&&<button className="community-quiet" type="button" onClick={()=>setOptions(old=>[...old,""])}><Plus size={16}/>{c("addOption")}</button>}</div>}
       <small className="community-muted">{c("readRules")}</small>
@@ -114,7 +114,7 @@ function Composer({onPublished}:{onPublished:()=>void}){
 
 function Author({post}:{post:FeedPost}){return <Link to={profileUrl(post)} className="community-author"><Avatar name={post.display_name} src={post.avatar_url}/><span><strong data-no-i18n>{post.display_name}</strong><small data-no-i18n>@{post.username}{post.typing&&<span> · {post.typing}</span>}</small></span></Link>;}
 function PostCard({post,full=false,onDelete,onChange}:{post:FeedPost;full?:boolean;onDelete?:()=>void;onChange?:()=>void}){
-  const c=useCommunityCopy();const {dateLocale}=useLocale();const {role,notice}=useLibrary();const {me,participate,notifyError}=useSocial();const navigate=useNavigate();
+  const c=useCommunityCopy();const {formatDate}=useLocale();const {role,notice}=useLibrary();const {me,participate,notifyError}=useSocial();const navigate=useNavigate();
   const [value,setValue]=useState(post);const [busy,setBusy]=useState(false);const [reporting,setReporting]=useState(false);const [reason,setReason]=useState("");const [editing,setEditing]=useState(false);const [body,setBody]=useState(post.body);const [title,setTitle]=useState(post.title);
   useEffect(()=>{setValue(post);setBody(post.body);setTitle(post.title)},[post]);
   const own=me?.id===value.author_id;const mayDelete=own||canManage(role);const total=value.vote_counts.reduce((sum,count)=>sum+Number(count),0);const Icon=icons[value.kind];
@@ -125,7 +125,7 @@ function PostCard({post,full=false,onDelete,onChange}:{post:FeedPost;full?:boole
   async function save(e:FormEvent){e.preventDefault();if(busy)return;setBusy(true);try{await api.editPost(value.id,value.kind==="post"?"":title,body);setEditing(false);setValue(old=>({...old,title,body}));onChange?.();}catch(err){notifyError(err);}finally{setBusy(false);}}
   async function share(){try{const url=new URL(window.location.href);url.hash=postUrl(value.id);await navigator.clipboard.writeText(url.toString());notice(c("copied"));}catch{notice(c("error"));}}
   return <article className={"community-post"+(full?" community-post-full":"")} aria-label={value.title||c(value.kind)}>
-    <header className="community-post-head"><Author post={value}/><div className="community-post-meta"><span><Icon size={14}/>{c(value.kind)}</span><time dateTime={value.created_at}>{new Date(value.created_at).toLocaleDateString(dateLocale,{day:"numeric",month:"short"})}</time></div></header>
+    <header className="community-post-head"><Author post={value}/><div className="community-post-meta"><span><Icon size={14}/>{c(value.kind)}</span><time dateTime={value.created_at}>{formatDate(value.created_at,{day:"numeric",month:"short"})}</time></div></header>
     {editing?<form className="community-form" onSubmit={save}>{value.kind==="article"&&<input required maxLength={180} aria-label={c("articleTitle")} value={title} onChange={e=>setTitle(e.target.value)}/>}<textarea rows={value.kind==="article"?12:4} required maxLength={value.kind==="article"?50000:2800} value={body} onChange={e=>setBody(e.target.value)}/><div className="community-form-actions"><button className="community-quiet" type="button" onClick={()=>setEditing(false)}>{c("cancel")}</button><button type="submit" disabled={busy} className="community-primary">{c("save")}</button></div></form>:<>
       {value.title&&<h2 data-no-i18n>{full?value.title:<Link to={postUrl(value.id)}>{value.title}</Link>}</h2>}
       {value.kind==="article"?(full?<div className="community-markdown" data-no-i18n dangerouslySetInnerHTML={{__html:communityMarkdown(value.body)}}/>:<><p className="community-body community-excerpt" data-no-i18n>{value.body.replace(/^[#>*_ -]+/gm,"")}</p><Link className="community-read" to={postUrl(value.id)}>{c("read")}<ArrowUpRight size={16}/></Link></>):value.body&&<p className="community-body" data-no-i18n>{value.body}</p>}

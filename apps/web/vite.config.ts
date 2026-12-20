@@ -7,6 +7,7 @@ export default defineConfig({
   build: {
     outDir: "../../dist", emptyOutDir: true,
     rollupOptions: { input: {
+      app: fileURLToPath(new URL("./app.html", import.meta.url)),
       main: fileURLToPath(new URL("./index.html", import.meta.url)),
       privacidade: fileURLToPath(new URL("./privacidade.html", import.meta.url)),
       termos: fileURLToPath(new URL("./termos.html", import.meta.url)),

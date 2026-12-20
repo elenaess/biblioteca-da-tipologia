@@ -41,7 +41,7 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 export function Admin() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { books, publications, role, notice } = useLibrary();
   const [members, setMembers] = useState<(Profile & { role: Role })[]>([]);
   useEffect(() => {
@@ -65,7 +65,7 @@ export function Admin() {
       setMembers(await repository!.members());
       notice(t("admin.roleUpdated"));
     } catch (e) {
-      notice(e instanceof Error ? e.message : t("admin.roleFailed"));
+      notice(locale !== "neo" && e instanceof Error ? e.message : t("admin.roleFailed"));
     }
   }
   return (
@@ -292,12 +292,7 @@ function BookEditorForm() {
   const set = (key: keyof Book, value: any) =>
     setB((x) => ({ ...x, [key]: value }));
   function duplicateDriveMessage(title?: string) {
-    const target = title ? ` “${title}”` : "";
-    return (locale === "pt" || locale === "neo")
-      ? `Este link do Google Drive já está cadastrado em outro livro${target}. Edite a ficha existente ou use o link correto do novo livro.`
-      : locale === "en"
-        ? `This Google Drive link is already registered to another book${target}. Edit the existing record or use the correct link for the new book.`
-        : `Este enlace de Google Drive ya está registrado en otro libro${target}. Edita la ficha existente o usa el enlace correcto del nuevo libro.`;
+    return t("admin.duplicateDrive", {title: title ? "“" + title + "”" : ""});
   }
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -317,7 +312,7 @@ function BookEditorForm() {
           : { drive_id: null, resource_key: null };
       if (source.drive_id) {
         const duplicate = books.find(book => book.id !== b.id && book.drive_id === source.drive_id);
-        if (duplicate) throw Error(duplicateDriveMessage(duplicate.title));
+        if (duplicate) { notice(duplicateDriveMessage(duplicate.title)); return; }
       }
       if (b.source_type === "upload" && !b.file_path)
         throw Error(t("admin.fileRequired"));
@@ -354,7 +349,7 @@ function BookEditorForm() {
       if (dbError?.code === "23505" && dbError.message?.includes("books_drive_id_key")) {
         notice(duplicateDriveMessage());
       } else {
-        notice(e instanceof Error ? e.message : t("admin.saveFailed"));
+        notice(locale !== "neo" && e instanceof Error ? e.message : t("admin.saveFailed"));
       }
     } finally {
       setBusy(false);
@@ -370,7 +365,7 @@ function BookEditorForm() {
       notice(warning || t("admin.bookDeleted"));
       nav("/admin");
     } catch (e) {
-      notice(e instanceof Error ? e.message : t("admin.bookDeleteFailed"));
+      notice(locale !== "neo" && e instanceof Error ? e.message : t("admin.bookDeleteFailed"));
     } finally {
       setBusy(false);
     }
@@ -386,7 +381,7 @@ function BookEditorForm() {
       await reload();
       notice(t("admin.copied"));
     } catch (e) {
-      notice(e instanceof Error ? e.message : t("admin.copyFailed"));
+      notice(locale !== "neo" && e instanceof Error ? e.message : t("admin.copyFailed"));
     } finally {
       setProcessing("");
       setUploading(false);
@@ -659,7 +654,7 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
         title: demo ? t("admin.writingSpace") : "",
         kind: "article",
         summary: "",
-        html: demo ? ((locale === "pt" || locale === "neo") ? starter : locale === "en" ? "<h2>A new perspective on personality</h2><p>Start writing here. Select text to format it or insert an image.</p>" : "<h2>Una nueva mirada a la personalidad</h2><p>Empieza a escribir aquí. Selecciona texto para darle formato o insertar una imagen.</p>") : "<p></p>",
+        html: demo ? (locale === "pt" ? starter : "<h2>" + t("admin.demoTitle") + "</h2><p>" + t("admin.demoBody") + "</p>") : "<p></p>",
         topics: [],
         schools: [],
         author_name: "",
@@ -714,7 +709,7 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
         nav("/admin");
       }
     } catch (e) {
-      notice(e instanceof Error ? e.message : t("admin.saveFailed"));
+      notice(locale !== "neo" && e instanceof Error ? e.message : t("admin.saveFailed"));
     } finally {
       setBusy(false);
     }
@@ -729,7 +724,7 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
       notice(t("admin.publicationDeleted"));
       nav("/admin");
     } catch (e) {
-      notice(e instanceof Error ? e.message : t("admin.publicationDeleteFailed"));
+      notice(locale !== "neo" && e instanceof Error ? e.message : t("admin.publicationDeleteFailed"));
     } finally {
       setBusy(false);
     }

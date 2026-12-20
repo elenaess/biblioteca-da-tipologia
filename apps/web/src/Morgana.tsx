@@ -424,7 +424,7 @@ export default function Serafina() {
           <div className="sf-error" role="alert">
             {error === "Failed to fetch"
               ? t("serafina.connectionLost")
-              : error.startsWith("serafina.") ? t(error as TranslationKey) : error}
+              : error.startsWith("serafina.") ? t(error as TranslationKey) : locale === "neo" ? t("serafina.connection") : error}
           </div>
         )}
         <div ref={bottom}/>

@@ -41,7 +41,7 @@ export default function SupportPaymentForm({ amount, clientSecret, returning = f
       if (!active) return;
       clearReturnQuery();
       if (error || !paymentIntent) {
-        setMessage(error?.message || t("support.errorGeneric"));
+        setMessage((locale !== "neo" && error?.message) || t("support.errorGeneric"));
         setResult("form");
         onPaymentLock(false);
         return;
@@ -77,7 +77,7 @@ export default function SupportPaymentForm({ amount, clientSecret, returning = f
     try {
       const submitResult = await elements.submit();
       if (submitResult.error) {
-        setMessage(submitResult.error.message || t("support.errorGeneric"));
+        setMessage((locale !== "neo" && submitResult.error.message) || t("support.errorGeneric"));
         return;
       }
       const confirmation = await stripe.confirmPayment({
@@ -86,7 +86,7 @@ export default function SupportPaymentForm({ amount, clientSecret, returning = f
         redirect: "if_required",
       });
       if (confirmation.error) {
-        setMessage(confirmation.error.message || t("support.errorGeneric"));
+        setMessage((locale !== "neo" && confirmation.error.message) || t("support.errorGeneric"));
         return;
       }
       if (confirmation.paymentIntent?.status === "succeeded") {
@@ -139,7 +139,7 @@ export default function SupportPaymentForm({ amount, clientSecret, returning = f
       </div>
       <PaymentElement options={{ layout: "tabs", paymentMethodOrder: ["card"] }} onReady={() => setReady(true)} onLoadError={event => {
         setReady(false);
-        setMessage(event.error.message || t("support.errorGeneric"));
+        setMessage((locale !== "neo" && event.error.message) || t("support.errorGeneric"));
       }} />
       {message && <p className="support-error" role="alert">{message}</p>}
       <button className="button support-primary-button support-pay-button" type="submit" disabled={!stripe || !elements || !ready || submitting}>

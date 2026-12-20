@@ -64,7 +64,7 @@ export default function LocaleFlags() {
       <div className="locale-picker-copy">
         <strong>{t("account.language")}</strong>
         <small>{t("account.languageHint")}</small>
-        {locale === "neo" && <small lang="pt-BR">{t("account.neoNotice")}</small>}
+        {locale === "neo" && <small>{t("account.neoNotice")}</small>}
       </div>
       <div className="locale-options">
         {options.map((option) => (

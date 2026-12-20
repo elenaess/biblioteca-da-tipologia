@@ -52,19 +52,44 @@ test("Neo is selectable only on the website and uses a private locale tag", asyn
   assert.deepEqual(prioritizeBooksByLocale([{language:"English"},{language:"Português"}],"neo").map(b=>b.language),["Português","English"]);
 });
 
-test("Neo has a Portuguese fallback; placeholders and existing translations remain intact", async () => {
+test("Neo covers the entire catalog without Portuguese fallback and preserves parameters", async () => {
   const {pt,en,es}=await import("../packages/domain/src/i18n/catalogs");
   const {neo}=await import("../packages/domain/src/i18n/neo");
   const keys=Object.keys(pt) as Array<keyof typeof pt>;
-  assert.ok(Object.keys(neo).length>100, "the Neo draft must contain actual translations");
+  assert.deepEqual(Object.keys(neo).sort(),Object.keys(pt).sort());
   assert.notEqual(t("neo","nav.library"), t("pt","nav.library"));
-  assert.equal(t("neo","account.neoNotice"),pt["account.neoNotice"]);
+  assert.notEqual(t("neo","account.neoNotice"),pt["account.neoNotice"]);
   for (const key of keys) {
     assert.ok(en[key] && es[key] && t("neo",key),key);
     const vars=(s:string)=>[...s.matchAll(/\{\w+\}/g)].map(x=>x[0]).sort();
-    if (neo[key]) assert.deepEqual(vars(neo[key]!),vars(pt[key]),key);
+    assert.deepEqual(vars(neo[key]),vars(pt[key]),key);
+    assert.equal(t("neo",key),neo[key]);
+    assert.notEqual(neo[key],pt[key],key);
   }
   assert.match(t("neo","serafina.greeting1",{name:"Elenictor"}),/Elenictor/);
   assert.equal(t("en","serafina.send"),"Send message");
   assert.equal(t("es","serafina.reset"),"Reiniciar chat");
+});
+
+
+test("Neo date format uses Gregorian dates and localized month labels", async () => {
+  const {formatUiDate} = await import("../packages/domain/src");
+  const d = "2026-12-17T12:00:00Z";
+  assert.equal(formatUiDate("neo", d, {timeZone:"UTC"}),"17/12/2026");
+  assert.equal(formatUiDate("neo", d, {day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}), "17 " + t("neo","date.month12") + " 2026");
+  assert.equal(formatUiDate("neo","invalid"),"—");
+  assert.match(formatUiDate("pt",d,{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}),/dezembro/);
+});
+
+test("Neo web glossary registers unique proposed entries used in the catalog", async () => {
+  const fs = await import("node:fs");
+  const {neo} = await import("../packages/domain/src/i18n/neo");
+  const glossary = JSON.parse(fs.readFileSync(new URL("../docs/neo-web-lexicon.json", import.meta.url), "utf8"));
+  const entries = glossary.entries as {neo:string;pt:string;classe:string;origem:string}[];
+  assert.ok(entries.length >= 30);
+  assert.equal(new Set(entries.map(e=>e.neo)).size,entries.length);
+  for (const entry of entries) {
+    assert.ok(entry.pt && entry.classe && entry.origem);
+    assert.ok(Object.values(neo).some(v=>v.toLowerCase().includes(entry.neo.toLowerCase())), entry.neo);
+  }
 });

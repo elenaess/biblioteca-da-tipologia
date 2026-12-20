@@ -20,6 +20,7 @@ import seedBooks from "../../../packages/domain/src/books.json";
 import seedPublications from "../../../packages/domain/src/publications.json";
 import { projectConfig } from "../../../packages/domain/src/project-config";
 import { getGoogleIdToken, resolveGoogleWebClientId } from "./google-identity";
+import { useLocale } from "./i18n/LocaleContext";
 import { restoreCoverCache, warmCoverCache } from "./cover-cache";
 export const client = makeClient(
   import.meta.env.VITE_SUPABASE_URL || projectConfig.supabaseUrl,
@@ -47,6 +48,8 @@ interface State {
 const C = createContext<State>(null!);
 export const useLibrary = () => useContext(C);
 export function LibraryProvider({ children }: { children: ReactNode }) {
+  const {t, locale} = useLocale();
+  const copy = useRef({t,locale}); copy.current = {t,locale};
   const [books, setBooks] = useState<Book[]>(
     client ? [] : (seedBooks as Book[]),
   );
@@ -86,7 +89,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       }
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Não foi possível carregar o acervo.",
+        copy.current.locale !== "neo" && e instanceof Error ? e.message : copy.current.t("error.collection"),
       );
     } finally {
       if (version === loadVersion.current) setLoading(false);
@@ -124,7 +127,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
             setProfile(profile);
           }
         } catch {
-          notice("Não foi possível verificar suas permissões.");
+          notice(copy.current.t("auth.permissionsError"));
         }
       }
       await catalogue;
@@ -143,7 +146,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   }
   async function login() {
     if (!client) {
-      notice("O login ficará disponível após configurar a conexão.");
+      notice(t("auth.loginUnavailable"));
       return;
     }
 
@@ -168,15 +171,15 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
             nonce: googleCredential.nonce,
           });
           if (error) {
-            notice(error.message);
+            notice(locale === "neo" ? t("auth.loginFailed") : error.message);
             return;
           }
           return;
         } catch (error) {
           notice(
-            error instanceof Error
+            locale !== "neo" && error instanceof Error
               ? error.message
-              : "Não foi possível concluir o login com o Google.",
+              : t("auth.loginFailed"),
           );
           return;
         }
@@ -187,12 +190,12 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       provider: "google",
       options: { redirectTo: location.origin + location.pathname },
     });
-    if (error) notice(error.message);
+    if (error) notice(locale === "neo" ? t("auth.loginFailed") : error.message);
   }
   async function logout() {
     if (!client) return;
     const { error } = await client.auth.signOut();
-    if (error) notice(error.message);
+    if (error) notice(locale === "neo" ? t("auth.loginFailed") : error.message);
     else {
       setUser(null);
       setRole(null);
@@ -225,7 +228,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       {toast && (
         <div className="toast" role="status">
           {toast}
-          <button onClick={() => setToast("")} aria-label="Fechar aviso">
+          <button onClick={() => setToast("")} aria-label={t("common.dismissNotice")}>
             ×
           </button>
         </div>
