@@ -53,7 +53,7 @@ test("language selector uses the site's menu instead of a native WebKit select",
   const picker = fs.readFileSync("apps/web/src/i18n/LocaleFlags.tsx", "utf8");
   assert.doesNotMatch(picker, /<select\b/);
   assert.match(picker, /aria-expanded=\{open\}/);
-  assert.match(localeCss, /\.account-page \.locale-select,\.account-page \.locale-menu-option\s*\{[^}]*-webkit-tap-highlight-color:transparent/);
+  assert.match(localeCss, /\.account-page \.locale-select,\.locale-dialog \.locale-menu-option\s*\{[^}]*-webkit-tap-highlight-color:transparent/);
 });
 
 test("Serafina composer focus applies to every translated placeholder", () => {

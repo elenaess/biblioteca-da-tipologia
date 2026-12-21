@@ -274,6 +274,7 @@ export default function Serafina() {
     narrator.stop();
   },[locale]);
   function listen(){
+    if(locale==="neo" || locale==="tok"){setError("serafina.dictationUnavailable");return}
     if(wanted.current){stopMic();return}
     const w=window as any;
     const Recognition=w.SpeechRecognition || w.webkitSpeechRecognition;
@@ -458,7 +459,7 @@ export default function Serafina() {
           {listening && <div className="sf-transcript">{partial || t("serafina.listening")}</div>}
           {narrator.label && <div className="sf-transcript" role="status">{t(narrator.label)}</div>}
           <div className="sf-actions">
-            <button type="button" disabled={busy} className={"sf-icon sf-live-dictation"+(listening?" recording":"")}
+            <button type="button" disabled={busy || locale==="neo" || locale==="tok"} title={locale==="neo" || locale==="tok" ? t("serafina.dictationUnavailable") : undefined} className={"sf-icon sf-live-dictation"+(listening?" recording":"")}
               aria-label={t(listening?"serafina.stopDictation":"serafina.startDictation")} aria-pressed={listening} onClick={listen}>
               <Mic size={20}/>{listening && <span>{t("serafina.stop")}</span>}
             </button>

@@ -8,7 +8,7 @@ import { serafinaLanguage, responseLanguageInstruction } from "../serafina-langu
 // @ts-expect-error Cloudflare TTS is JavaScript.
 import { synthesize } from "../serafinaVoiceServer.js";
 
-test("Serafina language config uses an allowlist, falls back for constructed languages and old clients",()=>{
+test("Serafina language config uses an allowlist, supports constructed languages and falls back for old clients",()=>{
   for(const locale of ["pt","en","es","fr","ru","neo","tok"] as const){
     const selected=serafinaLocale(locale);
     assert.equal(serafinaLanguage(locale).code,selected);
@@ -55,11 +55,13 @@ test("backend passes selected locale to Groq, Gemini, Qwen and neural speech",as
     async function send(locale:string,ip:string){
       return onRequestPost({env,request:new Request("https://example.test/api/morgana",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer test","CF-Connecting-IP":ip},body:JSON.stringify({locale,speak:true,messages:[{role:"user",content:"Hello"}]})})});
     }
-    for(const locale of ["en","es","fr","ru"]){
+    for(const locale of ["en","es","fr","ru","neo","tok"]){
       const response=await send(locale,locale);
       assert.equal(response.status,200);
       assert.ok(prompt.includes(serafinaLanguage(locale).tag));
       assert.ok(speech.includes(serafinaLanguage(locale).tag));
+      if(locale==="neo")assert.match(prompt,/NEO 3\.8 — language created/);
+      if(locale==="tok")assert.match(prompt,/Core words.*semantic cues/);
       assert.equal((await response.json()).audioProvider,"gemini");
     }
     failGroq=true;
@@ -71,5 +73,24 @@ test("backend passes selected locale to Groq, Gemini, Qwen and neural speech",as
     assert.match(prompt,/ru-RU/);
     assert.equal(fish,"ru");
     assert.equal(qwen.audioProvider,"fish");
+    fish="";
+    for(const locale of ["neo","tok"]){
+      const result=await (await send(locale,"qwen-"+locale)).json();
+      assert.equal(result.model,"qwen");
+      assert.ok(prompt.includes(serafinaLanguage(locale).tag));
+      assert.ok(!result.audioProvider);
+      assert.equal(fish,"");
+    }
   }finally{globalThis.fetch=old;}
+});
+
+// @ts-expect-error Cloudflare knowledge module is JavaScript.
+import { constructedLanguageContext } from "../functions/data/serafina/constructed-context.js";
+test("retrieves actual Neo dictionary entries for inflected vocabulary; keeps Toki Pona separate",()=>{
+  const neo=constructedLanguageContext("neo",[{role:"user",content:"keinona"}]);
+  assert.match(neo,/keino = pedra/);
+  assert.match(neo,/Esti Keinarana/);
+  assert.match(neo,/genitive -na\/-ne/);
+  assert.ok(!constructedLanguageContext("en"));
+  assert.match(constructedLanguageContext("tok"),/Omit li only after a bare mi or sina/);
 });

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Check, ChevronDown, X } from "lucide-react";
 import type { WebLocale } from "../../../../packages/domain/src";
 import { useLocale } from "./LocaleContext";
 
@@ -86,21 +87,36 @@ function FlagCircle({ locale }: { locale: FlagLocale }) {
 export default function LocaleFlags() {
   const { locale, setLocale, options, t } = useLocale();
   const [open, setOpen] = useState(false);
-  const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
   const listId = useId();
   const selected = options.find(option => option.locale === locale);
   useEffect(() => {
-    if (!open) return;
-    function outside(event: PointerEvent) {
-      if (!wrap.current?.contains(event.target as Node)) setOpen(false);
-    }
-    document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
+    if (!open || !dialog.current) return;
+    const element=dialog.current;
+    if (typeof element.showModal === "function") element.showModal();
+    else element.setAttribute("open", ""); // DOM test fallback
+    const current=element.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    current?.focus({preventScroll:true});
+    return () => {
+      if (typeof element.close === "function" && element.open) element.close();
+    };
   }, [open]);
   function closeAndFocus() {
+    if(dialog.current?.open && typeof dialog.current.close==="function")dialog.current.close();
     setOpen(false);
-    trigger.current?.focus();
+    trigger.current?.focus({preventScroll:true});
+  }
+  function navigate(event: React.KeyboardEvent) {
+    if(event.key==="Escape"){event.preventDefault();closeAndFocus();return;}
+    if(!["ArrowDown","ArrowUp","Home","End"].includes(event.key))return;
+    event.preventDefault();
+    const list=Array.from(dialog.current?.querySelectorAll<HTMLButtonElement>(".locale-menu-option")??[]);
+    if(!list.length)return;
+    const current=list.indexOf(document.activeElement as HTMLButtonElement);
+    const next=event.key==="Home"?0:event.key==="End"?list.length-1:
+      event.key==="ArrowDown"?(current+1)%list.length:current<=0?list.length-1:current-1;
+    list[next]?.focus();
   }
   return (
     <section className="locale-picker" aria-label={t("account.language")}>
@@ -110,43 +126,38 @@ export default function LocaleFlags() {
         {locale === "neo" && <small>{t("account.neoNotice")}</small>}
       </div>
       <div className="locale-options">
-        <div className="locale-option locale-select-wrap" ref={wrap}
-          onBlur={event => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
-          }}
-          onKeyDown={event => {
-            if (event.key === "Escape" && open) {
-              event.preventDefault();
-              closeAndFocus();
-            }
-            if (open && ["ArrowDown","ArrowUp","Home","End"].includes(event.key)) {
-              event.preventDefault();
-              const list = Array.from(wrap.current?.querySelectorAll<HTMLButtonElement>(".locale-menu-option") ?? []);
-              const current = list.indexOf(document.activeElement as HTMLButtonElement);
-              const next = event.key === "Home" ? 0 : event.key === "End" ? list.length - 1
-                : event.key === "ArrowDown" ? (current + 1) % list.length
-                : (current <= 0 ? list.length - 1 : current - 1);
-              list[next]?.focus();
-            }
-          }}>
+        <div className="locale-option locale-select-wrap">
           <button type="button" ref={trigger} className="locale-select"
-            aria-label={t("account.language") + ": " + selected?.label} aria-expanded={open}
-            aria-controls={open ? listId : undefined} onClick={() => setOpen(value => !value)}>
+            aria-label={t("account.language") + ": " + selected?.label} aria-haspopup="dialog" aria-expanded={open}
+            aria-controls={open ? listId : undefined} onClick={() => setOpen(true)}
+            onContextMenu={event=>event.preventDefault()}>
             <span className="locale-flag" aria-hidden="true"><FlagCircle locale={locale}/></span>
             <span className="locale-select-label">{selected?.label}</span>
             <ChevronDown size={17} className="locale-chevron" aria-hidden="true"/>
           </button>
-          {open && <div id={listId} className="locale-menu" role="group" aria-label={t("account.language")}>
-            {options.map(option => <button type="button" key={option.locale} className="locale-menu-option"
-              data-locale={option.locale} aria-pressed={option.locale === locale}
-              onClick={() => { setLocale(option.locale); closeAndFocus(); }}>
-              <span className="locale-flag" aria-hidden="true"><FlagCircle locale={option.locale}/></span>
-              <span>{option.label}</span>
-              {option.locale === locale && <Check size={17} aria-hidden="true" className="locale-check"/>}
-            </button>)}
-          </div>}
         </div>
       </div>
+      {open && createPortal(
+        <dialog id={listId} ref={dialog} className="locale-dialog" aria-label={t("account.language")}
+          onCancel={event=>{event.preventDefault();closeAndFocus();}}
+          onClick={event=>{if(event.target===event.currentTarget)closeAndFocus();}}
+          onKeyDown={navigate} onContextMenu={event=>event.preventDefault()}>
+          <div className="locale-menu">
+            <header className="locale-menu-header">
+              <strong>{t("account.language")}</strong>
+              <button type="button" className="locale-menu-close" aria-label={t("common.close")} onClick={closeAndFocus}><X size={20}/></button>
+            </header>
+            <div className="locale-menu-list">
+              {options.map(option => <button type="button" key={option.locale} className="locale-menu-option"
+                data-locale={option.locale} aria-pressed={option.locale === locale}
+                onClick={() => { setLocale(option.locale); closeAndFocus(); }}>
+                <span className="locale-flag" aria-hidden="true"><FlagCircle locale={option.locale}/></span>
+                <span>{option.label}</span>
+                {option.locale === locale && <Check size={17} aria-hidden="true" className="locale-check"/>}
+              </button>)}
+            </div>
+          </div>
+        </dialog>,document.body)}
     </section>
   );
 }

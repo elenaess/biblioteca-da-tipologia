@@ -52,6 +52,7 @@ export function useSerafinaAudio(){
       msg.lang=language;
       const voices=window.speechSynthesis.getVoices();
       const voice=voices.find(v=>v.lang.toLowerCase()===language.toLowerCase()) ?? voices.find(v=>v.lang.split("-")[0]===language.split("-")[0]);
+      if((language==="art-x-neo" || language==="tok") && !voice){setLabel("serafina.audioUnavailable");return;}
       if(voice)msg.voice=voice;
       msg.onend=()=>{if(task===job.current)setLabel("")};
       msg.onerror=()=>{if(task===job.current)setLabel("serafina.audioUnavailable")};

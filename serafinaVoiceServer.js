@@ -1,6 +1,7 @@
 import { serafinaLanguage } from "./serafina-language.js";
 export async function synthesize(text,env,locale="pt"){
     const language=serafinaLanguage(locale);
+    const pronunciation=language.code==="neo"? "Read the actual Neo orthography as written, five stable vowels, r tapped, g hard, penultimate stress, no Portuguese translation." : language.code==="tok"? "Read the actual toki pona words as written, five stable vowels, j as y, w as w, first-syllable stress, no translation." : "";
     const speech=text.replace(/\[([^\]]+)\]\([^)]+\)/g,"$1").replace(/https?:\/\/\S+/g,"").replace(/[*_#`~>|]/g,"").trim();
     if(!speech)return null;
     const res=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
@@ -9,7 +10,7 @@ export async function synthesize(text,env,locale="pt"){
       body:JSON.stringify({
         model:"gemini-3.8-flash-tts",store:false,
         input:[{type:"user_input",content:[{type:"text",text:speech,annotations:[{
-          type:"speech_metadata",style:`Speak in ${language.name} (${language.tag}), with a natural accent. Young adult feminine voice, warm, curious, natural, gentle humor when appropriate, short pauses. Read the supplied text faithfully without adding words.`
+          type:"speech_metadata",style:`Speak in ${language.name} (${language.tag}), with a natural accent. Young adult feminine voice, warm, curious, natural, gentle humor when appropriate, short pauses. Read the supplied text faithfully without adding words. ${pronunciation}`
         }]}]}],response_format:{type:"audio"},generation_config:{speech_config:[{voice:"Sulafat"}]}
       })
     });

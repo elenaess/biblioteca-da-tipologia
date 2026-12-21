@@ -63,7 +63,7 @@
   flex:none;
   border:1px solid #cabda9;
 }
-.account-page .locale-select,.account-page .locale-menu-option{
+.account-page .locale-select,.locale-dialog .locale-menu-option{
   -webkit-appearance:none;
   appearance:none;
   -webkit-tap-highlight-color:transparent;
@@ -91,26 +91,61 @@
 }
 .account-page .locale-select-label{flex:1}
 .account-page .locale-select:focus-visible,
-.account-page .locale-menu-option:focus-visible{
+.locale-dialog .locale-menu-option:focus-visible{
   outline:2px solid #914732;
   outline-offset:-2px;
 }
 .account-page .locale-chevron{flex:none;color:#766b60;transition:transform .15s}
 .account-page .locale-select[aria-expanded="true"] .locale-chevron{transform:rotate(180deg)}
-.account-page .locale-menu{
-  position:relative;
-  width:100%;
-  z-index:2;
-  margin-top:6px;
-  padding:5px;
+/* A top-layer dialog never sits beneath the fixed mobile navigation. */
+.locale-dialog{
+  width:min(380px,calc(100vw - 32px));
+  max-height:calc(100dvh - 48px);
+  margin:auto;
+  padding:0;
+  overflow:hidden;
   border:1px solid #d2c2ac;
-  border-radius:9px;
+  border-radius:15px;
   background:#fffaf3;
-  box-shadow:0 6px 16px #352c2510;
+  color:#352c25;
+  box-shadow:0 16px 48px #352c2540;
 }
-.account-page .locale-menu-option:hover,
-.account-page .locale-menu-option[aria-pressed="true"]{background:#efe3d3;color:#914732}
-.account-page .locale-check{margin-left:auto;color:#914732;flex:none}
+.locale-dialog::backdrop{background:#352c255c}
+.locale-dialog .locale-menu{
+  display:flex;
+  flex-direction:column;
+  max-height:calc(100dvh - 52px);
+  padding:10px;
+}
+.locale-menu-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:5px 7px 9px;
+}
+.locale-menu-close{
+  display:grid;place-items:center;width:36px;height:36px;
+  border:0;border-radius:8px;background:transparent;color:#766b60;
+}
+.locale-menu-list{
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.locale-dialog .locale-flag{width:30px;height:30px;flex:none;border:1px solid #cabda9}
+.account-page .locale-select,
+.account-page .locale-select *,
+.locale-dialog,
+.locale-dialog *{
+  -webkit-user-select:none !important;
+  user-select:none !important;
+  -webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.locale-dialog .locale-menu-option:hover,
+.locale-dialog .locale-menu-option[aria-pressed="true"]{background:#efe3d3;color:#914732}
+.locale-dialog .locale-check{margin-left:auto;color:#914732;flex:none}
 @media(max-width:620px){
   .account-page .locale-picker{max-width:none;padding:16px;}
 }

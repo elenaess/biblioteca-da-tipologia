@@ -391,7 +391,7 @@ export const tok = {
   "serafina.invite1": "toki! sina wile sona e kulupu sina?",
   "serafina.invite2": "o kama sona e nasin kulupu!",
   "serafina.invite3": "o toki e sina tawa mi?",
-  "serafina.portugueseNotice": "toki en kalama li toki Potuke.",
+  "serafina.portugueseNotice": "toki ni li sin, li ken pakala. kalama li ken pakala; ilo kute li ken ala.",
   "reader.label": "ilo lukin: {title}",
   "reader.close": "o pini e ilo lukin",
   "reader.index": "nanpa ijo",

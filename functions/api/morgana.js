@@ -1,5 +1,6 @@
 import { research } from "../data/serafina/search.js";
 import { referenceContext } from "../data/serafina/knowledge.js";
+import { constructedLanguageContext } from "../data/serafina/constructed-context.js";
 import { serafinaLanguage, responseLanguageInstruction } from "../../serafina-language.js";
 import {synthesize} from "../../serafinaVoiceServer.js";
 
@@ -313,7 +314,7 @@ async function gemini(env, messages, displayName, webContext = '', locale = 'pt'
       signal: AbortSignal.timeout(25000),
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: analyticalGuidance(messages, displayName) + referenceContext(messages) + webContext + responseLanguageInstruction(locale) }]
+          parts: [{ text: analyticalGuidance(messages, displayName) + referenceContext(messages) + webContext + responseLanguageInstruction(locale) + constructedLanguageContext(locale,messages) }]
         },
         contents: messages.map(m => ({
           role: m.role === "assistant" ? "model" : "user",
@@ -354,7 +355,7 @@ async function qwen(env, messages, displayName, webContext = '', locale = 'pt') 
     "@cf/qwen/qwen3.8-27b",
     {
       messages: [
-        { role: "system", content: analyticalGuidance(messages, displayName) + referenceContext(messages) + webContext + responseLanguageInstruction(locale) },
+        { role: "system", content: analyticalGuidance(messages, displayName) + referenceContext(messages) + webContext + responseLanguageInstruction(locale) + constructedLanguageContext(locale,messages) },
         ...messages
       ],
       max_tokens: 2048,
@@ -536,7 +537,7 @@ async function synthesizeWithFishFallback(text, env, locale) {
     console.warn("Gemini TTS indisponível");
   }
 
-  if (!env.FISH_API_KEY) {
+  if (!env.FISH_API_KEY || locale === "neo" || locale === "tok") {
     return {audio:null, provider:null};
   }
 
@@ -616,7 +617,7 @@ async function groq(env, messages, displayName, webContext = '', locale = 'pt') 
         messages: [
           {
             role: "system",
-            content: analyticalGuidance(messages, displayName) + referenceContext(messages) + webContext + responseLanguageInstruction(locale)
+            content: analyticalGuidance(messages, displayName) + referenceContext(messages) + webContext + responseLanguageInstruction(locale) + constructedLanguageContext(locale,messages)
           },
           ...messages
         ],

@@ -43,7 +43,8 @@ test("web picker changes locale and persists Neo without altering the existing l
       assert.ok(dom.window.document.querySelector(".locale-flag svg"));
     }
     await act(async()=>select.click());
-    await act(async()=>select.dispatchEvent(new dom.window.KeyboardEvent("keydown",{key:"ArrowDown",bubbles:true})));
+    assert.ok(dom.window.document.querySelector("dialog.locale-dialog[open]"));
+    await act(async()=>dom.window.document.activeElement!.dispatchEvent(new dom.window.KeyboardEvent("keydown",{key:"ArrowDown",bubbles:true})));
     assert.equal((dom.window.document.activeElement as HTMLElement).dataset.locale,"pt");
     await act(async()=>dom.window.document.activeElement!.dispatchEvent(new dom.window.KeyboardEvent("keydown",{key:"Escape",bubbles:true})));
     assert.equal(select.getAttribute("aria-expanded"),"false");

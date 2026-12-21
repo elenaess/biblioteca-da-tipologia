@@ -222,7 +222,7 @@ export const neo: Record<TranslationKey, string> = {
   "serafina.audioUnavailable": "Lutela sefe ne",
   "serafina.invite1": "Heila, teine kei hemou piteme?",
   "serafina.invite2": "Aneike keinara o kafuin!",
-  "serafina.portugueseNotice": "Salera u hora nuler Tekatalen sefe.",
+  "serafina.portugueseNotice": "Salera duhe. Hora patei; dekare sefe ne a.",
   "reader.label": "Letoin: {title}",
   "reader.close": "Letoin kifo",
   "reader.index": "Hidu",
