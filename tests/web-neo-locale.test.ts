@@ -23,6 +23,13 @@ test("web picker changes locale and persists Neo without altering the existing l
     assert.ok(select);
     assert.equal(select.getAttribute("aria-expanded"),"false");
     assert.equal(dom.window.document.querySelectorAll(".locale-flag").length,1);
+    assert.equal(select.parentElement?.className,"locale-options");
+    for(const pointerType of ["touch","mouse"]){
+      const press = new dom.window.Event("pointerdown",{bubbles:true,cancelable:true});
+      Object.defineProperty(press,"pointerType",{value:pointerType});
+      await act(async()=>select.dispatchEvent(press));
+      assert.equal(press.defaultPrevented,pointerType==="touch");
+    }
     for(const [locale,lang,send] of [
       ["neo","art-x-neo",null],
       ["en","en-US","Send message"],

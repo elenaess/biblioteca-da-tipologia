@@ -102,6 +102,17 @@ export default function LocaleFlags() {
       if (typeof element.close === "function" && element.open) element.close();
     };
   }, [open]);
+  function suppressTouchFocus(event: React.PointerEvent<HTMLButtonElement>) {
+    // Chrome Android can paint the native press highlight before click, and
+    // may start text selection on a long press. Cancel only the touch default;
+    // Pointer Events still dispatch click, and keyboard/mouse remain native.
+    if(event.pointerType !== "touch")return;
+    event.preventDefault();
+    const selection=window.getSelection();
+    if(selection?.anchorNode && event.currentTarget.contains(selection.anchorNode)){
+      selection.removeAllRanges();
+    }
+  }
   function closeAndFocus() {
     if(dialog.current?.open && typeof dialog.current.close==="function")dialog.current.close();
     setOpen(false);
@@ -126,16 +137,14 @@ export default function LocaleFlags() {
         {locale === "neo" && <small>{t("account.neoNotice")}</small>}
       </div>
       <div className="locale-options">
-        <div className="locale-option locale-select-wrap">
           <button type="button" ref={trigger} className="locale-select"
             aria-label={t("account.language") + ": " + selected?.label} aria-haspopup="dialog" aria-expanded={open}
             aria-controls={open ? listId : undefined} onClick={() => setOpen(true)}
-            onContextMenu={event=>event.preventDefault()}>
+            onPointerDown={suppressTouchFocus} onContextMenu={event=>event.preventDefault()}>
             <span className="locale-flag" aria-hidden="true"><FlagCircle locale={locale}/></span>
             <span className="locale-select-label">{selected?.label}</span>
             <ChevronDown size={17} className="locale-chevron" aria-hidden="true"/>
           </button>
-        </div>
       </div>
       {open && createPortal(
         <dialog id={listId} ref={dialog} className="locale-dialog" aria-label={t("account.language")}
@@ -145,11 +154,11 @@ export default function LocaleFlags() {
           <div className="locale-menu">
             <header className="locale-menu-header">
               <strong>{t("account.language")}</strong>
-              <button type="button" className="locale-menu-close" aria-label={t("common.close")} onClick={closeAndFocus}><X size={20}/></button>
+              <button type="button" className="locale-menu-close" onPointerDown={suppressTouchFocus} aria-label={t("common.close")} onClick={closeAndFocus}><X size={20}/></button>
             </header>
             <div className="locale-menu-list">
               {options.map(option => <button type="button" key={option.locale} className="locale-menu-option"
-                data-locale={option.locale} aria-pressed={option.locale === locale}
+                data-locale={option.locale} aria-pressed={option.locale === locale} onPointerDown={suppressTouchFocus}
                 onClick={() => { setLocale(option.locale); closeAndFocus(); }}>
                 <span className="locale-flag" aria-hidden="true"><FlagCircle locale={option.locale}/></span>
                 <span>{option.label}</span>

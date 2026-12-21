@@ -33,7 +33,7 @@ test("web account has dedicated desktop and mobile app-style layout rules", () =
   assert.match(styles, /\.account-name-editor\s*\{/);
   assert.match(styles, /@media \(max-width: 620px\)/);
   assert.match(localeCss, /BDT_ACCOUNT_LOCALE_APP_STYLE_V1/);
-  assert.match(localeCss, /\.account-page \.locale-option/);
+  assert.match(localeCss, /\.account-page \.locale-options/);
   assert.match(localeCss, /\.account-page \.locale-flag/);
 });
 
@@ -53,6 +53,9 @@ test("language selector uses the site's menu instead of a native WebKit select",
   const picker = fs.readFileSync("apps/web/src/i18n/LocaleFlags.tsx", "utf8");
   assert.doesNotMatch(picker, /<select\b/);
   assert.match(picker, /aria-expanded=\{open\}/);
+  assert.doesNotMatch(picker,/locale-select-wrap/);
+  assert.match(picker,/onPointerDown=\{suppressTouchFocus\}/);
+  assert.match(localeCss,/\.locale-picker,\s*\.locale-picker \*,\s*\.locale-dialog,\s*\.locale-dialog \*\s*\{[^}]*-webkit-tap-highlight-color:rgba\(0,0,0,0\) !important/);
   assert.match(localeCss, /\.account-page \.locale-select,\.locale-dialog \.locale-menu-option\s*\{[^}]*-webkit-tap-highlight-color:transparent/);
 });
 
