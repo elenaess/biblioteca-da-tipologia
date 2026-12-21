@@ -94,3 +94,75 @@ test("retrieves actual Neo dictionary entries for inflected vocabulary; keeps To
   assert.ok(!constructedLanguageContext("en"));
   assert.match(constructedLanguageContext("tok"),/Omit li only after a bare mi or sina/);
 });
+
+// @ts-expect-error Cloudflare speech adapter is JavaScript.
+import { neoNumber, neoSpeechText, neoSpeechGuide } from "../functions/data/serafina/neo-speech.js";
+// @ts-expect-error Cloudflare language helpers are JavaScript.
+import { neoForeignTerms, neoReviewInstruction, repairNeoForeignTerms } from "../functions/data/serafina/constructed-context.js";
+
+test("Neo speech spells cardinal numbers, subtype labels and PY positions natively",()=>{
+  assert.deepEqual([0,1,2,3,4,5,6,7,8,9].map(neoNumber),
+    ["nou","eno","teiren","daren","peira","lon","suni","meira","teno","orai"]);
+  assert.equal(neoNumber(24),"peira-tela");
+  assert.equal(neoNumber(102),"ami-teiren");
+  assert.equal(neoSpeechText("4, 3, 2, 1"),"peira, daren, teiren, eno");
+  assert.equal(neoSpeechText("SO2 u SP2"),"kei teiren, koleu eloralen u kei teiren, koleu ralese");
+  assert.equal(neoSpeechText("V1 L2 E4 F3"),"somal eno, akein teiren, rena peira, tidei daren");
+  assert.equal(neoSpeechText("1V–2L–3F–4E"),"somal eno, akein teiren, tidei daren, rena peira");
+  assert.equal(neoSpeechText("E2 VLFE"),"kei teiren somal eno, akein teiren, tidei daren, rena peira");
+  assert.doesNotMatch(neoSpeechText("12.5 12345 0002"),/\d/);
+  const {speech,guide}=neoSpeechGuide("kanor 4");
+  assert.equal(speech,"kanor peira");
+  assert.match(guide,/kanor \/ˈka\.noɾ\//);
+  assert.match(guide,/peira \/ˈpei̯\.ɾa\//);
+});
+
+test("Neo review detects actual mixed-language regression and inadequately short comparisons",()=>{
+  const messages=[{role:"user",content:"Teike SO2 u SP2 fope kume u dogo?"}];
+  const draft="Li hypothesis naite SO2 leira li evidence kanor u reima li counter‑evidence SP2 leira li focus midi u safiri leira li hypothesis SO2 weaken.";
+  assert.deepEqual(neoForeignTerms(draft),["hypothesis","evidence","counter-evidence","focus","weaken"]);
+  assert.match(neoReviewInstruction(draft,messages),/comparison is incomplete/);
+  assert.match(neoReviewInstruction(draft,messages),/hypothesis → naite/);
+  assert.doesNotMatch(repairNeoForeignTerms(draft),/hypothesis|evidence|focus|weaken/);
+  assert.equal(neoReviewInstruction("Eike noikihe oma.",[{role:"user",content:"Heila!"}]),"");
+  assert.match(neoReviewInstruction("Eike zzzx plvzzz fakeword oma.",[{role:"user",content:"Heila!"}]),/possibly ungrounded forms/);
+  const context=constructedLanguageContext("neo",messages);
+  for(const word of ["naite = hipótese","dakema = evidência","pafumi = ambição","tepila = enfraquecer","tekeu = segurança"])assert.ok(context.includes(word),word);
+  assert.match(context,/li ONLY for plural nouns/);
+  assert.match(context,/5–9 full sentences/);
+});
+
+test("Neo endpoint asks the provider to revise a leaking draft and sends normalized speech",async()=>{
+  const old=globalThis.fetch;
+  let calls=0,tts="",style="";
+  globalThis.fetch=async(input,init)=>{
+    const url=String(input);
+    if(url.includes("/auth/v1/user"))return Response.json({id:"neo-owner"});
+    if(url.includes("/rest/v1/profiles"))return Response.json([]);
+    const body=JSON.parse(String(init?.body||"{}"));
+    if(url.includes("api.groq.com")){
+      calls++;
+      if(calls===2)assert.match(body.messages[0].content,/NEO REVISION REQUIRED/);
+      return Response.json({choices:[{message:{content:calls===1?"SO2 hypothesis, evidence.":"SO2 naite a. Dakema sifa a. Eike 4 kesen dulo."}}]});
+    }
+    if(url.includes("/interactions")){
+      tts=body.input[0].content[0].text;
+      style=body.input[0].content[0].annotations[0].style;
+      return Response.json({steps:[{type:"model_output",content:[{type:"audio",data:"UklGTEST"}]}]});
+    }
+    throw Error("Unexpected fetch: "+url);
+  };
+  try{
+    const env={SUPABASE_PUBLISHABLE_KEY:"test",GROQ_API_KEY:"test",GEMINI_API_KEY:"test"};
+    const res=await onRequestPost({env,request:new Request("https://example.test/api/morgana",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer test","CF-Connecting-IP":"neo-review"},body:JSON.stringify({locale:"neo",speak:true,messages:[{role:"user",content:"Teike SO2 u SP2 fope kume?"}]})})});
+    assert.equal(res.status,200);
+    const result=await res.json();
+    assert.equal(calls,2);
+    assert.match(result.answer,/SO2 naite/);
+    assert.match(result.answer,/4 kesen/);
+    assert.match(tts,/kei teiren, koleu eloralen/);
+    assert.match(tts,/peira kesen/);
+    assert.doesNotMatch(tts,/\d/);
+    assert.match(style,/ˈpei̯\.ɾa/);
+  }finally{globalThis.fetch=old;}
+});

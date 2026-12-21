@@ -1,6 +1,6 @@
 import { research } from "../data/serafina/search.js";
 import { referenceContext } from "../data/serafina/knowledge.js";
-import { constructedLanguageContext } from "../data/serafina/constructed-context.js";
+import { constructedLanguageContext, neoReviewInstruction, neoForeignTerms, repairNeoForeignTerms } from "../data/serafina/constructed-context.js";
 import { serafinaLanguage, responseLanguageInstruction } from "../../serafina-language.js";
 import {synthesize} from "../../serafinaVoiceServer.js";
 
@@ -298,7 +298,7 @@ function chooseModel(messages) {
   return complex ? "qwen" : "gemini";
 }
 
-async function gemini(env, messages, displayName, webContext = '', locale = 'pt') {
+async function gemini(env, messages, displayName, webContext = '', locale = 'pt', revision = '') {
   if (!env.GEMINI_API_KEY) {
     throw new Error("Gemini não configurado");
   }
@@ -314,14 +314,14 @@ async function gemini(env, messages, displayName, webContext = '', locale = 'pt'
       signal: AbortSignal.timeout(25000),
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: analyticalGuidance(messages, displayName) + referenceContext(messages) + webContext + responseLanguageInstruction(locale) + constructedLanguageContext(locale,messages) }]
+          parts: [{ text: analyticalGuidance(messages, displayName) + referenceContext(messages) + webContext + responseLanguageInstruction(locale) + constructedLanguageContext(locale,messages) + revision }]
         },
         contents: messages.map(m => ({
           role: m.role === "assistant" ? "model" : "user",
           parts: [{ text: m.content }]
         })),
         generationConfig: {
-          temperature: 0.6,
+          temperature: locale === "neo" ? 0.35 : 0.6,
           maxOutputTokens: 2048
         }
       })
@@ -346,7 +346,7 @@ async function gemini(env, messages, displayName, webContext = '', locale = 'pt'
   return answer.trim();
 }
 
-async function qwen(env, messages, displayName, webContext = '', locale = 'pt') {
+async function qwen(env, messages, displayName, webContext = '', locale = 'pt', revision = '') {
   if (!env.AI) {
     throw new Error("Qwen não configurado");
   }
@@ -355,11 +355,11 @@ async function qwen(env, messages, displayName, webContext = '', locale = 'pt') 
     "@cf/qwen/qwen3.8-27b",
     {
       messages: [
-        { role: "system", content: analyticalGuidance(messages, displayName) + referenceContext(messages) + webContext + responseLanguageInstruction(locale) + constructedLanguageContext(locale,messages) },
+        { role: "system", content: analyticalGuidance(messages, displayName) + referenceContext(messages) + webContext + responseLanguageInstruction(locale) + constructedLanguageContext(locale,messages) + revision },
         ...messages
       ],
       max_tokens: 2048,
-      temperature: 0.6,
+      temperature: locale === "neo" ? 0.35 : 0.6,
       chat_template_kwargs: {
         enable_thinking: false
       }
@@ -489,8 +489,21 @@ export async function onRequestPost({ request, env }) {
 
     for (const model of order) {
       try {
-        const answer =
+        let answer =
           await providers[model](env, messages, displayName, webContext, locale);
+        if(locale==="neo"){
+          const revision=neoReviewInstruction(answer,messages);
+          if(revision){
+            try{
+              const revised=await providers[model](env,messages,displayName,webContext,locale,revision);
+              const oldLeaks=neoForeignTerms(answer).length,newLeaks=neoForeignTerms(revised).length;
+              // Keep the original if revision increases leakage or drops the
+              // substance of the answer. At most one extra inference.
+              if(newLeaks<=oldLeaks && revised.length>=Math.min(answer.length*0.65,160))answer=revised;
+            }catch{console.warn("Neo: revisão indisponível");}
+          }
+          answer=repairNeoForeignTerms(answer);
+        }
 
         const text=concise(answer,messages);
         let audio=null; let audioProvider=null;
@@ -599,7 +612,7 @@ async function synthesizeWithFishFallback(text, env, locale) {
 }
 
 
-async function groq(env, messages, displayName, webContext = '', locale = 'pt') {
+async function groq(env, messages, displayName, webContext = '', locale = 'pt', revision = '') {
   if (!env.GROQ_API_KEY) {
     throw new Error("Groq indisponível");
   }
@@ -617,7 +630,7 @@ async function groq(env, messages, displayName, webContext = '', locale = 'pt') 
         messages: [
           {
             role: "system",
-            content: analyticalGuidance(messages, displayName) + referenceContext(messages) + webContext + responseLanguageInstruction(locale) + constructedLanguageContext(locale,messages)
+            content: analyticalGuidance(messages, displayName) + referenceContext(messages) + webContext + responseLanguageInstruction(locale) + constructedLanguageContext(locale,messages) + revision
           },
           ...messages
         ],

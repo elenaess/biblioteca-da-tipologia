@@ -1,9 +1,11 @@
+import { neoSpeechGuide } from "./functions/data/serafina/neo-speech.js";
 import { serafinaLanguage } from "./serafina-language.js";
 export async function synthesize(text,env,locale="pt"){
     const language=serafinaLanguage(locale);
-    const pronunciation=language.code==="neo"? "Read the actual Neo orthography as written, five stable vowels, r tapped, g hard, penultimate stress, no Portuguese translation." : language.code==="tok"? "Read the actual toki pona words as written, five stable vowels, j as y, w as w, first-syllable stress, no translation." : "";
-    const speech=text.replace(/\[([^\]]+)\]\([^)]+\)/g,"$1").replace(/https?:\/\/\S+/g,"").replace(/[*_#`~>|]/g,"").trim();
+    let pronunciation=language.code==="neo"? "This is the constructed language Neo, NOT Spanish, Portuguese or Italian. The text already contains spoken Neo numeral words and expanded typology codes. Never substitute numbers or read codes with Spanish names. Use pure vowels /a e i o u/ with no reduction or nasalization; r is a single tap /ɾ/, g always /ɡ/, s always /s/, h is /h/, final l is /l/, d/t before i stay /d t/. Intervocalic i can be /j/. Preserve oral diphthongs ai ei oi ui au eu ou. Default stress is penultimate per lexical component. Respect the exact IPA and stress guide below; it is pronunciation metadata only, never read it aloud." : language.code==="tok"? "Read the actual toki pona words as written, five stable vowels, j as y, w as w, first-syllable stress, no translation." : "";
+    let speech=text.replace(/\[([^\]]+)\]\([^)]+\)/g,"$1").replace(/https?:\/\/\S+/g,"").replace(/[*_#`~>|]/g,"").trim();
     if(!speech)return null;
+    if(language.code==="neo"){const neo=neoSpeechGuide(speech); speech=neo.speech; pronunciation+=" Word pronunciation (IPA; stressed syllable in capitals): "+neo.guide;}
     const res=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
       method:"POST",signal:AbortSignal.timeout(35000),
       headers:{"content-type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},

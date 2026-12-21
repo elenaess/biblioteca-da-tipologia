@@ -1,29 +1,52 @@
 # Serafina: Neo e toki pona
 
-A seleção desses idiomas na interface web envia a preferência a /api/morgana.
-Groq, Gemini e Workers AI recebem o guia linguístico e as referências a cada
-solicitação. Não se trata de treinamento dos pesos dos modelos.
+Ao selecionar Neo ou toki pona na interface web, o cliente envia o idioma ao endpoint
+/api/morgana. As instruções e a base linguística acompanham a solicitação nos três
+provedores (Groq, Gemini e Workers AI). Nenhum treinamento de pesos é realizado.
 
 ## Neo 3.8
-Fonte: [elenaess/neo](https://github.com/elenaess/neo/tree/482ec3920cbe7e6d241e65381ed51390344b2ffc),
-motor src/engine/neoV3.js e documentação NEO_V3.md / NEO_3_8.md.
-A exportação contém 14.182 registros após normalização estrita e inclusão do
-glossário web. Prioriza Esti, Kei, Nara, Keinara, Esti Keinarana, Taelkei,
-Enneagram e Protoanalysis, conforme as escolhas do autor.
-Outras propostas web continuam provisórias. A seleção recupera entradas por
-palavras do diálogo, terminações de caso e vocabulário básico e de tipologia.
-Para regenerar a partir do checkout da revisão indicada, na raiz:
+Fonte do léxico: [elenaess/neo](https://github.com/elenaess/neo/tree/482ec3920cbe7e6d241e65381ed51390344b2ffc),
+motor src/engine/neoV3.js, documentação em docs/NEO_V3.md e docs/NEO_3_8.md.
+A exportação contém 14.182 registros, após normalização estrita e inclusão do
+glossário web. Inclui as escolhas do autor Esti, Kei, Nara, Keinara, Esti Keinarana,
+Taelkei, Enneagram e Protoanalysis. As outras propostas web continuam provisórias.
+A seleção de contexto recupera entradas por palavras do diálogo e terminações
+de caso, além do vocabulário básico e de tipologia. Para regenerar com o
+checkout da revisão indicada, execute na raiz:
 `node scripts/export-neo-serafina.cjs /caminho/para/neo`.
 
 ## toki pona
-Guia de gramática, glossário e exemplos originais, baseados na língua de Sonja
-Lang ([tokipona.org](https://tokipona.org/)) e no curso
+Guia de gramática e glossário com explicações e exemplos originais, baseados
+na língua de Sonja Lang ([tokipona.org](https://tokipona.org/)) e no curso
 [lipu sona pona](https://lipu-sona.pona.la/en/). Conceitos de tipologia são
-explicados em frases simples, preservando nomes técnicos e códigos.
+explicados em frases simples; os nomes técnicos e códigos podem ser preservados.
 
 ## Limitações
-A fluência não é garantida: o modelo pode errar mesmo com as referências.
-A voz Gemini recebe instruções de pronúncia, mas é experimental. Não se usa
-Fish nem uma voz local portuguesa como substituto. O ditado fica indisponível
-para os dois idiomas por falta de reconhecimento confiável.
-Não há alteração no banco, livros, publicações nem APK.
+O modelo pode errar apesar das referências. O recurso é experimental. A voz
+Gemini recebe orientações de pronúncia; não existe garantia de pronúncia correta.
+Não se usa voz Fish nem voz local portuguesa como substituto nesses idiomas.
+O ditado fica indisponível para ambos por falta de reconhecimento confiável.
+Não há alteração no banco, conteúdo dos usuários, livros ou APK.
+
+## Revisão de respostas e voz Neo
+O contexto dá prioridade a termos de comparação tipológica, exemplos conferidos
+no motor e formas pronominais reais. Comparações pedidas pelo usuário solicitam
+5–9 frases completas, em vez de limitar a resposta a poucas palavras. Uma
+revisão opcional de uma única inferência é acionada quando aparecem termos
+estrangeiros recorrentes ou uma comparação fica curta demais. A revisão não é
+um parser completo; a substituição final se limita a entradas inequívocas do
+glossário.
+
+O adaptador de voz usa a implementação do motor
+`src/engine/phonology.js` (mesma revisão indicada acima, convertido para ESM).
+Converte algarismos em numerais Neo, compõe cardinais até 9999 (acima disso, ou
+zeros à esquerda, lê dígito por dígito), e expande os códigos SP/SO/SX, E e as
+posições da Psicossofia para termos Neo no áudio. As siglas e algarismos são
+preservados na resposta escrita. A voz recebe também o IPA e a sílaba tônica
+calculados pelo motor, sem ler essas anotações. A pronúncia das siglas expandidas
+é uma escolha do adaptador, não uma nova regra oficial do Neo.
+
+A voz utilizada continua sendo Gemini TTS, com instruções fonéticas
+determinísticas: não houve treinamento de um vocoder exclusivo do Neo.
+A aderência acústica precisa ser verificada com gravações reais; testes
+automatizados verificam o texto e as anotações enviados ao serviço.
