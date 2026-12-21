@@ -62,7 +62,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
   const navPaths = ["/", "/textos-base", "/serafina", "/comunidade", "/conta"];
   const activeNav = navPaths.findIndex(path => path === "/" ? location.pathname === "/" : location.pathname === path || location.pathname.startsWith(path + "/"));
   const navStyle = {"--nav-count": navPaths.length, "--nav-index": Math.max(0, activeNav)} as CSSProperties;
-  const wordmark = locale === "en" ? "./brand-wordmark-en.png" : locale === "es" ? "./brand-wordmark-es.png" : "./brand-wordmark-pt.png";
+  const wordmark = "./brand-wordmark-" + locale + ".png";
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
@@ -70,7 +70,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
     <div className={isReading ? "app-shell is-reading" : "app-shell"}>
       <aside className="sidebar desktop-sidebar">
         <ShellLink direct={direct} className="header-brand desktop-wordmark-link" to="/" label={t("nav.library")}>
-          {locale === "neo" ? <span className="neo-brand"><img className="header-symbol" src="./brand-symbol.png" alt=""/><span>{t("nav.library")}<small>{t("site.brandSubtitle")}</small></span></span> : <img className="desktop-wordmark-image locale-wordmark-image" src={wordmark} alt={t("nav.library")} />}
+          <img className="desktop-wordmark-image locale-wordmark-image" src={wordmark} alt={t("site.title")} />
         </ShellLink>
         <div className="sidebar-divider" />
         <nav className="sidebar-nav" aria-label={t("nav.library")}>

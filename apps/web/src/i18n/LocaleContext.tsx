@@ -3,7 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import {
   dateLocale,
   formatUiDate,
-  detectSupportedLocale,
+  detectWebLocaleFrom,
+  htmlLanguage,
   webLanguageOptions,
   normalizeWebLocale,
   t as translate,
@@ -33,7 +34,7 @@ export function detectWebLocale(): WebLocale {
   const values = typeof navigator !== "undefined"
     ? [...(navigator.languages || []), navigator.language].filter(Boolean)
     : [];
-  return normalizeWebLocale(values[0]) === "neo" ? "neo" : detectSupportedLocale(values);
+  return detectWebLocaleFrom(values);
 }
 
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
@@ -43,7 +44,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     try { localStorage.setItem(STORAGE_KEY, next); } catch {}
   }, []);
   useEffect(() => {
-    document.documentElement.lang = locale === "neo" ? "art-x-neo" : dateLocale(locale);
+    document.documentElement.lang = htmlLanguage(locale);
     if (!legalRoute(window.location.pathname)) document.title = translate(locale, "site.title");
   }, [locale]);
   const value = useMemo<LocaleContextValue>(() => ({

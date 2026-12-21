@@ -23,7 +23,7 @@ export default function GoogleLoginButton({ login, notice, disabled }: {
   useEffect(() => {
     const node = parent.current;
     const auth = client?.auth;
-    if (!node || !clientId || !auth || disabled || fallback || locale === "neo") return;
+    if (!node || !clientId || !auth || disabled || fallback || (locale === "neo" || locale === "tok")) return;
     let active = true;
     setReady(false);
     async function setup() {
@@ -31,14 +31,14 @@ export default function GoogleLoginButton({ login, notice, disabled }: {
       const {data,error} = await auth!.getSession();
       if (!active || data.session) return;
       if (error) { setFallback(true); return; }
-      const rendered = await renderGoogleLoginButton(node!,clientId,locale === "neo" || locale === "pt" ? "pt-BR" : locale,async ({token,nonce}) => {
+      const rendered = await renderGoogleLoginButton(node!,clientId,(locale === "neo" || locale === "tok") || locale === "pt" ? "pt-BR" : locale,async ({token,nonce}) => {
         if (!active || inFlight.current) return;
         oneTapAttempted = true;
         inFlight.current = true;
         setBusy(true);
         try {
           const {error} = await auth!.signInWithIdToken({provider:"google",token,nonce});
-          if (active && error) { notice(locale === "neo" ? t("auth.loginFailed") : error.message); setFallback(true); }
+          if (active && error) { notice((locale === "neo" || locale === "tok") ? t("auth.loginFailed") : error.message); setFallback(true); }
         } catch { if (active) { notice(t("common.retry")); setFallback(true); } }
         finally { inFlight.current = false; if (active) setBusy(false); }
       },()=>active && !inFlight.current);
@@ -71,15 +71,15 @@ export default function GoogleLoginButton({ login, notice, disabled }: {
         const {error} = await client.auth.signInWithOAuth({
           provider:"google", options:{redirectTo:location.origin + location.pathname},
         });
-        if(error) notice(locale === "neo" ? t("auth.loginFailed") : error.message);
+        if(error) notice((locale === "neo" || locale === "tok") ? t("auth.loginFailed") : error.message);
       } else await login();
     } catch { notice(t("common.retry")); }
     finally { inFlight.current = false; setBusy(false); }
   }
 
   return <>
-    {locale !== "neo" && clientId && !disabled && !fallback && <div className="google-official-button" ref={parent} aria-busy={busy}/>}
-    {(locale === "neo" || !ready || fallback || disabled) && <button className="button google-button account-google-button" type="button" disabled={disabled || busy} onClick={()=>void loginFallback()}>
+    {locale !== "neo" && locale !== "tok" && clientId && !disabled && !fallback && <div className="google-official-button" ref={parent} aria-busy={busy}/>}
+    {((locale === "neo" || locale === "tok") || !ready || fallback || disabled) && <button className="button google-button account-google-button" type="button" disabled={disabled || busy} onClick={()=>void loginFallback()}>
       <img className="google-icon" src="./google.svg" alt="" width="20" height="20"/>
       {t("account.continueGoogle")}
     </button>}

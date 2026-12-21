@@ -1,3 +1,4 @@
+import { dateLocale, type WebLocale } from "../../../packages/domain/src/i18n";
 import { projectConfig } from "../../../packages/domain/src/project-config";
 
 export const SUPPORT_AMOUNTS = [
@@ -15,8 +16,8 @@ export function isSupportAmount(value: unknown): value is SupportAmount {
     && SUPPORT_AMOUNTS.some((item) => item.amount === value);
 }
 
-export function formatSupportAmount(amount: SupportAmount, locale: "pt" | "en" | "es" | "neo") {
-  const language = locale === "pt" || locale === "neo" ? "pt-BR" : locale === "es" ? "es-BR" : "en-BR";
+export function formatSupportAmount(amount: SupportAmount, locale: WebLocale) {
+  const language = locale === "es" ? "es-BR" : locale === "en" ? "en-BR" : dateLocale(locale);
   return new Intl.NumberFormat(language, {
     style: "currency",
     currency: "BRL",

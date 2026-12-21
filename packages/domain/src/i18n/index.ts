@@ -1,17 +1,35 @@
 import { en, es, pt, type TranslationKey } from "./catalogs";
 import { neo } from "./neo";
+import { fr } from "./fr";
+import { ru } from "./ru";
+import { tok } from "./tok";
 import type { LanguageOption, Locale, WebLocale, TranslationParams } from "./types";
 export type { LanguageOption, Locale, WebLocale, TranslationParams, TranslationKey };
 
-const catalogs: Record<WebLocale, Record<TranslationKey, string>> = { pt, en, es, neo };
+const catalogs: Record<WebLocale, Record<TranslationKey, string>> = { pt, en, es, neo, fr, ru, tok };
 
 export function normalizeWebLocale(value: string | null | undefined): WebLocale | null {
   const tag = value?.trim().toLowerCase();
-  return tag === "neo" || tag === "art-x-neo" ? "neo" : normalizeLocale(value);
+  const lang = tag?.replace("_", "-").split("-")[0];
+  if (tag === "art-x-neo" || lang === "neo") return "neo";
+  if (lang === "fr" || lang === "ru" || lang === "tok") return lang;
+  return normalizeLocale(value);
 }
 
-export function webLanguageOptions(locale: WebLocale): LanguageOption<WebLocale>[] {
-  return [...(locale === "neo" ? [{locale:"pt", label:"Português", flag:"🇧🇷"}, {locale:"en", label:"English", flag:"🇺🇸"}, {locale:"es", label:"Español", flag:"🇲🇽"}] as LanguageOption[] : languageOptions(locale)), {locale: "neo", flag: "🌐", label: "Neo"}];
+export function detectWebLocaleFrom(values: readonly string[]): WebLocale {
+  return normalizeWebLocale(values.find(value => value?.trim())) ?? "en";
+}
+
+export function webLanguageOptions(_locale: WebLocale): LanguageOption<WebLocale>[] {
+  return [
+    {locale:"pt",label:"Português",flag:"🇧🇷"},
+    {locale:"en",label:"English",flag:"🇺🇸"},
+    {locale:"es",label:"Español",flag:"🇲🇽"},
+    {locale:"neo",label:"Neo",flag:"🌐"},
+    {locale:"fr",label:"Français",flag:"🇫🇷"},
+    {locale:"ru",label:"Русский",flag:"🇷🇺"},
+    {locale:"tok",label:"toki pona",flag:"☀️"},
+  ];
 }
 
 export function normalizeLocale(value: string | null | undefined): Locale | null {
@@ -40,29 +58,41 @@ export function t(locale: WebLocale, key: TranslationKey, params: TranslationPar
   );
 }
 
-export function dateLocale(locale: WebLocale): "pt-BR" | "en-US" | "es-MX" {
-  return locale === "en" ? "en-US" : locale === "es" ? "es-MX" : "pt-BR";
+export function dateLocale(locale: WebLocale): "pt-BR" | "en-US" | "es-MX" | "fr-FR" | "ru-RU" {
+  switch (locale) {
+    case "en": return "en-US";
+    case "es": return "es-MX";
+    case "fr": return "fr-FR";
+    case "ru": return "ru-RU";
+    default: return "pt-BR";
+  }
+}
+
+export function htmlLanguage(locale: WebLocale): string {
+  return locale === "neo" ? "art-x-neo" : locale === "tok" ? "tok" : dateLocale(locale);
 }
 
 /** Neo has no Intl locale; use Gregorian numeric dates and Neo month labels. */
 export function formatUiDate(locale: WebLocale, value: Date | string, options?: Intl.DateTimeFormatOptions): string {
   const date = typeof value === "string" ? new Date(value) : value;
   if (!Number.isFinite(date.getTime())) return "—";
-  if (locale !== "neo") return date.toLocaleDateString(dateLocale(locale), options);
+  if (locale !== "neo" && locale !== "tok") return date.toLocaleDateString(dateLocale(locale), options);
   const parts = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "numeric", year: "numeric", ...(options?.timeZone ? { timeZone: options.timeZone } : {}) }).formatToParts(date);
   const part = (name: string) => parts.find(p => p.type === name)?.value || "";
   const day = part("day"), month = part("month"), year = part("year");
   if (options?.month === "short" || options?.month === "long") {
-    return [options.day && day, t("neo", ("date.month" + Number(month)) as TranslationKey), options.year && year].filter(Boolean).join(" ");
+    return [options.day && day, t(locale, ("date.month" + Number(month)) as TranslationKey), options.year && year].filter(Boolean).join(" ");
   }
   return [day.padStart(2,"0"), month.padStart(2,"0"), year].join("/");
 }
 
-export type BookLanguageCode = Locale | "ru";
+export type BookLanguageCode = Locale | "ru" | "fr" | "tok";
 const languageAliases: Record<string, BookLanguageCode> = {
   pt: "pt", "pt-br": "pt", "pt-pt": "pt", portugues: "pt", português: "pt", portuguese: "pt", portugués: "pt",
   en: "en", "en-us": "en", "en-gb": "en", english: "en", ingles: "en", inglês: "en", inglés: "en",
   es: "es", "es-mx": "es", "es-es": "es", spanish: "es", espanhol: "es", español: "es", espanol: "es",
+  fr: "fr", french: "fr", francês: "fr", francés: "fr", français: "fr",
+  tok: "tok", "toki pona": "tok",
   ru: "ru", rus: "ru", russian: "ru", russo: "ru", ruso: "ru", русский: "ru", "русский язык": "ru",
 };
 
@@ -72,7 +102,7 @@ function normalizeLanguageName(raw: string): string {
 
 export function resolveBookLanguage(raw: string): BookLanguageCode | null {
   const normalized = normalizeLanguageName(raw).replace(/_/g, "-");
-  return languageAliases[normalized] ?? (normalized.split("-")[0] === "ru" ? "ru" : normalizeLocale(normalized));
+  return languageAliases[normalized] ?? (normalized.split("-")[0] === "ru" ? "ru" : normalized.split("-")[0] === "fr" ? "fr" : normalized.split("-")[0] === "tok" ? "tok" : normalizeLocale(normalized));
 }
 
 export function prioritizeBooksByLocale<T extends { language: string }>(
@@ -91,12 +121,14 @@ export function prioritizeBooksByLocale<T extends { language: string }>(
 export function bookLanguageLabel(raw: string, locale: WebLocale): string {
   const resolved = resolveBookLanguage(raw);
   if (!resolved) return raw;
-  const labels: Record<Locale, Record<BookLanguageCode, string>> = {
-    pt: { pt: "Português", en: "Inglês", es: "Espanhol", ru: "Russo" },
-    en: { pt: "Portuguese", en: "English", es: "Spanish", ru: "Russian" },
-    es: { pt: "Portugués", en: "Inglés", es: "Español", ru: "Ruso" },
-  };
-  return locale === "neo" ? t(locale, ("language." + resolved) as TranslationKey) : labels[locale][resolved];
+  if (resolved === "fr" || resolved === "tok") {
+    const names:Record<WebLocale, [string,string]> = {
+      pt:["Francês","Toki Pona"], en:["French","Toki Pona"], es:["Francés","Toki Pona"],
+      neo:["Français","Toki Pona"], fr:["Français","Toki Pona"], ru:["Французский","Токи пона"], tok:["toki Kanse","toki pona"],
+    };
+    return names[locale][resolved === "fr" ? 0 : 1];
+  }
+  return t(locale, ("language." + resolved) as TranslationKey);
 }
 
 export function languageOptions(locale: Locale): LanguageOption[] {
@@ -117,9 +149,9 @@ export function topicLabelLocalized(id: string, locale: WebLocale): string {
     neurotype: { pt: "Neurotype", en: "Neurotype", es: "Neurotype" },
     psicossofia: { pt: "Psicossofia", en: "Psychosophy", es: "Psicosofía" },
   };
-  if (locale === "neo") {
-    const key = ("topic." + id) as TranslationKey;
-    return key in pt ? t(locale, key) : labels[id]?.pt || id;
-  }
-  return labels[id]?.[locale] || id;
+  const key = ("topic." + id) as TranslationKey;
+  if (key in pt) return t(locale, key);
+  if (locale === "ru" && id === "socionics") return "Соционика";
+  if (locale === "fr" && id === "socionics") return "Socionique";
+  return labels[id]?.pt || id;
 }

@@ -122,13 +122,6 @@
       "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
     },
     {
-      "neo": "keimerei-naira",
-      "pt": "tipologia",
-      "classe": "substantivo",
-      "origem": "estudo dos tipos (tipo: keimerei + estudo: naira)",
-      "fonotatica": "composto com fronteira morfológica"
-    },
-    {
       "neo": "rifiponi",
       "pt": "indisponivel",
       "classe": "adjetivo",
@@ -150,31 +143,10 @@
       "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
     },
     {
-      "neo": "orai-keimerei",
-      "pt": "eneagrama",
-      "classe": "substantivo",
-      "origem": "sistema dos nove tipos (nove: orai + tipo: keimerei)",
-      "fonotatica": "composto com fronteira morfológica"
-    },
-    {
-      "neo": "nalafope",
-      "pt": "protoanálise",
-      "classe": "substantivo",
-      "origem": "conceito sem entrada ativa correspondente; raiz original proposta",
-      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
-    },
-    {
       "neo": "lape-rakidi",
       "pt": "psicossofia",
       "classe": "substantivo",
       "origem": "sabedoria da psique (mente: lape + sabedoria: rakidi)",
-      "fonotatica": "composto com fronteira morfológica"
-    },
-    {
-      "neo": "keimerei-lefoi",
-      "pt": "tipagem",
-      "classe": "substantivo",
-      "origem": "identificação do tipo (tipo: keimerei + identificação: lefoi)",
       "fonotatica": "composto com fronteira morfológica"
     },
     {
@@ -203,13 +175,6 @@
       "pt": "forma de conta (priranaia)",
       "classe": "substantivo",
       "origem": "alias fonotático da forma canônica priranaia",
-      "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
-    },
-    {
-      "neo": "hatofeti",
-      "pt": "Temporística",
-      "classe": "substantivo",
-      "origem": "conceito sem entrada ativa correspondente; raiz original proposta",
       "fonotatica": "Neo 3.8; nova raiz ou alias verificável; proposta para curadoria"
     },
     {
@@ -246,6 +211,61 @@
       "classe": "verbo",
       "origem": "adaptação candidata de mufiintir, pela redução da vogal geminada e simplificação do encontro consonantal",
       "fonotatica": "verificada pelo filtro strict; revisão de colisão fonética pendente"
+    },
+    {
+      "neo": "esti",
+      "pt": "biblioteca",
+      "classe": "substantivo",
+      "origem": "raiz escolhida pelo autor; substitui goraka/horaka",
+      "fonotatica": "forma autorizada pelo autor"
+    },
+    {
+      "neo": "kei",
+      "pt": "tipo",
+      "classe": "substantivo",
+      "origem": "abreviação de keimerei, escolhida pelo autor"
+    },
+    {
+      "neo": "nara",
+      "pt": "estudo",
+      "classe": "substantivo",
+      "origem": "redução de naira, escolhida pelo autor"
+    },
+    {
+      "neo": "keinara",
+      "pt": "tipologia",
+      "classe": "substantivo",
+      "origem": "kei (tipo) + nara (estudo)"
+    },
+    {
+      "neo": "keinarana",
+      "pt": "da tipologia",
+      "classe": "genitivo",
+      "origem": "keinara + -na (harmonia posterior a)"
+    },
+    {
+      "neo": "Enneagram",
+      "pt": "Eneagrama",
+      "classe": "nome de teoria",
+      "origem": "empréstimo inglês escolhido pelo autor"
+    },
+    {
+      "neo": "Protoanalysis",
+      "pt": "Protoanálise",
+      "classe": "nome de teoria",
+      "origem": "empréstimo inglês escolhido pelo autor"
+    },
+    {
+      "neo": "kei-lefoi",
+      "pt": "tipagem",
+      "classe": "substantivo",
+      "origem": "kei + lefoi (identificação)"
+    },
+    {
+      "neo": "Taelkei",
+      "pt": "Temporística",
+      "classe": "nome de teoria",
+      "origem": "tael (tempo, entrada Neo 3.8) + kei (tipo)"
     }
   ]
 }

@@ -50,7 +50,7 @@ function ProfileIdentityEditor(){
   async function changePhoto(file?:File){
     if(!file||!repository||!user||uploading)return;setUploading(true);
     try{if(file.size>MAX_AVATAR_BYTES)throw new Error(t("account.photoHint"));await repository.uploadAvatar(await file.arrayBuffer());await refreshProfile();notice(c("photoSaved"));}
-    catch(err){notice(locale !== "neo" && err instanceof Error?err.message:c("error"));}finally{setUploading(false);if(photoInput.current)photoInput.current.value="";}
+    catch(err){notice(locale === "pt" && err instanceof Error?err.message:c("error"));}finally{setUploading(false);if(photoInput.current)photoInput.current.value="";}
   }
   return <section className="community-panel community-identity-editor">
     <div className="community-profile-preview">

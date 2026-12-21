@@ -45,7 +45,7 @@ test("Neo is selectable only on the website and uses a private locale tag", asyn
   assert.equal(normalizeWebLocale("art-x-neo"), "neo");
   assert.equal(normalizeWebLocale("neo"), "neo");
   assert.equal(normalizeLocale("neo"), null);
-  assert.deepEqual(webLanguageOptions("pt").map(x=>x.locale), ["pt","en","es","neo"]);
+  assert.deepEqual(webLanguageOptions("pt").map(x=>x.locale), ["pt","en","es","neo","fr","ru","tok"]);
   assert.deepEqual(languageOptions("pt").map(x=>x.locale), ["pt","en","es"]);
   assert.equal(dateLocale("neo"),"pt-BR");
   assert.equal(webLanguageOptions("neo")[0].label,"Português");
@@ -92,4 +92,33 @@ test("Neo web glossary registers unique proposed entries used in the catalog", a
     assert.ok(entry.pt && entry.classe && entry.origem);
     assert.ok(Object.values(neo).some(v=>v.toLowerCase().includes(entry.neo.toLowerCase())), entry.neo);
   }
+});
+
+test("all new web catalogs are complete and preserve every interpolation", async () => {
+  const {pt}=await import("../packages/domain/src/i18n/catalogs");
+  const {fr}=await import("../packages/domain/src/i18n/fr");
+  const {ru}=await import("../packages/domain/src/i18n/ru");
+  const {tok}=await import("../packages/domain/src/i18n/tok");
+  const {detectWebLocaleFrom,htmlLanguage,formatUiDate}=await import("../packages/domain/src");
+  for (const [locale,catalog] of [["fr",fr],["ru",ru],["tok",tok]] as const) {
+    assert.deepEqual(Object.keys(catalog).sort(),Object.keys(pt).sort());
+    for(const key of Object.keys(pt) as Array<keyof typeof pt>) {
+      const vars=(s:string)=>[...s.matchAll(/\{\w+\}/g)].map(x=>x[0]).sort();
+      assert.ok(catalog[key],key);
+      assert.deepEqual(vars(catalog[key]),vars(pt[key]),locale+":"+key);
+      assert.equal(t(locale,key),catalog[key]);
+    }
+  }
+  assert.equal(detectWebLocaleFrom(["fr-FR"]),"fr");
+  assert.equal(detectWebLocaleFrom(["ru-RU"]),"ru");
+  assert.equal(detectWebLocaleFrom(["tok"]),"tok");
+  assert.equal(htmlLanguage("tok"),"tok");
+  assert.equal(htmlLanguage("neo"),"art-x-neo");
+  const opts={day:"numeric",month:"long",year:"numeric",timeZone:"UTC"} as const;
+  assert.match(formatUiDate("fr","2026-12-17",opts),/décembre/);
+  assert.match(formatUiDate("ru","2026-12-17",opts),/декабря/);
+  assert.match(formatUiDate("tok","2026-12-17",opts),/mun nanpa/);
+  assert.equal(t("neo","site.title"),"Esti Keinarana");
+  assert.equal(t("neo","topic.eneagrama"),"Enneagram");
+  assert.equal(t("neo","topic.protoanalise"),"Protoanalysis");
 });

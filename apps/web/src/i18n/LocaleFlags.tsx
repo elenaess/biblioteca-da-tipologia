@@ -1,10 +1,33 @@
-import { Globe } from "lucide-react";
+import type { WebLocale } from "../../../../packages/domain/src";
 import { useLocale } from "./LocaleContext";
 
-type FlagLocale = "pt" | "en" | "es" | "neo";
+type FlagLocale = WebLocale;
 
 function FlagCircle({ locale }: { locale: FlagLocale }) {
-  if (locale === "neo") return <span className="locale-neo-icon"><Globe size={29} aria-hidden="true"/></span>;
+  if (locale === "neo") return (
+    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <defs><clipPath id="clip-neo-earth"><circle cx="32" cy="32" r="32"/></clipPath></defs>
+      <g clipPath="url(#clip-neo-earth)">
+        <rect width="64" height="64" fill="#43a9de"/>
+        <path d="M7 8L22 5 31 11 28 17 19 19 19 25 26 30 20 36 12 30 4 24ZM25 34L36 36 41 43 34 53 29 61 24 48 20 40ZM41 4L57 10 64 18 56 26 48 24 43 31 37 27 36 19 44 15ZM47 42L55 38 63 45 59 54 49 52Z" fill="#69c970"/>
+        <path d="M12 15Q20 7 32 8" stroke="#fff" strokeOpacity=".35" strokeWidth="3" fill="none" strokeLinecap="round"/>
+      </g>
+    </svg>);
+  if (locale === "tok") return (
+    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <circle cx="32" cy="32" r="32" fill="#ffda59"/>
+      <g fill="none" stroke="#25211c" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="32" cy="36" r="17"/><path d="M23 37Q32 49 41 37M32 13V7M20 16L16 11M44 16L48 11"/>
+      </g>
+    </svg>);
+  if (locale === "fr" || locale === "ru") return (
+    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <defs><clipPath id={`clip-${locale}-flag`}><circle cx="32" cy="32" r="32"/></clipPath></defs>
+      <g clipPath={`url(#clip-${locale}-flag)`}>
+        <rect width="64" height="64" fill="white"/>
+        {locale === "fr" ? <><rect width="21.34" height="64" fill="#23449c"/><rect x="42.66" width="21.34" height="64" fill="#df3b44"/></> : <><rect y="21.33" width="64" height="21.34" fill="#2456ad"/><rect y="42.66" width="64" height="21.34" fill="#df3943"/></>}
+      </g>
+    </svg>);
   if (locale === "pt") {
     return (
       <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">

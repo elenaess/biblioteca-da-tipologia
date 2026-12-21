@@ -65,7 +65,7 @@ export function Admin() {
       setMembers(await repository!.members());
       notice(t("admin.roleUpdated"));
     } catch (e) {
-      notice(locale !== "neo" && e instanceof Error ? e.message : t("admin.roleFailed"));
+      notice(locale === "pt" && e instanceof Error ? e.message : t("admin.roleFailed"));
     }
   }
   return (
@@ -349,7 +349,7 @@ function BookEditorForm() {
       if (dbError?.code === "23505" && dbError.message?.includes("books_drive_id_key")) {
         notice(duplicateDriveMessage());
       } else {
-        notice(locale !== "neo" && e instanceof Error ? e.message : t("admin.saveFailed"));
+        notice(locale === "pt" && e instanceof Error ? e.message : t("admin.saveFailed"));
       }
     } finally {
       setBusy(false);
@@ -365,7 +365,7 @@ function BookEditorForm() {
       notice(warning || t("admin.bookDeleted"));
       nav("/admin");
     } catch (e) {
-      notice(locale !== "neo" && e instanceof Error ? e.message : t("admin.bookDeleteFailed"));
+      notice(locale === "pt" && e instanceof Error ? e.message : t("admin.bookDeleteFailed"));
     } finally {
       setBusy(false);
     }
@@ -381,7 +381,7 @@ function BookEditorForm() {
       await reload();
       notice(t("admin.copied"));
     } catch (e) {
-      notice(locale !== "neo" && e instanceof Error ? e.message : t("admin.copyFailed"));
+      notice(locale === "pt" && e instanceof Error ? e.message : t("admin.copyFailed"));
     } finally {
       setProcessing("");
       setUploading(false);
@@ -709,7 +709,7 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
         nav("/admin");
       }
     } catch (e) {
-      notice(locale !== "neo" && e instanceof Error ? e.message : t("admin.saveFailed"));
+      notice(locale === "pt" && e instanceof Error ? e.message : t("admin.saveFailed"));
     } finally {
       setBusy(false);
     }
@@ -724,7 +724,7 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
       notice(t("admin.publicationDeleted"));
       nav("/admin");
     } catch (e) {
-      notice(locale !== "neo" && e instanceof Error ? e.message : t("admin.publicationDeleteFailed"));
+      notice(locale === "pt" && e instanceof Error ? e.message : t("admin.publicationDeleteFailed"));
     } finally {
       setBusy(false);
     }

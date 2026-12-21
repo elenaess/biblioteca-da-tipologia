@@ -89,7 +89,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       }
     } catch (e) {
       setError(
-        copy.current.locale !== "neo" && e instanceof Error ? e.message : copy.current.t("error.collection"),
+        copy.current.locale === "pt" && e instanceof Error ? e.message : copy.current.t("error.collection"),
       );
     } finally {
       if (version === loadVersion.current) setLoading(false);
@@ -171,13 +171,13 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
             nonce: googleCredential.nonce,
           });
           if (error) {
-            notice(locale === "neo" ? t("auth.loginFailed") : error.message);
+            notice(locale !== "pt" ? t("auth.loginFailed") : error.message);
             return;
           }
           return;
         } catch (error) {
           notice(
-            locale !== "neo" && error instanceof Error
+            locale === "pt" && error instanceof Error
               ? error.message
               : t("auth.loginFailed"),
           );
@@ -190,12 +190,12 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       provider: "google",
       options: { redirectTo: location.origin + location.pathname },
     });
-    if (error) notice(locale === "neo" ? t("auth.loginFailed") : error.message);
+    if (error) notice(locale !== "pt" ? t("auth.loginFailed") : error.message);
   }
   async function logout() {
     if (!client) return;
     const { error } = await client.auth.signOut();
-    if (error) notice(locale === "neo" ? t("auth.loginFailed") : error.message);
+    if (error) notice(locale !== "pt" ? t("auth.loginFailed") : error.message);
     else {
       setUser(null);
       setRole(null);
