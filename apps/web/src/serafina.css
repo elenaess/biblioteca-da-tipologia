@@ -774,14 +774,21 @@ section.serafina{position:fixed;inset:0;z-index:1000;width:100%;height:100dvh;ma
   outline-offset: 2px;
 }
 
-/* Remove o contorno interno do campo de mensagem */
-textarea[placeholder="O que passa pela sua mente?"],
-textarea[placeholder="O que passa pela sua mente?"]:focus,
-textarea[placeholder="O que passa pela sua mente?"]:focus-visible {
+/* Campo de mensagem: o estilo depende da classe, nunca do placeholder traduzido. */
+.serafina .sf-composer textarea,
+.serafina .sf-composer textarea:focus,
+.serafina .sf-composer textarea:focus-visible {
+  -webkit-appearance: none;
+  appearance: none;
   outline: none !important;
   box-shadow: none !important;
-  border-color: transparent !important;
+  border: 0 !important;
+  background: transparent;
   -webkit-tap-highlight-color: transparent;
+}
+/* Indicação de foco discreta na borda externa, sem contorno interno. */
+.serafina .sf-composer:focus-within {
+  border-color: #aa8b67;
 }
 
 .sf-welcome .sf-language-note{

@@ -48,3 +48,17 @@ test("desktop account cards fill a broad aligned column without stretching accou
   assert.match(desktop, /\.account-page\.account-page-appstyle \.locale-picker \{[^}]*width: 100%;[^}]*max-width: none;/);
   assert.match(desktop, /\.account-page-appstyle \.account-admin-button \{[^}]*max-width: 620px;/);
 });
+
+test("language selector uses the site's menu instead of a native WebKit select", () => {
+  const picker = fs.readFileSync("apps/web/src/i18n/LocaleFlags.tsx", "utf8");
+  assert.doesNotMatch(picker, /<select\b/);
+  assert.match(picker, /aria-expanded=\{open\}/);
+  assert.match(localeCss, /\.account-page \.locale-select,\.account-page \.locale-menu-option\s*\{[^}]*-webkit-tap-highlight-color:transparent/);
+});
+
+test("Serafina composer focus applies to every translated placeholder", () => {
+  const serafina = fs.readFileSync("apps/web/src/serafina.css", "utf8");
+  assert.doesNotMatch(serafina, /textarea\[placeholder=/);
+  assert.match(serafina, /\.serafina \.sf-composer textarea:focus-visible\s*\{[^}]*outline: none !important/);
+  assert.match(serafina, /\.serafina \.sf-composer:focus-within\s*\{[^}]*border-color:/);
+});

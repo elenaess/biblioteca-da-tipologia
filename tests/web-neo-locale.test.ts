@@ -19,9 +19,9 @@ test("web picker changes locale and persists Neo without altering the existing l
   try {
     dom.window.localStorage.setItem("bdt.locale.v1","pt");
     await act(async()=>root.render(React.createElement(LocaleProvider,{children:React.createElement(Probe)})));
-    const select=dom.window.document.querySelector<HTMLSelectElement>(".locale-select")!;
+    const select=dom.window.document.querySelector<HTMLButtonElement>(".locale-select")!;
     assert.ok(select);
-    assert.deepEqual(Array.from(select.options).map(o=>o.value),["pt","en","es","neo","fr","ru","tok"]);
+    assert.equal(select.getAttribute("aria-expanded"),"false");
     assert.equal(dom.window.document.querySelectorAll(".locale-flag").length,1);
     for(const [locale,lang,send] of [
       ["neo","art-x-neo",null],
@@ -31,16 +31,23 @@ test("web picker changes locale and persists Neo without altering the existing l
       ["ru","ru-RU","Отправить сообщение"],
       ["tok","tok","o pana e toki"],
     ]) {
-      await act(async()=>{
-        select.value=locale!;
-        select.dispatchEvent(new dom.window.Event("change",{bubbles:true}));
-      });
+      await act(async()=>select.click());
+      assert.equal(select.getAttribute("aria-expanded"),"true");
+      const choices=Array.from(dom.window.document.querySelectorAll<HTMLButtonElement>(".locale-menu-option"));
+      assert.deepEqual(choices.map(o=>o.dataset.locale),["pt","en","es","neo","fr","ru","tok"]);
+      await act(async()=>choices.find(o=>o.dataset.locale===locale)!.click());
       assert.equal(dom.window.localStorage.getItem("bdt.locale.v1"),locale);
       assert.equal(dom.window.document.documentElement.lang,lang);
       if(send)assert.equal(dom.window.document.querySelector("#send")!.textContent,send);
-      assert.equal(select.value,locale);
+      assert.equal(select.getAttribute("aria-expanded"),"false");
       assert.ok(dom.window.document.querySelector(".locale-flag svg"));
     }
+    await act(async()=>select.click());
+    await act(async()=>select.dispatchEvent(new dom.window.KeyboardEvent("keydown",{key:"ArrowDown",bubbles:true})));
+    assert.equal((dom.window.document.activeElement as HTMLElement).dataset.locale,"pt");
+    await act(async()=>dom.window.document.activeElement!.dispatchEvent(new dom.window.KeyboardEvent("keydown",{key:"Escape",bubbles:true})));
+    assert.equal(select.getAttribute("aria-expanded"),"false");
+    assert.equal(dom.window.document.activeElement,select);
 
   } finally {
     await act(async()=>root.unmount());
