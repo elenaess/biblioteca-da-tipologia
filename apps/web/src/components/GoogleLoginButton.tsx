@@ -25,6 +25,7 @@ export default function GoogleLoginButton({ login, notice, disabled }: {
     const auth = client?.auth;
     if (!node || !clientId || !auth || disabled || fallback || (locale === "neo" || locale === "tok")) return;
     let active = true;
+    let cleanup: (() => void) | undefined;
     setReady(false);
     async function setup() {
       // Do not prompt before Supabase has restored an existing session.
@@ -42,8 +43,9 @@ export default function GoogleLoginButton({ login, notice, disabled }: {
         } catch { if (active) { notice(t("common.retry")); setFallback(true); } }
         finally { inFlight.current = false; if (active) setBusy(false); }
       },()=>active && !inFlight.current);
-      if (!active) return;
-      setReady(rendered);
+      if (!active) { if(rendered)rendered(); return; }
+      if(rendered)cleanup=rendered;
+      setReady(Boolean(rendered));
       if (rendered && !oneTapAttempted && !inFlight.current) {
         oneTapAttempted = true;
         // Use the SAME GIS initialization, nonce and callback as the official button.
@@ -54,6 +56,7 @@ export default function GoogleLoginButton({ login, notice, disabled }: {
     void setup().catch(()=>{if(active)setFallback(true);});
     return ()=>{
       active=false;
+      cleanup?.();
       window.google?.accounts?.id?.cancel?.();
       node.replaceChildren();
     };

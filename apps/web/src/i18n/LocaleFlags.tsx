@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import type { WebLocale } from "../../../../packages/domain/src";
 import { useLocale } from "./LocaleContext";
 
@@ -90,21 +91,17 @@ export default function LocaleFlags() {
         {locale === "neo" && <small>{t("account.neoNotice")}</small>}
       </div>
       <div className="locale-options">
-        {options.map((option) => (
-          <button
-            key={option.locale}
-            type="button"
-            className={locale === option.locale ? "locale-option active" : "locale-option"}
-            aria-pressed={locale === option.locale}
-            aria-label={option.label}
-            onClick={() => setLocale(option.locale)}
-          >
-            <span className="locale-flag" aria-hidden="true">
-              <FlagCircle locale={option.locale} />
-            </span>
-            <span>{option.label}</span>
-          </button>
-        ))}
+        <div className="locale-option locale-select-wrap">
+          <span className="locale-flag" aria-hidden="true"><FlagCircle locale={locale}/></span>
+          <select className="locale-select" aria-label={t("account.language")} value={locale}
+            onChange={event => {
+              const option=options.find(item=>item.locale===event.target.value);
+              if(option)setLocale(option.locale);
+            }}>
+            {options.map(option=><option key={option.locale} value={option.locale}>{option.label}</option>)}
+          </select>
+          <ChevronDown size={17} className="locale-chevron" aria-hidden="true"/>
+        </div>
       </div>
     </section>
   );

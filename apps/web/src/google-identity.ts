@@ -182,12 +182,20 @@ export async function renderGoogleLoginButton(parent: HTMLElement, clientId: str
     use_fedcm_for_button: true, button_auto_select: true,
     callback: response => { if (active() && response.credential) onCredential({token:response.credential,nonce}); },
   });
-  parent.replaceChildren();
-  identity.renderButton(parent, {
-    // Medium is an official non-personalized button: no account name or email.
-    type:"standard", theme:"outline", size:"medium", text:"continue_with",
-    shape:"rectangular", width:Math.min(400,Math.max(200,Math.floor(parent.clientWidth || 280))),
-    locale,
-  });
-  return true;
+  let previousWidth=0;
+  function render() {
+    if (!active()) return;
+    const width=Math.min(380,Math.floor(parent.clientWidth || parent.parentElement?.clientWidth || 280));
+    if(width===previousWidth)return;
+    previousWidth=width;
+    parent.replaceChildren();
+    identity!.renderButton(parent, {
+      type:"standard", theme:"outline", size:"large", text:"continue_with",
+      shape:"rectangular", width, locale,
+    });
+  }
+  render();
+  const observer=typeof ResizeObserver!=="undefined" ? new ResizeObserver(render) : null;
+  if(parent.parentElement)observer?.observe(parent.parentElement);
+  return () => observer?.disconnect();
 }

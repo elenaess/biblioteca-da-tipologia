@@ -1,6 +1,7 @@
 import { Sparkles as SerafinaIcon } from "lucide-react";
 import { SerafinaVisit } from "./Morgana";
 import Serafina from "./Morgana";
+import { serafinaName } from "./serafina-language";
 import { lazy, Suspense, useEffect, type CSSProperties } from "react";
 import {
   HashRouter,
@@ -77,7 +78,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
           <ShellLink direct={direct} nav end to="/"><LibraryBig size={20} /><span>{t("nav.library")}</span></ShellLink>
           <ShellLink direct={direct} nav to="/textos-base"><BookOpen size={20} /><span>{t("nav.readings")}</span></ShellLink>
           <ShellLink direct={direct} nav to="/comunidade"><UsersRound size={20} /><span>{t("nav.community")}</span></ShellLink>
-          <ShellLink direct={direct} nav to="/serafina"><SerafinaIcon size={20}/><span>Serafina</span></ShellLink>
+          <ShellLink direct={direct} nav to="/serafina"><SerafinaIcon size={20}/><span>{serafinaName(locale)}</span></ShellLink>
           <ShellLink direct={direct} nav to="/conta"><UserRound size={20} /><span>{t("nav.account")}</span></ShellLink>
           {canManage(role) && <ShellLink direct={direct} nav to="/admin"><ShieldCheck size={20} /><span>{t("nav.admin")}</span></ShellLink>}
           <ShellLink direct={direct} nav to="/apoiar"><Heart size={20} /><span>{t("nav.support")}</span></ShellLink>

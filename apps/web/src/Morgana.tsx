@@ -2,6 +2,7 @@ import { useLocale } from "./i18n/LocaleContext";
 import { t as domainT, type TranslationKey } from "../../../packages/domain/src";
 import { client, useLibrary } from "./context";
 import { Link as SfLink } from "react-router-dom";
+import { serafinaLocale, serafinaSpeechLocale, serafinaName } from "./serafina-language";
 import {useSerafinaAudio} from "./useSerafinaAudio";
 import { RotateCcw, ArrowLeft as SfBack, X as SfClose } from "lucide-react";
 import { marked } from "marked";
@@ -197,7 +198,7 @@ export default function Serafina() {
           "Content-Type": "application/json",
           "Authorization": "Bearer " + session.access_token
         },
-        body: JSON.stringify({ speak:narrator.enabled.current, messages: next.slice(-21) })
+        body: JSON.stringify({ locale:serafinaLocale(locale), speak:narrator.enabled.current, messages: next.slice(-21) })
       });
 
       const data = await response.json();
@@ -224,7 +225,7 @@ export default function Serafina() {
         setError("serafina.historySaveFailed");
       }
 
-      if (!wanted.current) void narrator.play(data.answer,data.audio);
+      if (!wanted.current) void narrator.play(data.answer,data.audio,serafinaSpeechLocale(locale));
     } catch (e) {
       if (epoch !== historyEpoch.current) return;
       setError(e instanceof Error ? e.message : "serafina.connection");
@@ -268,6 +269,10 @@ export default function Serafina() {
       window.speechSynthesis?.cancel();
     };
   },[]);
+  useEffect(()=>{
+    if(wanted.current)stopMic();
+    narrator.stop();
+  },[locale]);
   function listen(){
     if(wanted.current){stopMic();return}
     const w=window as any;
@@ -283,7 +288,7 @@ export default function Serafina() {
       try{
         const r=new Recognition();
         activeMic.current=r;
-        r.lang="pt-BR";
+        r.lang=serafinaSpeechLocale(locale);
         r.continuous=true;
         r.interimResults=true;
         const done=new Set<number>();
@@ -322,7 +327,7 @@ export default function Serafina() {
   }
 
   return (
-    <section aria-label="Serafina" className="serafina" data-mode={busy ? "thinking" : input.trim() ? "reading" : "idle"}>
+    <section aria-label={serafinaName(locale)} className="serafina" data-mode={busy ? "thinking" : input.trim() ? "reading" : "idle"}>
       <div className="sf-background" aria-hidden="true">
         <MagicCircle className="sf-circle-one"/>
         <MagicCircle className="sf-circle-two"/>
@@ -376,11 +381,11 @@ export default function Serafina() {
             </span>
             <h2>{displayName ? t(greetings[greetingIndex], {name: displayName}) : t("serafina.welcome")}</h2>
             <p>{t("serafina.subtitle")}</p>
-            {locale !== "pt" && <p className="sf-language-note">{t("serafina.portugueseNotice")}</p>}
+            {(locale === "neo" || locale === "tok") && <p className="sf-language-note">{t("serafina.portugueseNotice")}</p>}
             <div className="sf-topics">
               {topics.map(topic => (
                 <button key={topic}
-                  onClick={() => setInput(domainT("pt", topic))}>
+                  onClick={() => setInput(domainT(serafinaLocale(locale), topic))}>
                   {t(topic)}
                 </button>
               ))}
@@ -394,7 +399,7 @@ export default function Serafina() {
             {message.role === "assistant" && <Mascot small/>}
             <div className="sf-message-body">
               <span className="sf-author">
-                {message.role === "user" ? t("serafina.you") : "Serafina"}
+                {message.role === "user" ? t("serafina.you") : serafinaName(locale)}
               </span>
               <div className="sf-bubble">
                 {message.role === "assistant" ? (
@@ -550,7 +555,7 @@ const invitations = [
 ] as const;
 const hideKey = "sf-visit-hidden";
 export function SerafinaVisit(){
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [show,setShow]=useState(false);
   const [mood,setMood]=useState(0);
   const [dx,setDx]=useState(0);
@@ -609,7 +614,7 @@ export function SerafinaVisit(){
         if(Math.abs(d)>=62){moved.current=true;hide(d<0)}else setDx(0);
       }}
       onClick={e=>{if(leaving || (e.detail && moved.current))e.preventDefault()}}>
-      <span className="sf-say"><b>Serafina</b><span key={mood}>{t(invitations[mood])}</span></span>
+      <span className="sf-say"><b>{serafinaName(locale)}</b><span key={mood}>{t(invitations[mood])}</span></span>
       <Mascot/>
     </SfLink>
     <button type="button" aria-label={t("serafina.dismiss")} onClick={()=>hide()}><SfClose size={15}/></button>

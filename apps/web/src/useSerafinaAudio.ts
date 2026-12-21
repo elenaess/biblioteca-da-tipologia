@@ -26,7 +26,7 @@ export function useSerafinaAudio(){
     if(value)unlock();else stop();
   }
   useEffect(()=>()=>{enabled.current=false;stop();void ctx.current?.close()},[]);
-  async function play(text:string,inlineAudio:string|null){
+  async function play(text:string,inlineAudio:string|null,language:string="pt-BR"){
     if(!enabled.current||document.hidden)return;
     stop();
     const task=new AbortController();
@@ -49,7 +49,10 @@ export function useSerafinaAudio(){
       setLabel("serafina.voiceFallback");
       if(!window.speechSynthesis){setLabel("serafina.audioUnavailable");return}
       const msg=new SpeechSynthesisUtterance(text.replace(/[*_#`]/g,""));
-      msg.lang="pt-BR";
+      msg.lang=language;
+      const voices=window.speechSynthesis.getVoices();
+      const voice=voices.find(v=>v.lang.toLowerCase()===language.toLowerCase()) ?? voices.find(v=>v.lang.split("-")[0]===language.split("-")[0]);
+      if(voice)msg.voice=voice;
       msg.onend=()=>{if(task===job.current)setLabel("")};
       msg.onerror=()=>{if(task===job.current)setLabel("serafina.audioUnavailable")};
       window.speechSynthesis.speak(msg);

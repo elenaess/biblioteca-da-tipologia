@@ -207,6 +207,7 @@ export default function Account() {
           </div>
           <h2 className="account-profile-name">{t("account.welcome")}</h2>
           <p className="account-guest-copy">{t("account.guestDescription")}</p>
+          <div className="account-login-actions">
           <GoogleLoginButton login={login} notice={notice} disabled={preview || discordBusy}/>
           <button
             className="button google-button account-google-button"
@@ -214,13 +215,13 @@ export default function Account() {
             disabled={preview || discordBusy}
             aria-busy={discordBusy}
             onClick={() => void loginDiscord()}
-            style={{ marginTop: 10, maxWidth: 400 }}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="#5865F2" aria-hidden="true" focusable="false" style={{ flexShrink: 0 }}>
               <path d="M20.317 4.369a19.791 19.791 0 0 0-4.885-1.515c-.211.38-.47.89-.645 1.295a18.27 18.27 0 0 0-5.574 0 12.64 12.64 0 0 0-.652-1.295A19.736 19.736 0 0 0 3.67 4.373C.572 8.953-.267 13.42.152 17.827a19.9 19.9 0 0 0 5.993 3.026 14.7 14.7 0 0 0 1.284-2.08 12.9 12.9 0 0 1-2.018-.963c.17-.125.335-.255.495-.39a14.1 14.1 0 0 0 12.188 0c.162.135.327.265.495.39-.64.38-1.315.702-2.02.964.372.73.8 1.424 1.283 2.08a19.85 19.85 0 0 0 5.993-3.024c.5-5.108-.838-9.533-3.528-13.461ZM8.02 15.331c-1.183 0-2.155-1.083-2.155-2.412s.95-2.414 2.155-2.414 2.177 1.095 2.155 2.414c0 1.329-.95 2.412-2.155 2.412Zm7.96 0c-1.183 0-2.155-1.083-2.155-2.412s.95-2.414 2.155-2.414 2.177 1.095 2.155 2.414c0 1.329-.95 2.412-2.155 2.412Z"/>
             </svg>
             {t("account.continueDiscord")}
           </button>
+          </div>
           <a className="privacy-reference account-privacy-reference" href="./privacidade.html"><ShieldCheck size={14} aria-hidden="true"/>{t("legal.privacy")}</a>
         </section>
       )}

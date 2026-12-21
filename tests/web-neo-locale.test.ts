@@ -19,28 +19,27 @@ test("web picker changes locale and persists Neo without altering the existing l
   try {
     dom.window.localStorage.setItem("bdt.locale.v1","pt");
     await act(async()=>root.render(React.createElement(LocaleProvider,{children:React.createElement(Probe)})));
-    const neo=dom.window.document.querySelector<HTMLButtonElement>('[aria-label="Neo"]')!;
-    assert.ok(neo);
-    await act(async()=>neo.click());
-    assert.equal(dom.window.localStorage.getItem("bdt.locale.v1"),"neo");
-    assert.equal(dom.window.document.documentElement.lang,"art-x-neo");
-    assert.equal(neo.getAttribute("aria-pressed"),"true");
-    await act(async()=>dom.window.document.querySelector<HTMLButtonElement>('[aria-label="English"]')!.click());
-    assert.equal(dom.window.document.querySelector("#send")!.textContent,"Send message");
-    assert.equal(dom.window.localStorage.getItem("bdt.locale.v1"),"en");
-    assert.equal(dom.window.document.documentElement.lang,"en-US");
-    for(const [label,locale,lang,send] of [
-      ["Français","fr","fr-FR","Envoyer un message"],
-      ["Русский","ru","ru-RU","Отправить сообщение"],
-      ["toki pona","tok","tok","o pana e toki"],
+    const select=dom.window.document.querySelector<HTMLSelectElement>(".locale-select")!;
+    assert.ok(select);
+    assert.deepEqual(Array.from(select.options).map(o=>o.value),["pt","en","es","neo","fr","ru","tok"]);
+    assert.equal(dom.window.document.querySelectorAll(".locale-flag").length,1);
+    for(const [locale,lang,send] of [
+      ["neo","art-x-neo",null],
+      ["en","en-US","Send message"],
+      ["es","es-MX","Enviar mensaje"],
+      ["fr","fr-FR","Envoyer un message"],
+      ["ru","ru-RU","Отправить сообщение"],
+      ["tok","tok","o pana e toki"],
     ]) {
-      const flag=dom.window.document.querySelector<HTMLButtonElement>('[aria-label="'+label+'"]')!;
-      assert.ok(flag.querySelector("svg"));
-      await act(async()=>flag.click());
+      await act(async()=>{
+        select.value=locale!;
+        select.dispatchEvent(new dom.window.Event("change",{bubbles:true}));
+      });
       assert.equal(dom.window.localStorage.getItem("bdt.locale.v1"),locale);
       assert.equal(dom.window.document.documentElement.lang,lang);
-      assert.equal(dom.window.document.querySelector("#send")!.textContent,send);
-      assert.equal(flag.getAttribute("aria-pressed"),"true");
+      if(send)assert.equal(dom.window.document.querySelector("#send")!.textContent,send);
+      assert.equal(select.value,locale);
+      assert.ok(dom.window.document.querySelector(".locale-flag svg"));
     }
 
   } finally {

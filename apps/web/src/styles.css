@@ -2624,3 +2624,29 @@ button:active, .button:active, .edit-pencil:active { transform: scale(.98); }
 .account-community-link:hover { background:#f1e6d8; }
 
 .neo-brand{display:flex;align-items:center;gap:8px;color:inherit;font-family:"Libre Baskerville",Georgia,serif;font-size:20px;line-height:1.2;min-width:0}.neo-brand .header-symbol{width:36px;height:36px;object-fit:contain}.neo-brand small{display:block;font-size:11px;margin-top:4px;overflow-wrap:anywhere}.desktop-sidebar .neo-brand{color:#e8ddcc}
+
+
+/* One shared width for Google (official and fallback) and Discord. */
+.account-login-actions {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 380px;
+  margin-inline: auto;
+  min-width: 0;
+}
+.account-login-actions .google-official-button,
+.account-login-actions .account-google-button {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+.account-login-actions .account-google-button {
+  min-height: 40px;
+  padding: 9px 12px;
+}
+.account-login-actions .google-official-button:empty {
+  display: none;
+}

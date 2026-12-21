@@ -1,4 +1,6 @@
-export async function synthesize(text,env){
+import { serafinaLanguage } from "./serafina-language.js";
+export async function synthesize(text,env,locale="pt"){
+    const language=serafinaLanguage(locale);
     const speech=text.replace(/\[([^\]]+)\]\([^)]+\)/g,"$1").replace(/https?:\/\/\S+/g,"").replace(/[*_#`~>|]/g,"").trim();
     if(!speech)return null;
     const res=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
@@ -7,7 +9,7 @@ export async function synthesize(text,env){
       body:JSON.stringify({
         model:"gemini-3.8-flash-tts",store:false,
         input:[{type:"user_input",content:[{type:"text",text:speech,annotations:[{
-          type:"speech_metadata",style:"Português brasileiro, voz feminina jovem adulta. Humor leve quando apropriado. Tom acolhedor, curioso e natural, com pausas curtas. Leia fielmente, sem acrescentar palavras."
+          type:"speech_metadata",style:`Speak in ${language.name} (${language.tag}), with a natural accent. Young adult feminine voice, warm, curious, natural, gentle humor when appropriate, short pauses. Read the supplied text faithfully without adding words.`
         }]}]}],response_format:{type:"audio"},generation_config:{speech_config:[{voice:"Sulafat"}]}
       })
     });
