@@ -21,7 +21,7 @@ import seedPublications from "../../../packages/domain/src/publications.json";
 import { projectConfig } from "../../../packages/domain/src/project-config";
 import { getGoogleIdToken, resolveGoogleWebClientId } from "./google-identity";
 import { useLocale } from "./i18n/LocaleContext";
-import { restoreCoverCache, warmCoverCache } from "./cover-cache";
+import { restoreCoverCache } from "./cover-cache";
 export const client = makeClient(
   import.meta.env.VITE_SUPABASE_URL || projectConfig.supabaseUrl,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || projectConfig.supabasePublishableKey,
@@ -78,7 +78,6 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       const [b, p] = await Promise.all([
         repository.books().then(async books => {
           await restoreCoverCache(books);
-          void warmCoverCache(books);
           return books;
         }),
         repository.publicationSummaries(),

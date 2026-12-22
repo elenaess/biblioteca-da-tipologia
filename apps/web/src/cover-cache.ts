@@ -38,33 +38,36 @@ function rememberAdjusted(key: string, blob: Blob) {
 }
 
 /** Render once, preserving the original upload; only the display derivative is cached. */
-async function makeAdjusted(blob: Blob): Promise<Blob | null> {
+async function makeAdjusted(image: HTMLImageElement): Promise<Blob | null> {
   if (typeof document === "undefined") return null;
-  const url = URL.createObjectURL(blob);
   try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
     const canvas = document.createElement("canvas");
     canvas.width = 720;
     canvas.height = 1080;
     extendCoverEdges(canvas, image);
-    // Reject failed/transparent canvas results instead of caching a blank cover.
     const ctx = canvas.getContext("2d");
     if (!ctx || ctx.getImageData(360,540,1,1).data[3] === 0) return null;
-    return await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", .92));
+    return await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", .88));
   } catch { return null; }
-  finally { URL.revokeObjectURL(url); }
 }
 
-async function ensureAdjusted(cache: Cache, key: string, original: Blob) {
-  if (adjusted.has(key)) return;
-  const hit = await cache.match(key);
-  if (hit) { rememberAdjusted(key, await hit.blob()); return; }
-  const blob = await makeAdjusted(original);
-  if (!blob || blob.size > MAX_BYTES) return;
-  rememberAdjusted(key, blob);
-  await cache.put(key, new Response(blob, {headers: {"Content-Type": blob.type}}));
+/** Persist a display derivative of the already-loaded image, not another
+ * network download. Large originals must not be discarded before resizing. */
+export async function persistLoadedCover(book: Book, image: HTMLImageElement) {
+  const key = coverCacheKey(book);
+  if (!key || !book.cover_url || (image.currentSrc !== book.cover_url && image.src !== book.cover_url) ||
+      !image.complete || !image.naturalWidth || adjusted.has(key) ||
+      pending.has(key) || adjusted.size >= LIMIT || typeof caches === "undefined") return;
+  pending.add(key);
+  try {
+    const blob = await makeAdjusted(image);
+    if (!blob || blob.size > MAX_BYTES || !blob.size ||
+        !/^image\/(png|jpeg|webp)$/i.test(blob.type)) return;
+    const cache = await caches.open(ADJUSTED_CACHE);
+    await cache.put(key, new Response(blob, { headers: {"Content-Type": blob.type} }));
+    rememberAdjusted(key, blob);
+  } catch { /* CORS, quota or unavailable storage: leave the original visible. */ }
+  finally { pending.delete(key); }
 }
 
 function remember(key: string, blob: Blob) {
@@ -100,38 +103,3 @@ export async function restoreCoverCache(books: Book[]) {
   } catch { /* Storage unavailable; normal image loading still works. */ }
 }
 
-export async function warmCoverCache(books: Book[]) {
-  // Start visible covers before the catalogue commits, without waiting for them.
-  if (typeof Image !== "undefined") {
-    for (const book of books.slice(0, 16)) {
-      const src = cachedAdjustedCoverSource(book) || cachedCoverSource(book) || book.cover_url;
-      if (src) { const image = new Image(); image.src = src; }
-    }
-  }
-  if (typeof caches === "undefined") return;
-  try {
-    const cache = await caches.open(CACHE_NAME);
-    const derivative = await caches.open(ADJUSTED_CACHE);
-    const queue = candidates(books);
-    let index = 0;
-    await Promise.all(Array.from({ length: 4 }, async () => {
-      while (index < queue.length) {
-        const book = queue[index++];
-        const key = coverCacheKey(book)!;
-        if (adjusted.has(key) || pending.has(key)) continue;
-        pending.add(key);
-        try {
-          const hit = await cache.match(key);
-          const response = hit || await fetch(book.cover_url!, { credentials: "omit", cache: "force-cache" });
-          if (!response.ok) continue;
-          const blob = await response.blob();
-          if (!blob.size || blob.size > MAX_BYTES || !/^image\/(png|jpeg|webp)$/i.test(blob.type)) continue;
-          remember(key, blob);
-          if (!hit) await cache.put(key, new Response(blob, { headers: { "Content-Type": blob.type } }));
-          await ensureAdjusted(derivative, key, blob);
-        } catch { /* A blocked image or full cache cannot break the catalogue. */ }
-        finally { pending.delete(key); }
-      }
-    }));
-  } catch {}
-}
