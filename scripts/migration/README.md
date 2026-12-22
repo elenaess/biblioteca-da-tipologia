@@ -43,3 +43,6 @@ pagamento/bloqueio pode impedir uma cópia. Não habilite plano pago.
 - Fazer snapshot incremental e sincronização final antes de trocar o tráfego;
   preservar Supabase para rollback, sem exclusão. Não publicar esta etapa
   como migração completa.
+
+## Continuação
+Consulte [STAGING.md](STAGING.md) para provisionar os serviços e rodar os novos testes de migração isolados.
