@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { extendCoverEdges, type CoverPlacement } from "../cover-extension";
-import { cachedCoverSource, cachedAdjustedCoverSource } from "../cover-cache";
+import { cachedCoverSource, cachedAdjustedCoverSource, persistLoadedCover } from "../cover-cache";
 import type { Book } from "../../../../packages/domain/src";
 import { useLocale } from "../i18n/LocaleContext";
 import { topicLabelLocalized, resolveBookLanguage, bookLanguageLabel } from "../../../../packages/domain/src";
@@ -47,6 +47,7 @@ export default function BookCover({
       const next = extendCoverEdges(canvas, image);
       setAdjustment(next ? {source, placement: next} : null);
       setPaintedSource(source);
+      if (readable && !cached && !processed && source === book.cover_url) void persistLoadedCover(book, image);
     }
   }
   useEffect(() => {
@@ -70,7 +71,7 @@ export default function BookCover({
             className={placement ? "cover-matte-adjusted" : undefined}
             style={{...(processed ? {} : placement || {}), visibility: processed || paintedSource === source ? "visible" : "hidden"}}
             alt={t("admin.coverAlt", { title: book.title })}
-            loading="eager"
+            loading="lazy"
             decoding="async"
             onLoad={paintExtension}
             onError={() => readable ? setSkipCors(true) : (cached || processed) ? setSkipCached(true) : setFailed(true)}

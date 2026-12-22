@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import LocalizedFileInput from "../components/LocalizedFileInput";
+import { prepareCoverUpload } from "../cover-upload";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Plus, ArrowLeft, Save, Upload, ShieldCheck, Trash2 } from "lucide-react";
 import { useLibrary, repository } from "../context";
@@ -436,7 +437,7 @@ function BookEditorForm() {
     if (!file || uploading) return;
     setUploading(true);
     try {
-      set("cover_url", await repository!.uploadImage(file));
+      set("cover_url", await repository!.uploadImage(await prepareCoverUpload(file)));
       notice(t("admin.coverUploaded"));
     } catch (e) {
       notice(e instanceof Error ? localizeEditorMessage(locale, e.message, "admin.coverFailed") : t("admin.coverFailed"));
