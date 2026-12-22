@@ -42,7 +42,25 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
 }
 export function Admin() {
   const { t, locale } = useLocale();
-  const { books, publications, role, notice } = useLibrary();
+  const { books, publications, role, notice, reload } = useLibrary();
+  const [migration, setMigration] = useState("");
+  const [migrating, setMigrating] = useState(false);
+  async function migrateStorage() {
+    if (!repository || migrating || role !== "owner") return;
+    if (!confirm("Copiar imagens e originais para o R2? Nenhum original será excluído.")) return;
+    setMigrating(true);
+    try {
+      await repository.migrateEditorialToR2((done,total)=>setMigration("Imagens: "+done+"/"+total));
+      const pending=books.filter(b=>b.source_type==="upload" && b.file_path && b.file_provider==="supabase");
+      for(let i=0;i<pending.length;i++) {
+        setMigration("Livros: "+(i+1)+"/"+pending.length);
+        await repository.migrateBookToR2(pending[i].id);
+      }
+      setMigration("Migração concluída. Originais preservados.");
+      await reload();
+    } catch(e) { setMigration(e instanceof Error?e.message:"Migração interrompida."); }
+    finally { setMigrating(false); }
+  }
   const [members, setMembers] = useState<(Profile & { role: Role })[]>([]);
   useEffect(() => {
     if (role === "owner")
@@ -87,6 +105,10 @@ export function Admin() {
           {t("admin.newPublication")}
         </Link>
       </div>
+      {role === "owner" && <section className="admin-section">
+        <button className="button secondary" disabled={migrating} onClick={() => void migrateStorage()}>Migrar armazenamento para R2</button>
+        {migration && <p role="status">{migration}</p>}
+      </section>}
       <section className="admin-section">
         <h2>
           {t("admin.books")} <span>{books.length}</span>

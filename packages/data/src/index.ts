@@ -68,8 +68,9 @@ export class Repository {
     return this.client.storage.from("editorial-images").getPublicUrl("").data
       .publicUrl;
   }
+  private editorialSignedPaths = new Map<string, string>();
   private canonicalImage(value: string) {
-    const path = editorialImagePath(value, this.imageBase);
+    const path = this.editorialSignedPaths.get(value) || editorialImagePath(value, this.imageBase);
     return path ? this.imageBase + path : value;
   }
   private canonicalHtml(html: string) {
@@ -78,9 +79,24 @@ export class Repository {
       (_match, quote, url) => "src=" + quote + this.canonicalImage(url) + quote,
     );
   }
+  private async r2EditorialUrls(paths: string[]) {
+    const urls = new Map<string, string>();
+    try {
+      const { data, error } = await this.client.functions.invoke("editorial-storage", {body:{action:"read",paths}});
+      if (!error && Array.isArray(data?.items)) for (const item of data.items) {
+        if (paths.includes(item.path) && typeof item.signedUrl === "string" && !item.error) {
+          urls.set(item.path, item.signedUrl);
+          this.editorialSignedPaths.set(item.signedUrl, item.path);
+        }
+      }
+    } catch { /* Original Supabase fallback remains available. */ }
+    return urls;
+  }
   private async signedImage(value: string) {
-    const path = editorialImagePath(value, this.imageBase);
+    const path = this.editorialSignedPaths.get(value) || editorialImagePath(value, this.imageBase);
     if (!path) return value;
+    const migrated = (await this.r2EditorialUrls([path])).get(path);
+    if (migrated) return migrated;
     const { data, error } = await this.client.storage
       .from("editorial-images")
       .createSignedUrl(path, 3600);
@@ -93,9 +109,16 @@ export class Repository {
         Array.from(html.matchAll(/\bsrc=["']([^"']+)["']/g), (m) => m[1]),
       ),
     ];
-    const pairs = await Promise.all(
-      urls.map(async (url) => [url, await this.signedImage(url)] as const),
-    );
+    const paths = [...new Set(urls.flatMap(url => {
+      const path = this.editorialSignedPaths.get(url) || editorialImagePath(url, this.imageBase);
+      return path ? [path] : [];
+    }))];
+    const migrated = new Map<string,string>();
+    for (let i=0;i<paths.length;i+=100) for (const [path,url] of await this.r2EditorialUrls(paths.slice(i,i+100))) migrated.set(path,url);
+    const pairs = await Promise.all(urls.map(async url => {
+      const path = this.editorialSignedPaths.get(url) || editorialImagePath(url, this.imageBase);
+      return [url, (path && migrated.get(path)) || await this.signedImage(url)] as const;
+    }));
     const signed = new Map(pairs);
     return html.replace(
       /\bsrc=(["'])(.*?)\1/g,
@@ -117,8 +140,11 @@ export class Repository {
     // One signing request per batch instead of a separate HTTP request per cover.
     await Promise.all(Array.from({ length: Math.ceil(paths.length / 100) }, async (_, index) => {
       const batch = paths.slice(index * 100, (index + 1) * 100);
+      for (const [path, url] of await this.r2EditorialUrls(batch)) signed.set(path, url);
+      const missing = batch.filter(path => !signed.has(path));
+      if (!missing.length) return;
       try {
-        const { data, error } = await this.client.storage.from("editorial-images").createSignedUrls(batch, 3600);
+        const { data, error } = await this.client.storage.from("editorial-images").createSignedUrls(missing, 3600);
         if (error) throw error;
         for (const item of data || []) {
           if (item.path && item.signedUrl && !item.error) signed.set(item.path, item.signedUrl);
@@ -408,6 +434,22 @@ export class Repository {
       .eq("id", user.id);
     if (error) throw error;
   }
+  async migrateEditorialToR2(progress: (done: number, total: number) => void) {
+    const paths: string[] = [];
+    for(let offset=0; ; offset+=100) {
+      const {data,error} = await this.client.functions.invoke("editorial-storage",{body:{action:"list",offset}});
+      if(error || !Array.isArray(data?.paths)) throw Error("R2 indisponível; confira a configuração.");
+      paths.push(...data.paths);
+      if(!data.next) break;
+    }
+    let done=0;
+    progress(done,paths.length);
+    for(const path of paths) {
+      const {data,error} = await this.client.functions.invoke("editorial-storage",{body:{action:"copy",path}});
+      if(error || data?.verified!==true) throw Error("Falha na cópia de imagem após "+done+" verificações. Os originais foram preservados; tente novamente.");
+      progress(++done,paths.length);
+    }
+  }
   async uploadImage(file: File) {
     if (
       !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
@@ -420,6 +462,8 @@ export class Repository {
       .from("editorial-images")
       .upload(path, file, { contentType: file.type, upsert: false });
     if (error) throw error;
+    // Keep original in Supabase for rollback. Copy to R2 when owner credentials are available.
+    try { await this.client.functions.invoke("editorial-storage",{body:{action:"copy",path}}); } catch {}
     return this.signedImage(this.imageBase + path);
   }
 }
