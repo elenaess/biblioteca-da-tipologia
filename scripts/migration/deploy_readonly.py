@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -143,14 +144,16 @@ def smoke(origin, expected_mode=None):
     ACTIVE_STEP = "API D1 — /v1/catalog/publications"
     print("Verificando:", ACTIVE_STEP, flush=True)
     publications = get_json(origin + "/v1/catalog/publications")
-    if health.get("status") not in ("read-only", "member-writes", "community") or health.get("books") != 92 or health.get("publications") != 3 or len(books) != 92 or len(publications) != 3:
+    if health.get("status") not in ("read-only", "member-writes", "community", "admin") or health.get("books") != len(books) or health.get("publications") != len(publications):
+        raise ValueError("Catálogo remoto diverge da contagem do D1.")
+    if health["status"] != "admin" and (len(books) != 92 or len(publications) != 3):
         raise ValueError("Catálogo remoto diverge do snapshot verificado.")
     ACTIVE_STEP = "Interface Web — /"
     print("Verificando:", ACTIVE_STEP, flush=True)
     with request(origin + "/") as r:
         if r.status != 200 or b'id="root"' not in r.read(1024 * 1024):
             raise ValueError("O HTML da aplicação não foi servido.")
-    print("D1: 92 livros e 3 publicações; interface Web acessível.", flush=True)
+    print(f"D1: {len(books)} livros e {len(publications)} publicações; interface Web acessível.", flush=True)
     ACTIVE_STEP = "R2 — capa publicada"
     print("Verificando:", ACTIVE_STEP, flush=True)
     cover = next(b["cover_url"] for b in books if (b.get("cover_url") or "").startswith(origin + "/v1/catalog/editorial-images/"))
@@ -192,13 +195,13 @@ def smoke(origin, expected_mode=None):
     try:
         request(origin + "/v1/me/profile", "PATCH", {"Content-Type": "application/json"}, b"{}")
     except HTTPError as error:
-        expected = 401 if health["status"] in ("member-writes", "community") else 405
+        expected = 401 if health["status"] in ("member-writes", "community", "admin") else 405
         if error.code != expected:
             raise
     else:
         raise ValueError("API aceitou editar perfil sem autenticação.")
     print("Segurança: dados privados, escritas anônimas e alterações não habilitadas bloqueados.", flush=True)
-    if health["status"] == "community":
+    if health["status"] in ("community", "admin"):
         ACTIVE_STEP = "Comunidade — feed público"
         feed = get_json(origin + "/v1/community/feed?mode=recent")
         if not isinstance(feed.get("posts"), list) or any(p.get("my_vote") is not None or p.get("liked") for p in feed["posts"]):
@@ -216,6 +219,17 @@ def smoke(origin, expected_mode=None):
             else:
                 raise ValueError("A rota privada da Comunidade não exigiu login.")
         print(f"Comunidade: {len(feed['posts'])} publicações na primeira página; {len(profiles)} perfis na primeira página; notificações, votos individuais e denúncias protegidos.", flush=True)
+    if health["status"] == "admin":
+        for route in ("books", "publications", "members", "storage/status"):
+            ACTIVE_STEP = "Administração — proteção anônima de " + route
+            try:
+                request(origin + "/v1/admin/" + route)
+            except HTTPError as error:
+                if error.code != 401:
+                    raise
+            else:
+                raise ValueError("Rota administrativa não exigiu autenticação.")
+        print("Administração: catálogo privado, membros e armazenamento protegidos.", flush=True)
     print("Modo do Worker:", health["status"], flush=True)
 
 
@@ -235,7 +249,7 @@ def verify(origin, expected_mode=None):
     print("[4/4] PRÉVIA PRONTA:", origin, flush=True)
     print("Autorize este domínio no Firebase Authentication > Settings > Authorized domains:", origin.split("//")[1])
     print("Depois teste o Login Google com uma conta já migrada. Não use contas novas na prévia.")
-    print("Administração do acervo, Discord, Serafina e APK pendentes. Nenhum deploy oficial.")
+    print("Discord, Serafina, pagamentos e APK pendentes. Nenhum deploy oficial.")
     print("Não compartilhe tokens, chaves, cache ou arquivos da pasta privada.")
 
 
@@ -247,17 +261,20 @@ def main():
     parser.add_argument("--url", help="Endereço workers.dev dedicado, se necessário.")
     parser.add_argument("--enable-member-writes", action="store_true", help="Habilita somente nome, foto, comentários e progresso na prévia.")
     parser.add_argument("--enable-community", action="store_true", help="Habilita a Comunidade na prévia (inclui operações de conta).")
+    parser.add_argument("--enable-admin", action="store_true", help="Habilita administração, Comunidade e conta no ambiente isolado.")
     parser.add_argument("--reuse-deps", action="store_true", help="Reaproveita node_modules do mesmo worktree, se instalado.")
 
     args = parser.parse_args()
     if args.verify_only:
-        if args.enable_member_writes or args.enable_community or args.reuse_deps:
+        if args.enable_member_writes or args.enable_community or args.enable_admin or args.reuse_deps:
             parser.error("--verify-only não compila nem altera o modo do Worker")
         ACTIVE_STEP = "localizar endereço do Worker"
         verify(find_origin(args.url))
         return
     if args.url:
         parser.error("--url só pode ser usado com --verify-only")
+    if args.enable_admin:
+        args.enable_community = True
     if args.enable_community:
         args.enable_member_writes = True
     config = public_config()
@@ -268,6 +285,7 @@ def main():
     env = dict(os.environ, VITE_MIGRATION_READONLY="1",
                VITE_MIGRATION_MEMBER_WRITES="1" if args.enable_member_writes else "0",
                VITE_MIGRATION_COMMUNITY="1" if args.enable_community else "0",
+               VITE_MIGRATION_ADMIN="1" if args.enable_admin else "0",
                VITE_FIREBASE_CONFIG=json.dumps(config, separators=(",", ":")),
                WRANGLER_SEND_METRICS="false")
     ACTIVE_STEP = "compilação"
@@ -288,7 +306,7 @@ def main():
     wrangler = {
         "name": WORKER, "main": "index.mjs", "compatibility_date": "2026-12-22",
         "workers_dev": True, "preview_urls": False,
-        "vars": {"MIGRATION_READONLY": "true", "MIGRATION_MEMBER_WRITES": "true" if args.enable_member_writes else "false", "MIGRATION_COMMUNITY": "true" if args.enable_community else "false", "FIREBASE_PROJECT_ID": PROJECT, "FIREBASE_WEB_API_KEY": config["apiKey"]},
+        "vars": {"MIGRATION_READONLY": "true", "MIGRATION_MEMBER_WRITES": "true" if args.enable_member_writes else "false", "MIGRATION_COMMUNITY": "true" if args.enable_community else "false", "MIGRATION_ADMIN": "true" if args.enable_admin else "false", "FIREBASE_PROJECT_ID": PROJECT, "FIREBASE_WEB_API_KEY": config["apiKey"]},
         "d1_databases": [{"binding": "DB", "database_name": STAGE, "database_id": D1_ID}],
         "r2_buckets": [{"binding": "FILES", "bucket_name": STAGE}],
         "assets": {"directory": "../../dist", "binding": "ASSETS", "run_worker_first": ["/v1/*"]},
@@ -298,9 +316,29 @@ def main():
         json.dump(wrangler, cfg)
         cfg.flush()
         # Redact even the public Web API key to keep copied CLI output minimal.
-        result = subprocess.run(["npx", "--yes", "wrangler", "deploy", "--config", cfg.name],
-                                cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        print(result.stdout.replace(config["apiKey"], "[web API key]"), flush=True)
+        command = ["npx", "--yes", "wrangler", "deploy", "--config", cfg.name]
+        if args.enable_admin:
+            ACTIVE_STEP = "tabelas temporárias do leitor no D1 dedicado"
+            subprocess.run(["npx", "--yes", "wrangler", "d1", "execute", STAGE, "--remote", "--yes",
+                            "--config", cfg.name, "--file", str(ROOT / "scripts/migration/admin-stage.sql")],
+                           cwd=ROOT, env=env, check=True)
+            PRIVATE.mkdir(mode=0o700, exist_ok=True)
+            secret_path = PRIVATE / "migration-asset-secret.txt"
+            if not secret_path.exists():
+                secret_path.write_text(secrets.token_hex(32))
+            secret = secret_path.read_text().strip()
+            if not re.fullmatch(r"[a-f0-9]{64}", secret):
+                raise ValueError("Chave interna do Worker inválida; não compartilhe esse arquivo.")
+            ACTIVE_STEP = "publicação do Worker administrativo dedicado"
+            with tempfile.NamedTemporaryFile(mode="w", suffix=".json", dir=PRIVATE) as secret_file:
+                json.dump({"MIGRATION_ASSET_SECRET": secret}, secret_file)
+                secret_file.flush()
+                result = subprocess.run(command + ["--secrets-file", secret_file.name], cwd=ROOT, env=env,
+                                        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                print(result.stdout.replace(config["apiKey"], "[web API key]").replace(secret, "[secret]"), flush=True)
+        else:
+            result = subprocess.run(command, cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            print(result.stdout.replace(config["apiKey"], "[web API key]"), flush=True)
         result.check_returncode()
     origin = ORIGIN_RE.search(result.stdout)
     if not origin:
@@ -310,7 +348,7 @@ def main():
     PRIVATE.mkdir(mode=0o700, exist_ok=True)
     (PRIVATE / "migration-preview-origin.txt").write_text(origin + "\n")
     print("[3/4] Verificando dados e arquivos no endereço da prévia...", flush=True)
-    verify(origin, "community" if args.enable_community else "member-writes" if args.enable_member_writes else "read-only")
+    verify(origin, "admin" if args.enable_admin else "community" if args.enable_community else "member-writes" if args.enable_member_writes else "read-only")
 
 
 if __name__ == "__main__":

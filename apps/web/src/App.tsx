@@ -23,7 +23,7 @@ import {
   ShieldCheck,
 Heart,
 } from "lucide-react";
-import { LibraryProvider, useLibrary, migrationPreview, migrationMemberWrites, migrationCommunity } from "./context";
+import { LibraryProvider, useLibrary, migrationPreview, migrationMemberWrites, migrationCommunity, migrationAdmin } from "./context";
 import { canManage } from "../../../packages/domain/src";
 import { useLocale } from "./i18n/LocaleContext";
 
@@ -83,7 +83,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
           <ShellLink direct={direct} nav to="/comunidade"><UsersRound size={20} /><span>{t("nav.community")}</span></ShellLink>
           <ShellLink direct={direct} nav to="/serafina"><SerafinaIcon size={20}/><span>{serafinaName(locale)}</span></ShellLink>
           <ShellLink direct={direct} nav to="/conta"><UserRound size={20} /><span>{t("nav.account")}</span></ShellLink>
-          {!migrationPreview && canManage(role) && <ShellLink direct={direct} nav to="/admin"><ShieldCheck size={20} /><span>{t("nav.admin")}</span></ShellLink>}
+          {(!migrationPreview || migrationAdmin) && canManage(role) && <ShellLink direct={direct} nav to="/admin"><ShieldCheck size={20} /><span>{t("nav.admin")}</span></ShellLink>}
           <ShellLink direct={direct} nav to="/apoiar"><Heart size={20} /><span>{t("nav.support")}</span></ShellLink>
         </nav>
       </aside>
@@ -110,7 +110,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
             <div className="avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" referrerPolicy="no-referrer" /> : <UserRound size={18} />}</div>
           </ShellLink>
         </header>
-        {migrationPreview && !legalDocument && <div className="preview-banner" role="status"><strong>{migrationCommunity ? "Prévia de migração — Comunidade habilitada" : migrationMemberWrites ? "Prévia de migração — conta e progresso habilitados" : "Prévia de migração — somente leitura"}</strong><span>R2 · D1 · Firebase. Não é o site oficial.</span></div>}
+        {migrationPreview && !legalDocument && <div className="preview-banner" role="status"><strong>{migrationAdmin ? "Prévia de migração — Administração habilitada" : migrationCommunity ? "Prévia de migração — Comunidade habilitada" : migrationMemberWrites ? "Prévia de migração — conta e progresso habilitados" : "Prévia de migração — somente leitura"}</strong><span>R2 · D1 · Firebase. Não é o site oficial.</span></div>}
         {preview && !legalDocument && location.pathname!=="/serafina" && (
           <div className="preview-banner">
             <span>{t("mobile.preview")}</span>
@@ -133,9 +133,9 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
               <Route path="/texto/:id" element={<PublicationDetail />} />
               <Route path="/conta" element={<Account />} />
               <Route path="/apoiar" element={migrationPreview ? <MigrationUnavailable/> : <Support />} />
-              <Route path="/admin" element={migrationPreview ? <MigrationUnavailable/> : <Admin />} />
-              <Route path="/admin/livro/:id" element={migrationPreview ? <MigrationUnavailable/> : <BookEditor />} />
-              <Route path="/admin/texto/:id" element={migrationPreview ? <MigrationUnavailable/> : <PublicationEditor />} />
+              <Route path="/admin" element={migrationPreview && !migrationAdmin ? <MigrationUnavailable/> : <Admin />} />
+              <Route path="/admin/livro/:id" element={migrationPreview && !migrationAdmin ? <MigrationUnavailable/> : <BookEditor />} />
+              <Route path="/admin/texto/:id" element={migrationPreview && !migrationAdmin ? <MigrationUnavailable/> : <PublicationEditor />} />
               {preview && <Route path="/editor" element={<PublicationEditor demo />} />}
               <Route path="*" element={<div className="empty"><h1>404</h1><Link to="/">{t("book.backLibrary")}</Link></div>} />
             </Routes>

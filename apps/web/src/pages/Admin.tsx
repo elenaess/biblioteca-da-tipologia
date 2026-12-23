@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import LocalizedFileInput from "../components/LocalizedFileInput";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Plus, ArrowLeft, Save, Upload, ShieldCheck, Trash2 } from "lucide-react";
-import { useLibrary, repository } from "../context";
+import { useLibrary, repository, migrationPreview } from "../context";
 import { useLocale } from "../i18n/LocaleContext";
 import { localizeEditorMessage } from "../i18n/editor-messages";
 import {
@@ -105,7 +105,7 @@ export function Admin() {
           {t("admin.newPublication")}
         </Link>
       </div>
-      {role === "owner" && <section className="admin-section">
+      {!migrationPreview && role === "owner" && <section className="admin-section">
         <button className="button secondary" disabled={migrating} onClick={() => void migrateStorage()}>Migrar armazenamento para R2</button>
         {migration && <p role="status">{migration}</p>}
       </section>}
@@ -871,3 +871,4 @@ function PublicationEditorForm({ demo = false, initial }: { demo?: boolean; init
   );
   return demo ? content : <AdminGate>{content}</AdminGate>;
 }
+

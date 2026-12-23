@@ -3,6 +3,7 @@
 import { verifiedUid } from "../migration-preview/index.mjs";
 import { memberWrite } from "./member-writes.mjs";
 import { communityHandler } from "./community.mjs";
+import { adminHandler, signedAsset } from "./admin.mjs";
 const UUID="[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}";
 const uuid=new RegExp("^"+UUID+"$");
 const editorial=new RegExp("^"+UUID+"\\.(?:png|jpe?g|webp)$","i");
@@ -22,6 +23,11 @@ function canonicalUrl(value,origin){
   if(typeof value!=="string"||!value)return value;
   try{
     const u=new URL(value);
+    if(u.protocol==="bdt-r2:"){
+      const bucket=u.hostname,path=u.pathname.slice(1);
+      const rule=bucket==="editorial-images"?editorial:bucket==="book-assets"?asset:bucket==="profile-photos"?avatar:null;
+      return rule&&rule.test(path)?origin+"/v1/catalog/"+bucket+"/"+path:null;
+    }
     if(u.origin!==oldOrigin)return value;
     const match=u.pathname.match(/^\/storage\/v1\/object\/(?:public|sign|authenticated)\/(editorial-images|book-assets|profile-photos)\/(.+)$/);
     if(!match)return null;
@@ -101,10 +107,12 @@ async function route(request,env){
   if(!path.startsWith("/v1/"))return env.ASSETS?env.ASSETS.fetch(request):missing();
   if(env.MIGRATION_READONLY!=="true")return missing();
   if(path.startsWith("/v1/community/"))return communityHandler(request,env);
+  if(path.startsWith("/v1/admin/"))return adminHandler(request,env,{bookRow,publicationRow,profile,rewriteHtml});
+  if(path.startsWith("/v1/signed/"))return signedAsset(request,env,bytes);
   if(!["GET","HEAD"].includes(request.method))return env.MIGRATION_MEMBER_WRITES==="true"?memberWrite(request,env):json({error:"Migration preview is read-only"},405);
   if(path==="/v1/health"){
     const counts=await one(env,"SELECT (SELECT count(*) FROM books WHERE status='published') AS books,(SELECT count(*) FROM publications WHERE status='published') AS publications");
-    return json({status:env.MIGRATION_COMMUNITY==="true"&&env.MIGRATION_MEMBER_WRITES==="true"?"community":env.MIGRATION_MEMBER_WRITES==="true"?"member-writes":"read-only",...counts});
+    return json({status:env.MIGRATION_ADMIN==="true"&&env.MIGRATION_COMMUNITY==="true"&&env.MIGRATION_MEMBER_WRITES==="true"?"admin":env.MIGRATION_COMMUNITY==="true"&&env.MIGRATION_MEMBER_WRITES==="true"?"community":env.MIGRATION_MEMBER_WRITES==="true"?"member-writes":"read-only",...counts});
   }
   if(path==="/v1/me"||path.startsWith("/v1/me/progress/")){
     const uid=await verifiedUid(request,env);

@@ -101,3 +101,36 @@ node --import tsx --test tests/migration-app.test.mjs tests/migration-member-wri
 
 Administração do acervo, Discord OAuth, Serafina, pagamentos e APK ainda
 não estão habilitados. Nenhum deploy oficial.
+
+## Etapa Administração (snapshot isolado)
+
+```bash
+python3 scripts/migration/deploy_readonly.py --enable-admin --reuse-deps
+```
+
+O script cria duas tabelas temporárias no D1 dedicado e gera, localmente,
+uma chave secreta de assinatura de URLs de rascunhos. A chave fica na pasta
+privada e é enviada como Secret do Worker, nunca ao Git nem ao frontend.
+Esta opção mantém as operações de conta e Comunidade já habilitadas.
+
+O painel existente passa a editar fichas, capas, originais, publicações e
+leituras rápidas. Arquivos novos são gravados em chaves novas no R2, sem
+sobrescrever originais. A exclusão explícita na prévia remove a ficha no D1
+dedicado (e suas relações), mas não remove os arquivos do R2 ou do Supabase.
+Uma substituição de leitura rápida usa lotes temporários e só muda a revisão
+ativa quando todas as partes estão validadas e a revisão antiga não mudou.
+URLs de arquivos de rascunho são assinadas por 30 minutos e não ficam no D1.
+
+A fila de administradores é exclusiva da conta proprietária, que não pode
+ser removida. Todas as rotas administrativas exigem Firebase e papel atual
+em D1. Nenhum token Firebase é colocado em URLs de arquivo.
+
+Teste com uma ficha de rascunho **nova**, PDF pequeno, capa e MD curto.
+Não altere cargos ou conteúdo oficial enquanto a prévia permanecer isolada.
+Remover a ficha criada para testar preserva seu arquivo R2 propositalmente.
+O limite de linha D1 exige que HTML e texto de cada capítulo caibam juntos
+em menos de aproximadamente 1,85 MB; lotes evitam enviar um livro inteiro
+de uma só vez. Não use a prévia como produção antes da reconciliação.
+
+Ainda pendentes: Discord OAuth, novas contas, Serafina, pagamentos e APK.
+Nenhum deploy oficial.

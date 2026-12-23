@@ -1,0 +1,90 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {DatabaseSync} from "node:sqlite";
+import {createAdminHandler,signedAsset} from "../workers/migration-app/admin.mjs";
+const owner="11111111-1111-4111-8111-111111111111",admin="22222222-2222-4222-8222-222222222222",member="33333333-3333-4333-8333-333333333333";
+const book="44444444-4444-4444-8444-444444444444",file="55555555-5555-4555-8555-555555555555",revision="66666666-6666-4666-8666-666666666666",rev2="77777777-7777-4777-8777-777777777777",pub="88888888-8888-4888-8888-888888888888",origin="https://preview.test";
+const originalPath=book+"/"+file+".pdf";
+function fixture(){
+ const db=new DatabaseSync(":memory:");db.exec(`
+ PRAGMA foreign_keys=ON;
+ CREATE TABLE profiles(id TEXT PRIMARY KEY,display_name TEXT,avatar_url TEXT,avatar_path TEXT);
+ CREATE TABLE private_member_roles(user_id TEXT PRIMARY KEY,role TEXT);
+ CREATE TABLE books(id TEXT PRIMARY KEY,title TEXT,authors TEXT,translators TEXT,published_date TEXT,translation_date TEXT,edition TEXT,language TEXT,description TEXT,topics TEXT,schools TEXT,source_type TEXT,drive_id TEXT UNIQUE,resource_key TEXT,file_path TEXT UNIQUE,file_name TEXT,file_size INTEGER,file_provider TEXT,cover_url TEXT,status TEXT,source_title TEXT,created_at TEXT,updated_at TEXT);
+ CREATE TABLE publications(id TEXT PRIMARY KEY,title TEXT,kind TEXT,summary TEXT,html TEXT,topics TEXT,schools TEXT,author_name TEXT,published_at TEXT,status TEXT,source_url TEXT,created_at TEXT,updated_at TEXT);
+ CREATE TABLE book_readers(book_id TEXT PRIMARY KEY REFERENCES books(id) ON DELETE CASCADE,revision TEXT,source_path TEXT,format TEXT,processing_status TEXT,message TEXT,metadata TEXT,toc TEXT,chapters TEXT,updated_at TEXT);
+ CREATE TABLE book_chapters(book_id TEXT REFERENCES book_readers(book_id) ON DELETE CASCADE,id TEXT,title TEXT,"order" INTEGER,html TEXT,plain_text TEXT,text_length INTEGER,error INTEGER,PRIMARY KEY(book_id,id),UNIQUE(book_id,"order"));
+ CREATE TABLE private_audit_log(id INTEGER PRIMARY KEY,actor_id TEXT,action TEXT,target_id TEXT,details TEXT,created_at TEXT);
+ `);
+ db.exec(readFileSync(new URL("../scripts/migration/admin-stage.sql",import.meta.url),"utf8"));
+ for(const [id,role] of [[owner,"owner"],[admin,"admin"],[member,"member"]]){db.prepare("INSERT INTO profiles(id,display_name) VALUES(?,?)").run(id,role);db.prepare("INSERT INTO private_member_roles VALUES(?,?)").run(id,role);}
+ const bindings={prepare(sql){const stmt=db.prepare(sql);const wrap=v=>({bind:(...args)=>wrap(args),first:async()=>stmt.get(...v)??null,all:async()=>({results:stmt.all(...v)}),run:async()=>({meta:{changes:Number(stmt.run(...v).changes)}})});return wrap([]);},async batch(stmts){db.exec("BEGIN");try{const out=[];for(const s of stmts)out.push(await s.run());db.exec("COMMIT");return out;}catch(e){db.exec("ROLLBACK");throw e;}}};
+ const objects=new Map(),env={DB:bindings,MIGRATION_ADMIN:"true",MIGRATION_MEMBER_WRITES:"true",MIGRATION_ASSET_SECRET:"ab".repeat(32),FILES:{async put(key,b){if(objects.has(key))return null;objects.set(key,b);return {size:b.byteLength};},async head(key){return objects.has(key)?{size:objects.get(key).byteLength}:null;}}};
+ const handler=createAdminHandler(async req=>req.headers.get("Authorization")?.replace(/^Bearer /,"")||null),helpers={bookRow:r=>r,publicationRow:r=>r,profile:r=>r,rewriteHtml:h=>h};
+ const req=(method,path,uid=owner,data,extra={})=>handler(new Request(origin+"/v1/admin/"+path,{method,headers:{...(uid?{Authorization:"Bearer "+uid}:{}),...(data===undefined?{}:{"Content-Type":"application/json"}),...extra},body:data===undefined?undefined:extra["Content-Type"]?data:JSON.stringify(data)}),env,helpers);
+ const record={id:book,title:"New test",authors:["Author"],translators:[],published_date:"",translation_date:"",edition:"",language:"pt",description:"",topics:["eneagrama"],schools:[],source_type:"drive",drive_id:"x".repeat(24),resource_key:null,file_path:null,file_name:null,file_size:null,cover_url:null,status:"draft",source_title:""};
+ return {db,req,env,objects,record};
+}
+test("admin authorization, owner-only roles, no owner removal",async()=>{
+ const {req,env,db,record}=fixture();
+ assert.equal((await req("GET","books",null)).status,401);
+ assert.equal((await req("PUT","books/"+book,member,record)).status,403);
+ assert.equal((await req("GET","members",admin)).status,403);
+ assert.equal((await req("PATCH","members/"+owner,owner,{role:"member"})).status,403);
+ assert.equal((await req("PATCH","members/"+member,admin,{role:"admin"})).status,403);
+ assert.equal((await req("PATCH","members/"+member,owner,{role:"admin"})).status,200);
+ assert.equal(db.prepare("SELECT role FROM private_member_roles WHERE user_id=?").get(member).role,"admin");
+ env.MIGRATION_ADMIN="false";assert.equal((await req("GET","books")).status,404);
+});
+test("immutable R2 upload, valid path-size binding, signed bytes cannot be forged and originals preserved",async()=>{
+ const {req,record,env,objects,db}=fixture(),pdf=new TextEncoder().encode("%PDF-1.7");
+ assert.equal((await req("PUT","storage/library-files/"+originalPath,member,pdf,{"Content-Type":"application/pdf"})).status,403);
+ const input={...record,source_type:"upload",file_path:originalPath,file_name:"test.pdf",file_size:pdf.length};
+ assert.equal((await req("PUT","books/"+book,owner,input)).status,409);
+ assert.equal((await req("PUT","storage/library-files/"+originalPath,owner,pdf,{"Content-Type":"application/pdf"})).status,201);
+ assert.equal((await req("PUT","storage/library-files/"+originalPath,owner,pdf,{"Content-Type":"application/pdf"})).status,409);
+ assert.equal((await req("PUT","books/"+book,owner,{...input,file_size:9})).status,409);
+ assert.equal((await req("PUT","books/"+book,owner,input)).status,200);
+ const url=(await (await req("GET","books/"+book+"/original")).json()).url;
+ const serve=async()=>new Response(pdf);
+ assert.equal((await signedAsset(new Request(url),env,serve)).status,200);
+ const invalid=new URL(url);invalid.searchParams.set("sig","00".repeat(32));
+ assert.equal((await signedAsset(new Request(invalid),env,serve)).status,404);
+ const removed=await req("DELETE","books/"+book);assert.equal(removed.status,200);assert(objects.has("library-files/"+originalPath));assert.equal(db.prepare("SELECT count(*) n FROM books").get().n,0);
+});
+test("publication and cover persist canonical R2 paths, not signed capability or preview host",async()=>{
+ const {req,db,record}=fixture();
+ const pic=file+".png",png=new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0]);
+ assert.equal((await req("PUT","storage/editorial-images/"+pic,admin,png,{"Content-Type":"image/png"})).status,201);
+ const signing=await req("POST","assets/sign",admin,{items:[{bucket:"editorial-images",path:pic}]});const url=(await signing.json()).items[0].signedUrl;
+ assert.equal((await req("PUT","books/"+book,admin,{...record,cover_url:url})).status,200);
+ assert.equal(db.prepare("SELECT cover_url FROM books").get().cover_url,"bdt-r2://editorial-images/"+pic);
+ const p={id:pub,title:"Text",kind:"article",summary:"summary",html:'<p>Text</p><img src="'+url+'">',topics:[],schools:[],author_name:"Author",published_at:null,status:"draft",source_url:null};
+ assert.equal((await req("PUT","publications/"+pub,admin,{...p,html:"<script>bad</script>"})).status,400);
+ assert.equal((await req("PUT","publications/"+pub,admin,p)).status,200);
+ assert.match(db.prepare("SELECT html FROM publications").get().html,/bdt-r2:\/\/editorial-images\//);
+ assert.doesNotMatch(db.prepare("SELECT html FROM publications").get().html,/sig=/);
+});
+test("reader commits complete stages only; incomplete and concurrent revisions preserve original",async()=>{
+ const {req,db,record}=fixture();
+ assert.equal((await req("PUT","books/"+book,owner,record)).status,200);
+ const descriptor={id:"cap-1",title:"Chapter",order:0,textLength:3};
+ const manifest={revision,format:"markdown",metadata:{title:"Test"},toc:[],chapters:[descriptor]};
+ let stage=(await (await req("POST","readers/"+book+"/stage",owner,manifest)).json()).id;
+ assert.equal((await req("POST","reader-stages/"+stage+"/finish",owner)).status,409);
+ const chapter={...descriptor,html:"<p>Yes</p>",plainText:"Yes",error:false};
+ assert.equal((await req("PUT","reader-stages/"+stage+"/chapters",admin,[chapter])).status,404);
+ assert.equal((await req("PUT","reader-stages/"+stage+"/chapters",owner,[chapter])).status,200);
+ assert.equal((await req("POST","reader-stages/"+stage+"/finish",owner)).status,200);
+ assert.equal(db.prepare("SELECT revision FROM book_readers").get().revision,revision);
+ const next=(await (await req("POST","readers/"+book+"/stage",owner,{...manifest,revision:rev2})).json()).id;
+ assert.equal((await req("POST","reader-stages/"+next+"/finish")).status,409);
+ assert.equal(db.prepare("SELECT revision FROM book_readers").get().revision,revision);
+ assert.equal(db.prepare("SELECT plain_text FROM book_chapters").get().plain_text,"Yes");
+ assert.equal((await req("PUT","reader-stages/"+next+"/chapters",owner,[{...chapter,plainText:"New"}])).status,200);
+ assert.equal((await req("POST","reader-stages/"+next+"/finish",owner)).status,200);
+ assert.equal(db.prepare("SELECT revision FROM book_readers").get().revision,rev2);
+ assert.equal(db.prepare("SELECT plain_text FROM book_chapters").get().plain_text,"New");
+ assert.equal(db.prepare("SELECT count(*) n FROM migration_reader_stage_chapters").get().n,0);
+});

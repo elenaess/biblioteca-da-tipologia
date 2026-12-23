@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { useLibrary, repository, client, migrationPreview, migrationMemberWrites, migrationCommunity } from "../context";
+import { useLibrary, repository, client, migrationPreview, migrationMemberWrites, migrationCommunity, migrationAdmin } from "../context";
 import { canManage } from "../../../../packages/domain/src";
 import { MAX_AVATAR_BYTES } from "../../../../packages/domain/src/avatar";
 import { useLocale } from "../i18n/LocaleContext";
@@ -188,7 +188,7 @@ export default function Account() {
             </Link>
           )}
 
-          {!migrationPreview && canManage(role) && (
+          {(!migrationPreview || migrationAdmin) && canManage(role) && (
             <Link className="button primary account-admin-button" to="/admin">
               <ShieldCheck size={18} />
               {t("account.openAdmin")}

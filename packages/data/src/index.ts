@@ -326,6 +326,11 @@ export class Repository {
     } catch { return false; }
   }
   private async putR2(path: string, bytes: Blob, mime: string) {
+    if((this.client as SupabaseClient & {migrationAdminEnabled?:boolean}).migrationAdminEnabled){
+      const {error}=await this.client.storage.from("library-files").upload(path,bytes,{contentType:mime,upsert:false});
+      if(error)throw error;
+      return;
+    }
     const { url } = await this.r2Request<{ url: string }>({
       action: "prepare", path, size: bytes.size,
     });
