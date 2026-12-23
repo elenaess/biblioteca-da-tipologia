@@ -3,6 +3,7 @@
 Requires the verified migration resources and local Firebase web SDK config.
 Never imports data, deletes resources, merges branches or changes Pages.
 """
+import argparse
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,73 @@ PROJECT = "biblioteca-tipologia-45f62a"
 STAGE = "biblioteca-migration-stage"
 WORKER = "biblioteca-migration-app"
 D1_ID = "35ffbdfe-b420-4c7f-b200-8d2e75b5dbbc"
+ORIGIN_RE = re.compile(r"https://biblioteca-migration-app\.[a-z0-9-]+\.workers\.dev")
+ACTIVE_STEP = "inicialização"
+
+
+def find_origin(explicit=None):
+    if explicit:
+        candidate = explicit.strip().rstrip("/")
+        if not candidate.startswith("https://"):
+            candidate = "https://" + candidate
+        if not ORIGIN_RE.fullmatch(candidate):
+            raise ValueError("Informe somente o endereço workers.dev da prévia dedicada.")
+        return candidate
+    state = PRIVATE / "migration-preview-origin.txt"
+    if state.is_file():
+        value = state.read_text().strip()
+        if ORIGIN_RE.fullmatch(value):
+            return value
+    # Search only Wrangler's local log files for the dedicated public URL.
+    # Never print or upload log contents (they may contain credentials).
+    dirs = {Path.home() / ".config/.wrangler/logs", Path.home() / ".wrangler/logs",
+            Path.home() / ".cache/.wrangler/logs",
+            Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / ".wrangler/logs"}
+    if os.environ.get("WRANGLER_LOG_PATH"):
+        log = Path(os.environ["WRANGLER_LOG_PATH"]).expanduser()
+        dirs.add(log if log.is_dir() else log.parent)
+    files = []
+    for directory in dirs:
+        if directory.is_dir():
+            for f in directory.glob("*.log"):
+                if f.is_file():
+                    files.append(f)
+    for f in sorted(files, key=lambda f: f.stat().st_mtime, reverse=True)[:30]:
+        try:
+            matches = ORIGIN_RE.findall(f.read_text(errors="replace"))
+            if matches:
+                return matches[-1]
+        except OSError:
+            continue
+    return find_origin(input("Cole somente o endereço https://biblioteca-migration-app....workers.dev do deploy anterior: "))
+
+
+def report_error(error):
+    print("Etapa:", ACTIVE_STEP, flush=True)
+    if isinstance(error, HTTPError):
+        print("HTTP:", error.code, flush=True)
+        # Cloudflare Ray ID is a public request correlation identifier, not a token.
+        ray = error.headers.get("cf-ray", "") if error.headers else ""
+        if re.fullmatch(r"[a-fA-F0-9]+-[A-Z]{3}", ray):
+            print("CF-Ray:", ray, flush=True)
+        # Recognize only fixed errors from the public API; do not print response bodies.
+        try:
+            body = error.read(8192)
+            obj = json.loads(body)
+            message = obj.get("error") if isinstance(obj, dict) else None
+            if message in ("Migration service unavailable", "Not found", "Migrated Google identity required",
+                           "Migration preview is read-only", "Object changed"):
+                print("Resposta da API:", message, flush=True)
+        except (ValueError, OSError):
+            pass
+    elif isinstance(error, URLError):
+        print("Falha de conexão:", type(error.reason).__name__, flush=True)
+    elif type(error) is ValueError:
+        print(str(error), flush=True)
+    elif isinstance(error, subprocess.CalledProcessError):
+        print("Código de saída do comando:", error.returncode, flush=True)
+    print("Interrompido com segurança:", type(error).__name__, flush=True)
+
 
 
 def find_config(node):
@@ -54,7 +122,7 @@ def public_config():
 
 
 def request(url, method="GET", headers=None):
-    return urlopen(Request(url, method=method, headers=headers or {}), timeout=45)
+    return urlopen(Request(url, method=method, headers={"User-Agent": "BibliotecaMigrationVerifier/1.1", **(headers or {})}), timeout=45)
 
 
 def get_json(url):
@@ -63,31 +131,46 @@ def get_json(url):
 
 
 def smoke(origin):
+    global ACTIVE_STEP
+    ACTIVE_STEP = "API D1 — /v1/health"
+    print("Verificando:", ACTIVE_STEP, flush=True)
     health = get_json(origin + "/v1/health")
+    ACTIVE_STEP = "API D1 — /v1/catalog/books"
+    print("Verificando:", ACTIVE_STEP, flush=True)
     books = get_json(origin + "/v1/catalog/books")
+    ACTIVE_STEP = "API D1 — /v1/catalog/publications"
+    print("Verificando:", ACTIVE_STEP, flush=True)
     publications = get_json(origin + "/v1/catalog/publications")
     if health != {"status": "read-only", "books": 92, "publications": 3} or len(books) != 92 or len(publications) != 3:
         raise ValueError("Catálogo remoto diverge do snapshot verificado.")
+    ACTIVE_STEP = "Interface Web — /"
+    print("Verificando:", ACTIVE_STEP, flush=True)
     with request(origin + "/") as r:
         if r.status != 200 or b'id="root"' not in r.read(1024 * 1024):
             raise ValueError("O HTML da aplicação não foi servido.")
     print("D1: 92 livros e 3 publicações; interface Web acessível.", flush=True)
+    ACTIVE_STEP = "R2 — capa publicada"
+    print("Verificando:", ACTIVE_STEP, flush=True)
     cover = next(b["cover_url"] for b in books if (b.get("cover_url") or "").startswith(origin + "/v1/catalog/editorial-images/"))
     with request(cover, "HEAD") as r:
         if r.status != 200 or not r.headers.get("Content-Type", "").startswith("image/"):
             raise ValueError("Falha na verificação de capa.")
     uploads = [b for b in books if b.get("source_type") == "upload"]
-    for book in uploads:
+    for index, book in enumerate(uploads, 1):
+        ACTIVE_STEP = f"R2 — original publicado {index}/{len(uploads)} (HEAD)"
+        print("Verificando:", ACTIVE_STEP, flush=True)
         url = origin + "/v1/catalog/books/" + book["id"] + "/original"
         with request(url, "HEAD") as r:
             if r.status != 200 or int(r.headers["Content-Length"]) != book["file_size"]:
                 raise ValueError("Tamanho divergente em original publicado.")
+    ACTIVE_STEP = "R2 — intervalo de PDF"
     pdf = next(b for b in uploads if b["file_name"].lower().endswith(".pdf"))
     with request(origin + "/v1/catalog/books/" + pdf["id"] + "/original",
                  headers={"Range": "bytes=0-3"}) as r:
         if r.status != 206 or r.read() != b"%PDF":
             raise ValueError("PDF não passou no teste de leitura parcial.")
     print(f"R2: {len(uploads)} originais publicados verificados; capa e PDF parcial OK.", flush=True)
+    ACTIVE_STEP = "Segurança — /v1/me sem autenticação"
     try:
         request(origin + "/v1/me")
     except HTTPError as error:
@@ -95,6 +178,7 @@ def smoke(origin):
             raise
     else:
         raise ValueError("A API privada não exigiu autenticação.")
+    ACTIVE_STEP = "Segurança — tentativa de escrita"
     try:
         request(origin + "/v1/catalog/books", "POST")
     except HTTPError as error:
@@ -105,8 +189,39 @@ def smoke(origin):
     print("Segurança: leitura anônima de conta bloqueada; escrita bloqueada.", flush=True)
 
 
+def verify(origin):
+    global ACTIVE_STEP
+    ACTIVE_STEP = "verificação remota"
+    print("Endereço da prévia:", origin, flush=True)
+    for attempt in range(3):
+        try:
+            smoke(origin)
+            break
+        except (URLError, TimeoutError) as error:
+            if attempt == 2 or (isinstance(error, HTTPError) and error.code not in (408, 429, 500, 502, 503, 504)):
+                raise
+            print("Aguardando nova tentativa:", ACTIVE_STEP, "HTTP " + str(error.code) if isinstance(error, HTTPError) else "conexão", flush=True)
+            time.sleep(8)
+    print("[4/4] PRÉVIA PRONTA:", origin, flush=True)
+    print("Autorize este domínio no Firebase Authentication > Settings > Authorized domains:", origin.split("//")[1])
+    print("Depois teste o Login Google com uma conta já migrada. Não use contas novas na prévia.")
+    print("Discord, escritas, comunidade, Serafina e APK ainda não integrados. Nenhum deploy oficial.")
+    print("Não compartilhe tokens, chaves, cache ou arquivos da pasta privada.")
+
+
 def main():
+    global ACTIVE_STEP
     os.umask(0o077)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--verify-only", action="store_true", help="Somente verifica o Worker publicado; não compila nem publica.")
+    parser.add_argument("--url", help="Endereço workers.dev dedicado, se necessário.")
+    args = parser.parse_args()
+    if args.verify_only:
+        ACTIVE_STEP = "localizar endereço do Worker"
+        verify(find_origin(args.url))
+        return
+    if args.url:
+        parser.error("--url só pode ser usado com --verify-only")
     config = public_config()
     if subprocess.check_output(["git", "rev-parse", "--show-toplevel"], cwd=ROOT, text=True).strip() != str(ROOT):
         raise ValueError("Execute no worktree da migração.")
@@ -115,6 +230,7 @@ def main():
     env = dict(os.environ, VITE_MIGRATION_READONLY="1",
                VITE_FIREBASE_CONFIG=json.dumps(config, separators=(",", ":")),
                WRANGLER_SEND_METRICS="false")
+    ACTIVE_STEP = "compilação"
     print("[1/4] Instalando dependências e compilando a prévia...", flush=True)
     subprocess.run(["npm", "ci", "--no-audit", "--no-fund"], cwd=ROOT, check=True)
     subprocess.run(["npm", "run", "build"], cwd=ROOT, env=env, check=True)
@@ -124,6 +240,7 @@ def main():
     index.write_text(index.read_text().replace("</head>", '<meta name="robots" content="noindex,nofollow,noarchive"></head>'))
     if any(f.is_file() and f.stat().st_size > 25 * 1024 * 1024 for f in (ROOT / "dist").rglob("*")):
         raise ValueError("O build contém um ativo superior ao limite do Workers Static Assets.")
+    ACTIVE_STEP = "publicação do Worker dedicado"
     print("[2/4] Deploy exclusivamente no Worker dedicado...", flush=True)
     wrangler = {
         "name": WORKER, "main": "index.mjs", "compatibility_date": "2026-12-22",
@@ -142,32 +259,20 @@ def main():
                                 cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         print(result.stdout.replace(config["apiKey"], "[web API key]"), flush=True)
         result.check_returncode()
-    origin = re.search(r"https://biblioteca-migration-app\.[a-z0-9-]+\.workers\.dev", result.stdout)
+    origin = ORIGIN_RE.search(result.stdout)
     if not origin:
         raise ValueError("Deploy retornou sem o endereço workers.dev esperado. Confira a saída.")
     origin = origin.group(0)
+    # Persist the non-secret address even when the smoke test fails.
+    PRIVATE.mkdir(mode=0o700, exist_ok=True)
+    (PRIVATE / "migration-preview-origin.txt").write_text(origin + "\n")
     print("[3/4] Verificando dados e arquivos no endereço da prévia...", flush=True)
-    for attempt in range(3):
-        try:
-            smoke(origin)
-            break
-        except (URLError, TimeoutError):
-            if attempt == 2:
-                raise
-            time.sleep(8)
-    print("[4/4] PRÉVIA PRONTA:", origin, flush=True)
-    print("Autorize este domínio no Firebase Authentication > Settings > Authorized domains:", origin.split("//")[1])
-    print("Depois teste o Login Google com uma conta já migrada. Não use contas novas na prévia.")
-    print("Discord, escritas, comunidade, Serafina e APK ainda não integrados. Nenhum deploy oficial.")
-    print("Não compartilhe tokens, chaves, cache ou arquivos da pasta privada.")
+    verify(origin)
 
 
 if __name__ == "__main__":
     try:
         main()
-    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
-        # No raw HTTP URLs, credentials, private data or tracebacks.
-        print("Interrompido com segurança:", type(error).__name__, flush=True)
-        if type(error) is ValueError:
-            print(str(error), flush=True)
+    except (ValueError, KeyError, OSError, subprocess.CalledProcessError, StopIteration) as error:
+        report_error(error)
         sys.exit(1)
