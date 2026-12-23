@@ -477,7 +477,18 @@ export async function onRequestPost({ request, env }) {
       // Continua normalmente sem personalização.
     }
 
-    const body = await request.json();
+    return await handleSerafinaConversation({request,env,userId:user.id,displayName});
+  } catch {
+    return Response.json({error:"Não foi possível processar sua mensagem."},{status:400});
+  }
+}
+
+// Shared model pipeline. Only server-side entrypoints may provide a verified
+// identity; the request body never chooses the user or the display name.
+export async function handleSerafinaConversation({request,env,userId,displayName="",body:suppliedBody,reserve}) {
+  try {
+    const bad=(error,status)=>Response.json({error},{status,headers:{"Cache-Control":"no-store"}});
+    const body = suppliedBody ?? await request.json();
     const locale = serafinaLanguage(body?.locale).code;
 
     if(!Array.isArray(body?.messages) || body.messages.length>21)return bad("Histórico inválido.",400);
@@ -513,12 +524,11 @@ export async function onRequestPost({ request, env }) {
       total+=messages[i].content.length;
       if(total>26000){messages.splice(0,i+1);break;}
     }
-    const webContext = await research(env, messages, user.id);
-    const primary = env.GROQ_API_KEY ? "groq" : "gemini";
+    if(reserve && !await reserve())return bad("Limite diário da prévia atingido. Tente novamente amanhã.",429);
+    const webContext = await research(env, messages, userId);
     const providers = { groq, gemini, qwen };
-    const order = env.GROQ_API_KEY
-      ? ["groq", "gemini", "qwen"]
-      : ["gemini", "qwen"];
+    const order = [env.GROQ_API_KEY && "groq", env.GEMINI_API_KEY && "gemini", env.AI && "qwen"].filter(Boolean);
+    const primary = order[0];
 
     for (const model of order) {
       try {

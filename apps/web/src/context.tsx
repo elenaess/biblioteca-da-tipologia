@@ -29,8 +29,9 @@ export const migrationCommunity = migrationMemberWrites && import.meta.env.VITE_
 export const migrationAdmin = migrationCommunity && import.meta.env.VITE_MIGRATION_ADMIN === "1";
 export const migrationAuth = migrationAdmin && import.meta.env.VITE_MIGRATION_AUTH === "1";
 export const migrationDiscord = migrationAuth && import.meta.env.VITE_MIGRATION_DISCORD === "1";
+export const migrationSerafina = migrationAuth && import.meta.env.VITE_MIGRATION_SERAFINA === "1";
 export const client = migrationPreview
-  ? createMigrationClient(import.meta.env.VITE_FIREBASE_CONFIG || "", window.location.origin, fetch, migrationMemberWrites, migrationCommunity, migrationAdmin, migrationAuth, migrationDiscord)
+  ? createMigrationClient(import.meta.env.VITE_FIREBASE_CONFIG || "", window.location.origin, fetch, migrationMemberWrites, migrationCommunity, migrationAdmin, migrationAuth, migrationDiscord, migrationSerafina)
   : makeClient(
   import.meta.env.VITE_SUPABASE_URL || projectConfig.supabaseUrl,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || projectConfig.supabasePublishableKey,

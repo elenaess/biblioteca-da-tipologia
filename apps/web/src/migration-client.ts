@@ -8,7 +8,7 @@ const ok=(data: any): Result=>({data,error:null});
 const fail=(message="Recurso indisponível na prévia de migração."): Result=>({data:null,error:new Error(message)});
 const uPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
-export function createMigrationClient(configText: string, origin=window.location.origin, fetcher: typeof fetch=fetch, memberWrites=false, communityEnabled=false, adminEnabled=false, authExtended=false, discordEnabled=false): SupabaseClient {
+export function createMigrationClient(configText: string, origin=window.location.origin, fetcher: typeof fetch=fetch, memberWrites=false, communityEnabled=false, adminEnabled=false, authExtended=false, discordEnabled=false, serafinaEnabled=false): SupabaseClient {
   const base=new URL(origin).origin;
   const endpoint=(path: string)=>base+"/v1/"+path;
   const encoded=(s: string)=>encodeURIComponent(s);
@@ -166,7 +166,9 @@ export function createMigrationClient(configText: string, origin=window.location
           else if(operation){
             if(!memberWrites||!current||(operation!=="delete"&&(!payload||typeof payload!=="object"||Array.isArray(payload))))throw new Error("Operação não habilitada na prévia.");
             let data:any;
-            if((table==="books"||table==="publications")&&operation==="upsert"&&filters.size===0&&uPattern.test(payload.id||"")&&await isEditor()){
+            if(serafinaEnabled&&table==="serafina_chats"&&operation==="upsert"&&filters.size===0&&payload.user_id===currentIdentity?.uid&&Array.isArray(payload.messages)){
+              data=await write("me/serafina","PUT",{messages:payload.messages});
+            }else if((table==="books"||table==="publications")&&operation==="upsert"&&filters.size===0&&uPattern.test(payload.id||"")&&await isEditor()){
               data=await write("admin/"+table+"/"+encoded(payload.id),"PUT",payload);
             }else if((table==="books"||table==="publications"||table==="book_readers")&&operation==="delete"&&filters.size===1&&uPattern.test(String(filters.get(table==="book_readers"?"book_id":"id")||""))&&await isEditor()){
               data=await write("admin/"+(table==="book_readers"?"readers":table)+"/"+encoded(String(filters.get(table==="book_readers"?"book_id":"id"))),"DELETE");
@@ -187,7 +189,8 @@ export function createMigrationClient(configText: string, origin=window.location
             const valid=(column:string)=>uPattern.test(id(column));
             let data:any;
             const editor=await isEditor();
-            if(table==="books"&&filters.size===0) data=editor?await adminGet("books"):await get("catalog/books");
+            if(serafinaEnabled&&table==="serafina_chats"&&filters.size===1&&current&&id("user_id")===currentIdentity?.uid&&columns==="messages") data=await get("me/serafina",await current.getIdToken());
+            else if(table==="books"&&filters.size===0) data=editor?await adminGet("books"):await get("catalog/books");
             else if(table==="books"&&filters.size===1&&valid("id")&&editor)data=await adminGet("books/"+encoded(id("id")));
             else if(table==="publications"&&filters.size===0&&columns!=="*") data=editor?await adminGet("publications"):await get("catalog/publications");
             else if(table==="publications"&&filters.size===1&&valid("id"))data=editor?await adminGet("publications/"+encoded(id("id"))):await get("catalog/publications/"+encoded(id("id")));

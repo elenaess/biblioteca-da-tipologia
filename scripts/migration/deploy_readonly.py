@@ -149,6 +149,30 @@ def discord_config():
     return data
 
 
+def serafina_config():
+    """Optional provider keys: only use existing free-tier credentials."""
+    name = PRIVATE / "serafina-secrets.json"
+    fields = ("GROQ_API_KEY", "GEMINI_API_KEY", "FISH_API_KEY", "TAVILY_API_KEY")
+    if name.is_file():
+        raw = json.loads(name.read_text())
+    else:
+        print("Configuração opcional dos provedores externos. Use somente chaves de planos gratuitos.")
+        print("A entrada é visível localmente. Não compartilhe a saída desta etapa.")
+        raw = {}
+        for field in fields:
+            value = os.environ.get(field) or input(field + " (Enter para pular): ").strip()
+            if value:
+                raw[field] = value
+    if not isinstance(raw, dict) or any(k not in fields or not isinstance(v, str) or not re.fullmatch(r"[^\s]{10,512}", v) for k,v in raw.items()):
+        raise ValueError("Configuração dos provedores inválida. Não envie chaves.")
+    if not raw:
+        raise ValueError("Nenhuma chave externa informada; use apenas --enable-serafina.")
+    if not name.is_file():
+        name.write_text(json.dumps(raw))
+        name.chmod(0o600)
+    return raw
+
+
 def request(url, method="GET", headers=None, data=None):
     return urlopen(Request(url, data=data, method=method, headers={"User-Agent": "BibliotecaMigrationVerifier/1.1", **(headers or {})}), timeout=45)
 
@@ -158,7 +182,7 @@ def get_json(url):
         return json.load(response)
 
 
-def smoke(origin, expected_mode=None, expected_auth=None):
+def smoke(origin, expected_mode=None, expected_auth=None, expected_serafina=None):
     global ACTIVE_STEP
     ACTIVE_STEP = "API D1 — /v1/health"
     print("Verificando:", ACTIVE_STEP, flush=True)
@@ -288,16 +312,32 @@ def smoke(origin, expected_mode=None, expected_auth=None):
             else:
                 raise ValueError("OAuth aceitou concessão ausente.")
         print("Autenticação: cadastro exige Firebase válido; Discord " + ("habilitado, teste real pendente" if expected_auth else "aguarda credenciais") + ".", flush=True)
+    if expected_serafina is not None:
+        ACTIVE_STEP = "Serafina — binding AI"
+        if get_json(origin + "/v1/serafina/status") != {"enabled": True, "ai": True, "external": expected_serafina}:
+            raise ValueError("Binding ou configuração da Serafina indisponível.")
+        for route, method, data in (("/v1/me/serafina", "GET", None),
+                                    ("/v1/me/serafina", "PUT", b'{"messages":[]}'),
+                                    ("/api/morgana", "POST", b'{"messages":[{"role":"user","content":"test"}]}')):
+            ACTIVE_STEP = "Serafina — proteção anônima de " + route + " " + method
+            try:
+                request(origin + route, method, {"Origin": origin, "Content-Type": "application/json"}, data)
+            except HTTPError as error:
+                if error.code != 401:
+                    raise
+            else:
+                raise ValueError("Serafina permitiu acesso anônimo.")
+        print("Serafina: binding AI presente; histórico e inferência protegidos. Teste real de conversa pendente.", flush=True)
     print("Modo do Worker:", health["status"], flush=True)
 
 
-def verify(origin, expected_mode=None, expected_auth=None):
+def verify(origin, expected_mode=None, expected_auth=None, expected_serafina=None):
     global ACTIVE_STEP
     ACTIVE_STEP = "verificação remota"
     print("Endereço da prévia:", origin, flush=True)
     for attempt in range(3):
         try:
-            smoke(origin, expected_mode, expected_auth)
+            smoke(origin, expected_mode, expected_auth, expected_serafina)
             break
         except (URLError, TimeoutError) as error:
             if attempt == 2 or (isinstance(error, HTTPError) and error.code not in (408, 429, 500, 502, 503, 504)):
@@ -312,7 +352,11 @@ def verify(origin, expected_mode=None, expected_auth=None):
             print("Teste o Discord com uma conta já migrada e confirme perfil e permissões.")
         else:
             print("Discord aguarda a configuração local do OAuth.")
-        print("Serafina, pagamentos e APK pendentes. Nenhum deploy oficial.")
+        if expected_serafina is not None:
+            print("Serafina: entre com uma conta migrada, teste conversa e histórico. Evite relatos íntimos durante a prévia.")
+            print("Pagamentos e APK pendentes. Nenhum deploy oficial.")
+        else:
+            print("Serafina, pagamentos e APK pendentes. Nenhum deploy oficial.")
     else:
         print("Depois teste o Login Google com uma conta já migrada. Não use contas novas na prévia.")
         print("Discord, Serafina, pagamentos e APK pendentes. Nenhum deploy oficial.")
@@ -330,18 +374,22 @@ def main():
     parser.add_argument("--enable-admin", action="store_true", help="Habilita administração, Comunidade e conta no ambiente isolado.")
     parser.add_argument("--enable-auth", action="store_true", help="Habilita cadastro Google preservando identidades antigas.")
     parser.add_argument("--enable-discord", action="store_true", help="Habilita Discord OAuth e cadastro no Worker dedicado; requer credenciais locais.")
+    parser.add_argument("--enable-serafina", action="store_true", help="Habilita a Serafina com histórico privado no D1 e Workers AI.")
+    parser.add_argument("--serafina-external", action="store_true", help="Opcional: também habilita chaves locais dos provedores externos gratuitos.")
     parser.add_argument("--reuse-deps", action="store_true", help="Reaproveita node_modules do mesmo worktree, se instalado.")
 
     args = parser.parse_args()
     if args.verify_only:
-        if args.enable_member_writes or args.enable_community or args.enable_admin or args.enable_auth or args.enable_discord or args.reuse_deps:
+        if args.enable_member_writes or args.enable_community or args.enable_admin or args.enable_auth or args.enable_discord or args.enable_serafina or args.serafina_external or args.reuse_deps:
             parser.error("--verify-only não compila nem altera o modo do Worker")
         ACTIVE_STEP = "localizar endereço do Worker"
         verify(find_origin(args.url))
         return
     if args.url:
         parser.error("--url só pode ser usado com --verify-only")
-    if args.enable_discord:
+    if args.serafina_external and not args.enable_serafina:
+        parser.error("--serafina-external requer --enable-serafina")
+    if args.enable_discord or args.enable_serafina:
         args.enable_auth = True
     if args.enable_auth:
         args.enable_admin = True
@@ -362,12 +410,18 @@ def main():
         redirect_uri = find_origin() + "/v1/auth/discord/callback"
         print("URI de redirecionamento a registrar no Discord:", redirect_uri, flush=True)
         discord = discord_config()
+    serafina_secrets = {}
+    if args.serafina_external:
+        ACTIVE_STEP = "configuração local da Serafina"
+        PRIVATE.mkdir(mode=0o700, exist_ok=True)
+        serafina_secrets = serafina_config()
     env = dict(os.environ, VITE_MIGRATION_READONLY="1",
                VITE_MIGRATION_MEMBER_WRITES="1" if args.enable_member_writes else "0",
                VITE_MIGRATION_COMMUNITY="1" if args.enable_community else "0",
                VITE_MIGRATION_ADMIN="1" if args.enable_admin else "0",
                VITE_MIGRATION_AUTH="1" if args.enable_auth else "0",
                VITE_MIGRATION_DISCORD="1" if args.enable_discord else "0",
+               VITE_MIGRATION_SERAFINA="1" if args.enable_serafina else "0",
                VITE_FIREBASE_CONFIG=json.dumps(config, separators=(",", ":")),
                WRANGLER_SEND_METRICS="false")
     ACTIVE_STEP = "compilação"
@@ -395,6 +449,11 @@ def main():
     }
     wrangler["vars"]["MIGRATION_AUTH_EXTENDED"] = "true" if args.enable_auth else "false"
     wrangler["vars"]["MIGRATION_DISCORD"] = "true" if args.enable_discord else "false"
+    wrangler["vars"]["MIGRATION_SERAFINA"] = "true" if args.enable_serafina else "false"
+    wrangler["vars"]["MIGRATION_SERAFINA_EXTERNAL"] = "true" if args.serafina_external else "false"
+    if args.enable_serafina:
+        wrangler["ai"] = {"binding": "AI"}
+        wrangler["assets"]["run_worker_first"].append("/api/morgana")
     if discord:
         wrangler["vars"].update(MIGRATION_DISCORD_CLIENT_ID=discord["client_id"], MIGRATION_DISCORD_REDIRECT_URI=redirect_uri)
     with tempfile.NamedTemporaryFile(mode="w", suffix=".json", prefix="wrangler-preview-",
@@ -413,6 +472,11 @@ def main():
                 subprocess.run(["npx", "--yes", "wrangler", "d1", "execute", STAGE, "--remote", "--yes",
                                 "--config", cfg.name, "--file", str(ROOT / "scripts/migration/auth-stage.sql")],
                                cwd=ROOT, env=env, check=True)
+            if args.enable_serafina:
+                ACTIVE_STEP = "histórico privado e limite de uso da Serafina no D1 dedicado"
+                subprocess.run(["npx", "--yes", "wrangler", "d1", "execute", STAGE, "--remote", "--yes",
+                                "--config", cfg.name, "--file", str(ROOT / "scripts/migration/serafina-stage.sql")],
+                               cwd=ROOT, env=env, check=True)
             PRIVATE.mkdir(mode=0o700, exist_ok=True)
             secret_path = PRIVATE / "migration-asset-secret.txt"
             if not secret_path.exists():
@@ -426,11 +490,12 @@ def main():
                 if discord:
                     secret_values.update(MIGRATION_DISCORD_CLIENT_SECRET=discord["client_secret"],
                                          MIGRATION_FIREBASE_SIGNER=json.dumps(discord["signer"], separators=(",", ":")))
+                secret_values.update(serafina_secrets)
                 json.dump(secret_values, secret_file)
                 secret_file.flush()
                 result = subprocess.run(command + ["--secrets-file", secret_file.name], cwd=ROOT, env=env,
                                         text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-                if discord:
+                if discord or serafina_secrets:
                     # Wrangler or an error trace could expose an object fragment. Suppress all
                     # captured deploy output when private signer credentials were supplied.
                     print("Wrangler deploy:", "concluído" if result.returncode == 0 else "falhou", flush=True)
@@ -451,7 +516,7 @@ def main():
     PRIVATE.mkdir(mode=0o700, exist_ok=True)
     (PRIVATE / "migration-preview-origin.txt").write_text(origin + "\n")
     print("[3/4] Verificando dados e arquivos no endereço da prévia...", flush=True)
-    verify(origin, "admin" if args.enable_admin else "community" if args.enable_community else "member-writes" if args.enable_member_writes else "read-only", args.enable_discord if args.enable_auth else None)
+    verify(origin, "admin" if args.enable_admin else "community" if args.enable_community else "member-writes" if args.enable_member_writes else "read-only", args.enable_discord if args.enable_auth else None, args.serafina_external if args.enable_serafina else None)
 
 
 if __name__ == "__main__":

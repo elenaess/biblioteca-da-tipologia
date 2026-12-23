@@ -23,7 +23,7 @@ import {
   ShieldCheck,
 Heart,
 } from "lucide-react";
-import { LibraryProvider, useLibrary, migrationPreview, migrationMemberWrites, migrationCommunity, migrationAdmin } from "./context";
+import { LibraryProvider, useLibrary, migrationPreview, migrationMemberWrites, migrationCommunity, migrationAdmin, migrationSerafina } from "./context";
 import { canManage } from "../../../packages/domain/src";
 import { useLocale } from "./i18n/LocaleContext";
 
@@ -87,7 +87,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
           <ShellLink direct={direct} nav to="/apoiar"><Heart size={20} /><span>{t("nav.support")}</span></ShellLink>
         </nav>
       </aside>
-      {!migrationPreview && !legalDocument && location.pathname === "/" && <SerafinaVisit/>}
+      {(!migrationPreview || migrationSerafina) && !legalDocument && location.pathname === "/" && <SerafinaVisit/>}
       <div className="main-shell">
         <header className="site-header">
           <ShellLink direct={direct} className="header-brand" to="/" label={t("nav.library")}>
@@ -121,7 +121,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
         <main id="main" tabIndex={-1} key={location.pathname} className="route-content">
           <Suspense fallback={<div className="empty">{t("common.loading")}</div>}>
             <Routes>
-              <Route path="/serafina" element={migrationPreview ? <MigrationUnavailable/> : <Serafina/>} />
+              <Route path="/serafina" element={migrationPreview && !migrationSerafina ? <MigrationUnavailable/> : <Serafina/>} />
               <Route path="/" element={<Library />} />
               <Route path="/privacidade" element={<LegalPage kind="privacidade"/>} />
               <Route path="/termos" element={<LegalPage kind="termos"/>} />

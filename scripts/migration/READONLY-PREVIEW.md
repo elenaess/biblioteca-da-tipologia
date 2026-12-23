@@ -173,3 +173,37 @@ com uma conta Google migrada. Os testes locais simulam Firebase e Discord e
 não substituem esse teste real. O OAuth usa state associado a cookie HttpOnly,
 uso único e expiração; o código Discord e a credencial Firebase não são
 colocados na URL do frontend. Nenhuma chave de produção do Supabase é alterada.
+
+### Serafina (prévia isolada)
+
+Execute `python3 scripts/migration/deploy_readonly.py --enable-serafina --reuse-deps`.
+O script inclui autenticação, administração, comunidade e as etapas anteriores.
+A migração cria somente as estruturas ausentes, preservando a tabela
+`serafina_chats` e suas linhas caso já estejam no snapshot do D1. A rota
+`/v1/me/serafina` exige a identidade verificada pelo Firebase, deriva o UID
+interno no servidor, e não aceita um UID fornecido pelo cliente. Nem o cargo
+administrativo concede acesso ao histórico de terceiros.
+
+`/api/morgana` reutiliza o mecanismo, persona, referências e idiomas
+existentes, com perfil lido no D1, e não consulta o Supabase na prévia.
+O binding AI do Worker usa o Qwen configurado no projeto. A prévia limita
+o uso a oito solicitações por conta e 40 no total por dia UTC, sem alterar o
+plano da Cloudflare. O limite de neurônios da conta gratuita continua
+aplicável (não contrate nenhum plano pago para testar). A geração de áudio
+remota e a pesquisa web não são ativadas sem as respectivas chaves; a voz
+do navegador continua disponível quando houver voz para o idioma.
+
+Opcionalmente, use `--enable-serafina --serafina-external --reuse-deps` para
+informar, apenas no terminal local, chaves gratuitas já existentes dos
+provedores Groq, Gemini, Fish Audio e Tavily. Cada chave pode ser omitida.
+Não compartilhe as chaves. O arquivo privado de configuração é
+`~/.biblioteca-migration-private/serafina-secrets.json` (0600). A opção
+adicional configura somente os provedores explicitamente informados, e não
+ativa assinatura de serviço pago. Verifique as cotas de cada provedor.
+Para manter Discord habilitado, inclua também `--enable-discord` quando já
+estiver configurado. A prévia não deve receber relatos íntimos de teste.
+
+Validação: entre com uma conta migrada e acesse a Serafina. Envie uma
+mensagem de teste inofensiva, recarregue a página e confira o histórico;
+teste a leitura de voz disponível. A verificação automatizada confirma
+binding e bloqueios anônimos, não garante disponibilidade do modelo remoto.

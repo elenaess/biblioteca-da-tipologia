@@ -1,4 +1,4 @@
-import references from "./referencias-serafina.json";
+import references from "./referencias-serafina.json" with { type: "json" };
 
 function normalize(value) {
   return String(value ?? "")

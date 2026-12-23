@@ -1,4 +1,4 @@
-import references from "./referencias-serafina.json";
+import references from "./referencias-serafina.json" with { type: "json" };
 
 const cache = new Map();
 const limits = new Map();
