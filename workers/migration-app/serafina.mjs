@@ -59,22 +59,29 @@ export function createSerafinaHandler(auth=verifiedUid,infer=defaultInfer){
     const uid=await auth(request,env);
     if(!uid)return json({error:"Entre na Biblioteca para conversar com Serafina."},401);
     if(history&&request.method==="GET"){
-      const row=await one(env,"SELECT messages FROM serafina_chats WHERE user_id=?",uid);
+      const row=await one(env,"SELECT messages,updated_at FROM serafina_chats WHERE user_id=?",uid);
       if(!row)return json(null);
       const messages=JSON.parse(row.messages);
       if(!validMessages(messages,100))return json({error:"Histórico indisponível."},503);
-      return json({messages});
+      return json({messages,updated_at:row.updated_at});
     }
     const {body,error}=await limitedBody(request,history?151000:300000);
     if(error)return json({error:"Mensagem ou histórico inválido."},error);
     if(!body||typeof body!=="object"||Array.isArray(body))return json({error:"Dados inválidos."},400);
     if(history){
       // Never accept user_id, role, timestamp or any other client-selected field.
-      if(Object.keys(body).length!==1||!validMessages(body.messages,100))return json({error:"Histórico inválido."},400);
+      if(Object.keys(body).some(k=>!["messages","expectedUpdatedAt"].includes(k))||!validMessages(body.messages,100)||("expectedUpdatedAt" in body && body.expectedUpdatedAt!==null && (typeof body.expectedUpdatedAt!=="string"||body.expectedUpdatedAt.length>40)))return json({error:"Histórico inválido."},400);
       const serialized=JSON.stringify(body.messages);
       if(textSize(serialized)>150000)return json({error:"Histórico longo demais."},413);
-      await statement(env,"INSERT INTO serafina_chats(user_id,messages,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET messages=excluded.messages,updated_at=excluded.updated_at",uid,serialized,new Date().toISOString()).run();
-      return json({saved:true});
+      const previous=await one(env,"SELECT updated_at FROM serafina_chats WHERE user_id=?",uid);
+      const stamp=new Date(Math.max(Date.now(),(Date.parse(previous?.updated_at)||0)+1)).toISOString();
+      let saved;
+      if("expectedUpdatedAt" in body){
+        if(body.expectedUpdatedAt===null)saved=await one(env,"INSERT INTO serafina_chats(user_id,messages,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO NOTHING RETURNING updated_at",uid,serialized,stamp);
+        else saved=await one(env,"UPDATE serafina_chats SET messages=?,updated_at=? WHERE user_id=? AND updated_at=? RETURNING updated_at",serialized,stamp,uid,body.expectedUpdatedAt);
+      }else saved=await one(env,"INSERT INTO serafina_chats(user_id,messages,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET messages=excluded.messages,updated_at=excluded.updated_at RETURNING updated_at",uid,serialized,stamp);
+      if(!saved)return json({error:"Histórico alterado em outro dispositivo."},409);
+      return json({saved:true,updated_at:saved.updated_at});
     }
     if(Object.keys(body).some(k=>!["messages","locale","speak"].includes(k))||
       !validMessages(body.messages,21)||!body.messages.length||body.messages.at(-1).role!=="user"||

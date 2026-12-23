@@ -28,6 +28,7 @@ export const migrationMemberWrites = migrationPreview && import.meta.env.VITE_MI
 export const migrationCommunity = migrationMemberWrites && import.meta.env.VITE_MIGRATION_COMMUNITY === "1";
 export const migrationAdmin = migrationCommunity && import.meta.env.VITE_MIGRATION_ADMIN === "1";
 export const migrationAuth = migrationAdmin && import.meta.env.VITE_MIGRATION_AUTH === "1";
+export const migrationMobile = migrationAuth && import.meta.env.VITE_MIGRATION_MOBILE === "1";
 export const migrationDiscord = migrationAuth && import.meta.env.VITE_MIGRATION_DISCORD === "1";
 export const migrationSerafina = migrationAuth && import.meta.env.VITE_MIGRATION_SERAFINA === "1";
 export const migrationPayments = migrationSerafina && import.meta.env.VITE_MIGRATION_PAYMENTS === "1";

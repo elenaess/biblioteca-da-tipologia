@@ -37,13 +37,15 @@ export async function verifiedFirebase(request,env,fetcher=fetch) {
   // A revoked session must not regain access after refreshing an old credential.
   if(user.validSince&&claims.auth_time<Number(user.validSince))return null;
   const firebaseUid=claims.sub;
-  if(claims.firebase?.sign_in_provider==='google.com'){
+  const googleMobile=env.MIGRATION_MOBILE==="true"&&claims.firebase?.sign_in_provider==="custom"&&claims.bdt_provider==="google"&&claims.bdt_mobile===true;
+  if(claims.firebase?.sign_in_provider==='google.com'||googleMobile){
     const info=user.providerUserInfo?.filter(p=>p.providerId==='google.com')||[];
     if(info.length!==1)return null;
     const subject=String(info[0].rawId||info[0].federatedId||'').replace(/^https:\/\/accounts\.google\.com\//,'');
-    if(!/^\d{10,32}$/.test(subject)||!Array.isArray(claims.firebase?.identities?.['google.com'])||
-      !claims.firebase.identities['google.com'].includes(subject))return null;
-    return {firebaseUid,provider:'google',subject,name:user.displayName,avatar:user.photoUrl};
+    if(!/^\d{10,32}$/.test(subject))return null;
+    if(googleMobile?claims.bdt_google_subject!==subject:
+      (!Array.isArray(claims.firebase?.identities?.['google.com'])||!claims.firebase.identities['google.com'].includes(subject)))return null;
+    return {firebaseUid,provider:'google',subject,name:user.displayName,avatar:user.photoUrl,...(googleMobile?{mobile:true}:{})};
   }
   if(env.MIGRATION_DISCORD==='true'&&claims.firebase?.sign_in_provider==='custom'&&claims.bdt_provider==='discord'&&
       uuid.test(firebaseUid)&&typeof claims.bdt_discord_subject==='string'&&/^\d{15,24}$/.test(claims.bdt_discord_subject)){

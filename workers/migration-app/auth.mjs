@@ -40,6 +40,7 @@ async function registerGoogle(request,env,fetcher){
   if(!identity||identity.provider!=="google")return unauthorized();
   const existing=await resolveFirebase(identity,env);
   if(existing)return res(existing);
+  if(identity.mobile)return unauthorized();
   // No linking by email or replacing a migrated account's Firebase UID.
   if(await one(env,"SELECT user_id FROM auth_identities WHERE provider='google' AND subject=?",identity.subject)||
      await one(env,"SELECT id FROM auth_users WHERE id=?",identity.firebaseUid)||
@@ -64,9 +65,9 @@ function signerConfig(env){
     typeof s.private_key!=="string"||!s.private_key.startsWith("-----BEGIN PRIVATE KEY-----"))throw new Error("Signer unavailable");
   return s;
 }
-export async function customToken(env,uid,subject){
+export async function customToken(env,uid,subject,provider="discord",mobile=false){
   const s=signerConfig(env),iat=now(),header={alg:"RS256",typ:"JWT",...(s.private_key_id?{kid:s.private_key_id}:{})};
-  const payload={iss:s.client_email,sub:s.client_email,aud:"https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",iat,exp:iat+300,uid,claims:{bdt_provider:"discord",bdt_discord_subject:subject}};
+  const payload={iss:s.client_email,sub:s.client_email,aud:"https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",iat,exp:iat+300,uid,claims:provider==="google"?{bdt_provider:"google",bdt_google_subject:subject,bdt_mobile:true}:{bdt_provider:"discord",bdt_discord_subject:subject,...(mobile?{bdt_mobile:true}:{})}};
   const toPart=x=>b64(encoder.encode(JSON.stringify(x)));
   const data=toPart(header)+"."+toPart(payload);
   const keyBytes=Uint8Array.from(atob(s.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"")),c=>c.charCodeAt(0));

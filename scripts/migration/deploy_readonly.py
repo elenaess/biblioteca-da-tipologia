@@ -200,7 +200,7 @@ def get_json(url):
         return json.load(response)
 
 
-def smoke(origin, expected_mode=None, expected_auth=None, expected_serafina=None, expected_payments=False):
+def smoke(origin, expected_mode=None, expected_auth=None, expected_serafina=None, expected_payments=False, expected_mobile=False):
     global ACTIVE_STEP
     ACTIVE_STEP = "API D1 — /v1/health"
     print("Verificando:", ACTIVE_STEP, flush=True)
@@ -361,16 +361,28 @@ def smoke(origin, expected_mode=None, expected_auth=None, expected_serafina=None
         else:
             raise ValueError("Pagamento de teste aceitou usuário anônimo.")
         print("Stripe: modo de teste e autenticação verificados; nenhum pagamento criado pelo verificador.", flush=True)
+    if expected_mobile:
+        ACTIVE_STEP = "APK — login e proteção da autorização"
+        if get_json(origin + "/v1/auth/mobile/status") != {"enabled": True, "redirectUri": "bibliotecadatipologia-migration://auth/callback"}:
+            raise ValueError("Login móvel indisponível.")
+        try:
+            request(origin + "/v1/auth/mobile/authorize", "POST", {"Origin":origin,"Content-Type":"application/json"}, b'{"flow":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}')
+        except HTTPError as error:
+            if error.code != 401:
+                raise
+        else:
+            raise ValueError("Login móvel aceitou autorização anônima.")
+        print("APK: endpoint de autenticação protegido; teste no aparelho pendente.", flush=True)
     print("Modo do Worker:", health["status"], flush=True)
 
 
-def verify(origin, expected_mode=None, expected_auth=None, expected_serafina=None, expected_payments=False):
+def verify(origin, expected_mode=None, expected_auth=None, expected_serafina=None, expected_payments=False, expected_mobile=False):
     global ACTIVE_STEP
     ACTIVE_STEP = "verificação remota"
     print("Endereço da prévia:", origin, flush=True)
     for attempt in range(3):
         try:
-            smoke(origin, expected_mode, expected_auth, expected_serafina, expected_payments)
+            smoke(origin, expected_mode, expected_auth, expected_serafina, expected_payments, expected_mobile)
             break
         except (URLError, TimeoutError) as error:
             if attempt == 2 or (isinstance(error, HTTPError) and error.code not in (408, 429, 500, 502, 503, 504)):
@@ -412,18 +424,22 @@ def main():
     parser.add_argument("--enable-discord", action="store_true", help="Habilita Discord OAuth e cadastro no Worker dedicado; requer credenciais locais.")
     parser.add_argument("--enable-serafina", action="store_true", help="Habilita a Serafina com histórico privado no D1 e Workers AI.")
     parser.add_argument("--serafina-external", action="store_true", help="Opcional: também habilita chaves locais dos provedores externos gratuitos.")
+    parser.add_argument("--enable-mobile", action="store_true", help="Habilita login do APK na prévia; requer Discord/configuração Firebase local.")
     parser.add_argument("--enable-payments", action="store_true", help="Integra somente Stripe em modo de teste; requer chaves de teste locais.")
     parser.add_argument("--reuse-deps", action="store_true", help="Reaproveita node_modules do mesmo worktree, se instalado.")
 
     args = parser.parse_args()
     if args.verify_only:
-        if args.enable_member_writes or args.enable_community or args.enable_admin or args.enable_auth or args.enable_discord or args.enable_serafina or args.serafina_external or args.enable_payments or args.reuse_deps:
+        if args.enable_member_writes or args.enable_community or args.enable_admin or args.enable_auth or args.enable_discord or args.enable_serafina or args.serafina_external or args.enable_payments or args.enable_mobile or args.reuse_deps:
             parser.error("--verify-only não compila nem altera o modo do Worker")
         ACTIVE_STEP = "localizar endereço do Worker"
         verify(find_origin(args.url))
         return
     if args.url:
         parser.error("--url só pode ser usado com --verify-only")
+    if args.enable_mobile:
+        args.enable_discord = True
+        args.enable_serafina = True
     if args.enable_payments:
         args.enable_serafina = True
     if args.serafina_external and not args.enable_serafina:
@@ -466,6 +482,7 @@ def main():
                VITE_MIGRATION_AUTH="1" if args.enable_auth else "0",
                VITE_MIGRATION_DISCORD="1" if args.enable_discord else "0",
                VITE_MIGRATION_SERAFINA="1" if args.enable_serafina else "0",
+               VITE_MIGRATION_MOBILE="1" if args.enable_mobile else "0",
                VITE_MIGRATION_PAYMENTS="1" if args.enable_payments else "0",
                VITE_STRIPE_PUBLISHABLE_KEY=stripe["publishable"] if stripe else "",
                VITE_FIREBASE_CONFIG=json.dumps(config, separators=(",", ":")),
@@ -495,6 +512,8 @@ def main():
     }
     wrangler["vars"]["MIGRATION_AUTH_EXTENDED"] = "true" if args.enable_auth else "false"
     wrangler["vars"]["MIGRATION_DISCORD"] = "true" if args.enable_discord else "false"
+    wrangler["vars"]["MIGRATION_MOBILE"] = "true" if args.enable_mobile else "false"
+    wrangler["vars"]["MIGRATION_MOBILE_REDIRECT_URI"] = "bibliotecadatipologia-migration://auth/callback"
     wrangler["vars"]["MIGRATION_PAYMENTS"] = "true" if args.enable_payments else "false"
     wrangler["vars"]["MIGRATION_SERAFINA"] = "true" if args.enable_serafina else "false"
     wrangler["vars"]["MIGRATION_SERAFINA_EXTERNAL"] = "true" if args.serafina_external else "false"
@@ -523,6 +542,11 @@ def main():
                 ACTIVE_STEP = "histórico privado e limite de uso da Serafina no D1 dedicado"
                 subprocess.run(["npx", "--yes", "wrangler", "d1", "execute", STAGE, "--remote", "--yes",
                                 "--config", cfg.name, "--file", str(ROOT / "scripts/migration/serafina-stage.sql")],
+                               cwd=ROOT, env=env, check=True)
+            if args.enable_mobile:
+                ACTIVE_STEP = "autorização móvel temporária no D1 dedicado"
+                subprocess.run(["npx", "--yes", "wrangler", "d1", "execute", STAGE, "--remote", "--yes",
+                                "--config", cfg.name, "--file", str(ROOT / "scripts/migration/mobile-stage.sql")],
                                cwd=ROOT, env=env, check=True)
             if args.enable_payments:
                 ACTIVE_STEP = "limite de uso do Stripe de teste no D1 dedicado"
@@ -570,7 +594,7 @@ def main():
     PRIVATE.mkdir(mode=0o700, exist_ok=True)
     (PRIVATE / "migration-preview-origin.txt").write_text(origin + "\n")
     print("[3/4] Verificando dados e arquivos no endereço da prévia...", flush=True)
-    verify(origin, "admin" if args.enable_admin else "community" if args.enable_community else "member-writes" if args.enable_member_writes else "read-only", args.enable_discord if args.enable_auth else None, args.serafina_external if args.enable_serafina else None, args.enable_payments)
+    verify(origin, "admin" if args.enable_admin else "community" if args.enable_community else "member-writes" if args.enable_member_writes else "read-only", args.enable_discord if args.enable_auth else None, args.serafina_external if args.enable_serafina else None, args.enable_payments, args.enable_mobile)
 
 
 if __name__ == "__main__":

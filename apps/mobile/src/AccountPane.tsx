@@ -1,13 +1,8 @@
 import React from "react";
-import {
-  ActivityIndicator,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "./Typography";
+import { palette, typography } from "./theme";
+import {Profile} from "./PsiuStyles";
 import AppIcon from "./AppIcon";
 import type { User } from "@supabase/supabase-js";
 import {
@@ -21,6 +16,8 @@ import {
 import GoogleMark from "./GoogleMark";
 import LocaleFlag from "./i18n/LocaleFlag";
 import { MotionPressable as Pressable } from "./Motion";
+import { useCommunityCopy } from "./community/copy";
+import type { PublicProfile } from "./community/api";
 
 type Translate = (key: TranslationKey, params?: TranslationParams) => string;
 
@@ -39,8 +36,12 @@ type Props = {
   onChangePhoto: () => void;
   onSaveProfile: () => void | Promise<void>;
   onLogin: () => void;
+  onDiscordLogin: () => void;
+  onOpenWeb: (route: string) => void;
   onOpenAdmin: () => void;
   onLogout: () => void;
+  publicProfile: PublicProfile|null;
+  onOpenPublicProfile: ()=>void;
 };
 
 export default function AccountPane({
@@ -58,9 +59,14 @@ export default function AccountPane({
   onChangePhoto,
   onSaveProfile,
   onLogin,
+  onDiscordLogin,
+  onOpenWeb,
   onOpenAdmin,
   onLogout,
+  publicProfile,
+  onOpenPublicProfile,
 }: Props) {
+  const c=useCommunityCopy();
   const roleLabel =
     role === "owner"
       ? t("account.owner")
@@ -70,10 +76,8 @@ export default function AccountPane({
 
   return (
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      <Text style={s.eyebrow}>{t("account.eyebrow")}</Text>
-      <Text style={s.heading}>{user ? t("account.title") : t("account.guestTitle")}</Text>
 
-      <View style={s.profileCard}>
+      <View style={[Profile.profileCard,{backgroundColor:user?"#684837":palette.surface}]}>
         {user ? (
           <>
             <View style={s.avatarWrap}>
@@ -89,7 +93,7 @@ export default function AccountPane({
                 accessibilityLabel={t("account.changePhoto")}
                 disabled={uploadingPhoto}
                 onPress={onChangePhoto}
-                style={s.photoEdit}
+                style={[s.photoEdit,Profile.avatarEditInner,{flex:0}]}
               >
                 {uploadingPhoto ? (
                   <ActivityIndicator size="small" color="#fff8ed" />
@@ -99,11 +103,11 @@ export default function AccountPane({
               </Pressable>
             </View>
 
-            <Text style={s.name}>{displayName || t("common.reader")}</Text>
-            <Text style={s.roleBadge}>{roleLabel}</Text>
-            <Text style={s.email}>{user.email}</Text>
+            <Text style={Profile.name}>{displayName || t("common.reader")}</Text>
+            <Text style={[s.roleBadge,{marginTop:6,backgroundColor:"#ffffff20",color:"#fffaf3",fontSize:10}]}>{roleLabel}</Text>
+            <Text style={[Profile.handle,{marginBottom:17}]}>{user.email}</Text>
 
-            <View style={s.nameEditor}>
+            <View style={[s.nameEditor,{marginBottom:0,borderWidth:0,borderRadius:13,minHeight:44}]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t("account.saveName")}
@@ -122,20 +126,11 @@ export default function AccountPane({
                 style={s.nameInput}
                 placeholder={t("account.displayName")}
                 placeholderTextColor="#9b8e7f"
+                selectionColor="#bd967c"
+                cursorColor="#914732"
               />
             </View>
 
-            {canManage(role) ? (
-              <Pressable style={s.adminButton} onPress={onOpenAdmin}>
-                <AppIcon name="shield-checkmark-outline" size={19} color="#fff8ed" />
-                <Text style={s.adminText}>{t("account.openAdmin")}</Text>
-              </Pressable>
-            ) : null}
-
-            <Pressable onPress={onLogout} style={s.logoutButton}>
-              <AppIcon name="log-out-outline" size={19} color="#914732" />
-              <Text style={s.logoutText}>{t("account.logout")}</Text>
-            </Pressable>
           </>
         ) : (
           <>
@@ -148,11 +143,31 @@ export default function AccountPane({
               <GoogleMark />
               <Text style={s.googleText}>{t("account.continueGoogle")}</Text>
             </Pressable>
+            <Pressable style={[s.googleButton,{marginTop:10}]} onPress={onDiscordLogin}>
+              <AppIcon name="discord" color="#5865F2" size={21}/>
+              <Text style={s.googleText}>{locale==="pt"?"Continuar com Discord":locale==="es"?"Continuar con Discord":"Continue with Discord"}</Text>
+            </Pressable>
+            <View style={{flexDirection:"row",flexWrap:"wrap",justifyContent:"center",gap:14,marginTop:16}}>
+              <Pressable onPress={() => onOpenWeb("termos")}><Text style={s.legal}>{locale==="pt"?"Termos de serviço":locale==="es"?"Términos":"Terms of service"}</Text></Pressable>
+              <Pressable onPress={() => onOpenWeb("privacidade")}><Text style={s.legal}>{locale==="pt"?"Política de privacidade":locale==="es"?"Privacidad":"Privacy policy"}</Text></Pressable>
+            </View>
           </>
         )}
       </View>
 
-      <View style={s.languageCard}>
+      {user&&<View style={{gap:6,marginTop:12}}>
+        {publicProfile&&<Pressable style={s.optionRow} accessibilityRole="button" onPress={onOpenPublicProfile}>
+          <View style={Profile.rowIcon}><AppIcon name="person-outline" size={20} color={palette.accent}/></View>
+          <View style={{flex:1,marginLeft:11}}><Text style={[Profile.rowLabel,{flex:0,marginLeft:0}]}>{c("publicProfile")}</Text><Text style={s.publicHandle}>@{publicProfile.username}</Text></View>
+          <AppIcon name="arrow-forward" size={17} color={palette.muted}/>
+        </Pressable>}
+        {canManage(role)&&<Pressable style={s.optionRow} onPress={onOpenAdmin}>
+          <View style={Profile.rowIcon}><AppIcon name="shield-checkmark-outline" size={20} color={palette.accent}/></View>
+          <Text style={Profile.rowLabel}>{t("account.openAdmin")}</Text>
+          <AppIcon name="arrow-forward" size={17} color={palette.muted}/>
+        </Pressable>}
+      </View>}
+      <View style={[s.languageCard,{borderWidth:0,borderRadius:18}]}>
         <Text style={s.languageTitle}>{t("account.language")}</Text>
         <Text style={s.languageHint}>{t("account.languageHint")}</Text>
         <View style={s.languageOptions}>
@@ -174,26 +189,32 @@ export default function AccountPane({
           ))}
         </View>
       </View>
+      {user&&<Pressable style={[s.optionRow,{marginTop:12}]} onPress={onLogout}>
+        <View style={[Profile.rowIcon,{backgroundColor:"#f7e5df"}]}><AppIcon name="log-out-outline" size={19} color={palette.accent}/></View>
+        <Text style={[Profile.rowLabel,{color:palette.accent}]}>{t("account.logout")}</Text>
+      </Pressable>}
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  content: { padding: 20, paddingTop: 28, paddingBottom: 42 },
+  legal:{fontSize:12,color:"#766b60",textDecorationLine:"underline"},
+  optionRow:{...Profile.rowInner,flex:0,minHeight:60,overflow:"hidden"},
+  content: { padding: 14, paddingTop: 0, paddingBottom: 28 },
   eyebrow: { fontSize: 10, color: "#914732", letterSpacing: 2, fontWeight: "700", marginBottom: 12 },
-  heading: { fontFamily: "serif", fontSize: 32, lineHeight: 38, color: "#352c25", marginBottom: 22 },
+  heading: { fontSize: 32, fontWeight:"700", letterSpacing: -0.5, lineHeight: 38, color: "#352c25", marginBottom: 22 },
   profileCard: {
     alignItems: "center",
-    backgroundColor: "#fffaf3",
+    backgroundColor: palette.surface,
     borderWidth: 1,
-    borderColor: "#d9ccba",
+    borderColor: palette.border,
     borderRadius: 12,
-    paddingHorizontal: 20,
-    paddingTop: 24,
-    paddingBottom: 22,
+    paddingHorizontal: 16,
+    paddingTop: 18,
+    paddingBottom: 16,
   },
-  avatarWrap: { width: 104, height: 104, marginBottom: 14 },
-  avatar: { width: 104, height: 104, borderRadius: 52 },
+  avatarWrap: { width: 84, height: 84, marginBottom: 0 },
+  avatar: { width: 84, height: 84, borderRadius: 42 },
   avatarFallback: { backgroundColor: "#eee4d4", alignItems: "center", justifyContent: "center" },
   photoEdit: {
     position: "absolute",
@@ -208,7 +229,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  name: { fontSize: 27, color: "#352c25", marginBottom: 8 },
+  name: { ...typography.title, color: palette.ink, marginBottom: 6, textAlign:"center" },
   roleBadge: {
     backgroundColor: "#e6dccb",
     color: "#67543c",
@@ -221,7 +242,7 @@ const s = StyleSheet.create({
   email: { color: "#766b60", fontSize: 14, lineHeight: 21, textAlign: "center", marginBottom: 20 },
   nameEditor: {
     width: "100%",
-    minHeight: 54,
+    minHeight: 48,
     borderWidth: 1,
     borderColor: "#d3c5b2",
     borderRadius: 8,
@@ -229,7 +250,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     overflow: "hidden",
-    marginBottom: 18,
+    marginBottom: 12,
   },
   confirmName: {
     width: 50,
@@ -239,6 +260,9 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   nameInput: { flex: 1, paddingHorizontal: 14, fontSize: 16, color: "#352c25" },
+  publicProfile:{width:"100%",flexDirection:"row",alignItems:"center",gap:12,borderWidth:1,borderColor:"#d9ccba",borderRadius:8,paddingHorizontal:13,paddingVertical:11,marginBottom:14},
+  publicProfileLabel:{color:"#914732",fontWeight:"700",fontSize:15},
+  publicHandle:{color:"#766b60",fontSize:13,marginTop:2},
   adminButton: {
     width: "100%",
     minHeight: 50,
@@ -274,19 +298,20 @@ const s = StyleSheet.create({
   },
   googleText: { color: "#1f1f1f", fontSize: 14, fontWeight: "500" },
   languageCard: {
-    marginTop: 20,
-    backgroundColor: "#f8f1e7",
+    marginTop: 12,
+    backgroundColor: palette.surface,
     borderWidth: 1,
-    borderColor: "#d9ccba",
+    borderColor: palette.border,
     borderRadius: 12,
     padding: 20,
   },
-  languageTitle: { fontSize: 17, color: "#352c25", fontWeight: "700", textAlign: "center", marginBottom: 5 },
+  languageTitle: { ...typography.section, color: palette.ink, textAlign: "center", marginBottom: 5 },
   languageHint: { color: "#766b60", fontSize: 13, textAlign: "center", lineHeight: 19, marginBottom: 18 },
-  languageOptions: { flexDirection: "row", justifyContent: "space-around", alignItems: "flex-start" },
-  languageOption: { alignItems: "center", gap: 7, minWidth: 78 },
-  flagCircle: { width: 52, height: 52, borderRadius: 26, overflow: "hidden", borderWidth: 1, borderColor: "#cabda9" },
+  languageOptions: { flexDirection: "row", justifyContent: "center", alignItems: "flex-start", width:"100%" },
+  languageOption: { alignItems: "center", gap: 7, minWidth: 0, flex: 1 },
+  flagCircle: { alignItems:"center", justifyContent:"center", width: 52, height: 52, borderRadius: 26, overflow: "hidden", borderWidth: 1, borderColor: "#cabda9" },
   flagCircleActive: { borderWidth: 2, borderColor: "#914732" },
   languageLabel: { fontSize: 12, color: "#766b60", textAlign: "center" },
   languageLabelActive: { color: "#914732", fontWeight: "700" },
 });
+

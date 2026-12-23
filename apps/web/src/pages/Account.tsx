@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { useLibrary, repository, client, migrationPreview, migrationMemberWrites, migrationCommunity, migrationAdmin, migrationDiscord } from "../context";
+import { useLibrary, repository, client, migrationPreview, migrationMemberWrites, migrationCommunity, migrationAdmin, migrationDiscord, migrationMobile } from "../context";
 import { canManage } from "../../../../packages/domain/src";
 import { MAX_AVATAR_BYTES } from "../../../../packages/domain/src/avatar";
 import { useLocale } from "../i18n/LocaleContext";
@@ -34,6 +34,42 @@ export default function Account() {
   const { t, locale } = useLocale();
   const route = useLocation();
   const c = useCommunityCopy();
+  const [mobileRequest, setMobileRequest] = useState<{flow:string;provider:string}|null>(null);
+  const [mobileReturn, setMobileReturn] = useState("");
+  const [mobileBusy, setMobileBusy] = useState(false);
+  const [mobileError, setMobileError] = useState("");
+  useEffect(() => {
+    if (!migrationMobile) return;
+    const q = new URLSearchParams(route.search);
+    const flow = q.get("mobile"), provider = q.get("provider");
+    try {
+      if (flow && /^[a-zA-Z0-9_-]{43}$/.test(flow) && (provider === "google" || provider === "discord")) {
+        const item = {flow,provider}; sessionStorage.setItem("bdt-mobile-flow",JSON.stringify(item)); setMobileRequest(item);
+      } else {
+        const item = JSON.parse(sessionStorage.getItem("bdt-mobile-flow") || "null");
+        if(item && /^[a-zA-Z0-9_-]{43}$/.test(item.flow) && ["google","discord"].includes(item.provider))setMobileRequest(item);
+      }
+    } catch {}
+  },[route.search]);
+  async function authorizeMobile(){
+    if(!mobileRequest||!client||!user||mobileBusy||user.app_metadata.provider!==mobileRequest.provider)return;
+    setMobileBusy(true);setMobileError("");
+    try {
+      const {data:{session}}=await client.auth.getSession();
+      if(!session||session.user.id!==user.id)throw Error();
+      const res=await fetch("/v1/auth/mobile/authorize",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({flow:mobileRequest.flow})});
+      if(!res.ok)throw Error();
+      const {redirectUri}=await res.json();
+      if(!["bibliotecadatipologia://auth/callback?flow=","bibliotecadatipologia-migration://auth/callback?flow="].some(prefix=>redirectUri===prefix+mobileRequest.flow))throw Error();
+      sessionStorage.removeItem("bdt-mobile-flow");setMobileReturn(redirectUri);setMobileRequest(null);
+    } catch {setMobileError("Não foi possível autorizar. Recomece o login pelo aplicativo.");}
+    finally{setMobileBusy(false);}
+  }
+  function cancelMobile(){
+    try{sessionStorage.removeItem("bdt-mobile-flow");}catch{}
+    setMobileRequest(null);setMobileReturn("");setMobileError("");
+    history.replaceState(null,"",location.pathname+"#/conta");
+  }
   const [publicProfile, setPublicProfile] = useState<PublicProfile | null>(null);
   useEffect(() => {
     let active = true;
@@ -111,6 +147,17 @@ export default function Account() {
       <div className="eyebrow">{t("account.eyebrow")}</div>
       <h1>{user ? t("account.title") : t("account.guestTitle")}</h1>
 
+      {migrationMobile && (mobileRequest || mobileReturn) && <section className="account-profile-card">
+        <h2>Entrar no aplicativo</h2>
+        {mobileReturn ? <a className="button primary" href={mobileReturn}>Voltar ao aplicativo</a> : <>
+          <p>Somente autorize se você iniciou este login no aplicativo da Biblioteca.</p>
+          {!user ? <p>Entre com {mobileRequest?.provider === "google" ? "Google" : "Discord"}.</p> :
+            user.app_metadata.provider !== mobileRequest?.provider ? <p>Saia e entre com o provedor escolhido no aplicativo.</p> :
+              <button className="button primary" disabled={mobileBusy} onClick={()=>void authorizeMobile()}>Autorizar esta conta no aplicativo</button>}
+          {mobileError && <p role="alert">{mobileError}</p>}
+        </>}
+        <button className="account-logout-button" onClick={cancelMobile}>Cancelar</button>
+      </section>}
       {user ? (
         <section className="account-profile-card">
           <div className="account-avatar-wrap">
@@ -239,3 +286,4 @@ export default function Account() {
     </div>
   );
 }
+
