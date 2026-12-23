@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { client } from "../context";
+import { client, migrationPreview } from "../context";
 import { useLocale } from "../i18n/LocaleContext";
 import { renderGoogleLoginButton, resolveGoogleWebClientId } from "../google-identity";
 
@@ -19,7 +19,7 @@ export default function GoogleLoginButton({ login, notice, disabled }: {
   const [ready,setReady] = useState(false);
   const [busy,setBusy] = useState(false);
   const [fallback,setFallback] = useState(false);
-  const clientId = resolveGoogleWebClientId(import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID);
+  const clientId = migrationPreview ? "" : resolveGoogleWebClientId(import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID);
   useEffect(() => {
     const node = parent.current;
     const auth = client?.auth;

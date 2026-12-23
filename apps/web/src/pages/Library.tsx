@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Search, ArrowUpRight, SlidersHorizontal, LibraryBig, LayoutGrid, Rows3, Pencil } from "lucide-react";
-import { useLibrary } from "../context";
+import { useLibrary, migrationPreview, migrationAdmin } from "../context";
 import { TOPICS, SCHOOLS, filterBooks, prioritizeBooksByLocale, topicLabelLocalized, canManage } from "../../../../packages/domain/src";
 import { useLocale } from "../i18n/LocaleContext";
 import BookCover from "../components/BookCover";
@@ -48,7 +48,8 @@ export default function Library() {
       <div className="view-switch"><button aria-label={t("library.grid")} aria-pressed={view==="grid"} onClick={()=>setView("grid")}><LayoutGrid size={18}/></button><button aria-label={t("library.list")} aria-pressed={view==="list"} onClick={()=>setView("list")}><Rows3 size={18}/></button></div>
     </div>
     {loading?<div className="empty">{t("library.loading")}</div>:error?<div className="empty" role="alert"><p>{error}</p><button className="button" onClick={reload}>{t("common.retry")}</button></div>:visible.length?<div className={"books "+view}>
-      {visible.map((book)=><div className="book-item" key={book.id}><Link to={"/livro/"+book.id} className="book-card"><BookCover book={book}/><div className="book-info"><span className="book-category">{topicLabelLocalized(book.topics[0], locale)}</span><h3 data-no-i18n>{book.title}</h3><p data-no-i18n>{book.authors.join(", ")||t("common.authorPending")}</p>{book.status==="draft"&&<span className="badge">{t("common.draft")}</span>}</div><ArrowUpRight className="card-arrow" size={18}/></Link>{canManage(role)&&<Link className="edit-pencil" to={"/admin/livro/"+book.id} aria-label={t("common.edit")+" "+book.title} title={t("common.edit")}><Pencil size={17}/></Link>}</div>)}
+      {visible.map((book)=><div className="book-item" key={book.id}><Link to={"/livro/"+book.id} className="book-card"><BookCover book={book}/><div className="book-info"><span className="book-category">{topicLabelLocalized(book.topics[0], locale)}</span><h3 data-no-i18n>{book.title}</h3><p data-no-i18n>{book.authors.join(", ")||t("common.authorPending")}</p>{book.status==="draft"&&<span className="badge">{t("common.draft")}</span>}</div><ArrowUpRight className="card-arrow" size={18}/></Link>{(!migrationPreview||migrationAdmin)&&canManage(role)&&<Link className="edit-pencil" to={"/admin/livro/"+book.id} aria-label={t("common.edit")+" "+book.title} title={t("common.edit")}><Pencil size={17}/></Link>}</div>)}
     </div>:<div className="empty"><SlidersHorizontal size={30}/><h3>{t("library.emptyTitle")}</h3><p>{q?t("library.emptySearch"):t("library.emptyTopic")}</p><button className="button secondary" onClick={()=>{setTopic("");setSchool("");setQ("")}}>{t("library.showAll")}</button></div>}
   </>;
 }
+

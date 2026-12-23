@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import type { User } from "@supabase/supabase-js";
+import { createMigrationClient } from "./migration-client";
 import {
   makeClient,
   Repository,
@@ -22,7 +23,18 @@ import { projectConfig } from "../../../packages/domain/src/project-config";
 import { getGoogleIdToken, resolveGoogleWebClientId } from "./google-identity";
 import { useLocale } from "./i18n/LocaleContext";
 import { restoreCoverCache, warmCoverCache } from "./cover-cache";
-export const client = makeClient(
+export const migrationPreview = import.meta.env.VITE_MIGRATION_READONLY === "1";
+export const migrationMemberWrites = migrationPreview && import.meta.env.VITE_MIGRATION_MEMBER_WRITES === "1";
+export const migrationCommunity = migrationMemberWrites && import.meta.env.VITE_MIGRATION_COMMUNITY === "1";
+export const migrationAdmin = migrationCommunity && import.meta.env.VITE_MIGRATION_ADMIN === "1";
+export const migrationAuth = migrationAdmin && import.meta.env.VITE_MIGRATION_AUTH === "1";
+export const migrationMobile = migrationAuth && import.meta.env.VITE_MIGRATION_MOBILE === "1";
+export const migrationDiscord = migrationAuth && import.meta.env.VITE_MIGRATION_DISCORD === "1";
+export const migrationSerafina = migrationAuth && import.meta.env.VITE_MIGRATION_SERAFINA === "1";
+export const migrationPayments = migrationSerafina && import.meta.env.VITE_MIGRATION_PAYMENTS === "1";
+export const client = migrationPreview
+  ? createMigrationClient(import.meta.env.VITE_FIREBASE_CONFIG || "", window.location.origin, fetch, migrationMemberWrites, migrationCommunity, migrationAdmin, migrationAuth, migrationDiscord, migrationSerafina)
+  : makeClient(
   import.meta.env.VITE_SUPABASE_URL || projectConfig.supabaseUrl,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || projectConfig.supabasePublishableKey,
   {
@@ -150,6 +162,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    if (migrationPreview) {
+      const { error } = await client.auth.signInWithOAuth({provider:"google"});
+      if(error)notice(error.message);
+      return;
+    }
     const googleWebClientId = resolveGoogleWebClientId(
       import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID,
     );

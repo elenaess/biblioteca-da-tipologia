@@ -46,8 +46,11 @@ test("credential rejection does not silently fall back to redirect OAuth", () =>
     /if \(googleCredential\) \{[\s\S]*?signInWithIdToken[\s\S]*?if \(error\) \{[\s\S]*?notice\(locale !== "pt" \? t\("auth\.loginFailed"\) : error\.message\);[\s\S]*?return;[\s\S]*?\}/,
   );
 
-  const idTokenPosition = context.indexOf("signInWithIdToken");
-  const oauthPosition = context.indexOf("signInWithOAuth");
+  const legacyStart = context.indexOf("const googleWebClientId", context.indexOf("async function login()"));
+  assert.ok(legacyStart >= 0);
+  const legacy = context.slice(legacyStart, context.indexOf("async function logout()", legacyStart));
+  const idTokenPosition = legacy.indexOf("signInWithIdToken");
+  const oauthPosition = legacy.indexOf("signInWithOAuth");
   assert.ok(idTokenPosition >= 0);
   assert.ok(oauthPosition > idTokenPosition);
 });
@@ -56,4 +59,14 @@ test("web login still preserves OAuth fallback when GIS itself is unavailable", 
   const context = fs.readFileSync("apps/web/src/context.tsx", "utf8");
   assert.match(context, /signInWithOAuth/);
   assert.match(context, /Google Identity Services unavailable; using OAuth fallback/);
+});
+
+test("Firebase migration uses its own OAuth path, never falls through to legacy Google credentials", () => {
+  const context = fs.readFileSync("apps/web/src/context.tsx", "utf8");
+  const start = context.indexOf("async function login()");
+  const end = context.indexOf("const googleWebClientId", start);
+  assert.ok(start >= 0 && end > start);
+  const migration = context.slice(start, end);
+  assert.match(migration, /if \(migrationPreview\) \{\s*const \{ error \} = await client\.auth\.signInWithOAuth\(\{provider:"google"\}\);\s*if\(error\)notice\(error\.message\);\s*return;\s*\}/);
+  assert.doesNotMatch(migration, /getGoogleIdToken|signInWithIdToken/);
 });

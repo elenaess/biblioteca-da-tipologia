@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { TranslationKey } from "../../../../packages/domain/src";
 import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe, type StripeElementsOptions } from "@stripe/stripe-js";
 import { ArrowUpRight, Coffee, LoaderCircle, CreditCard, QrCode } from "lucide-react";
 import PixPayment from "../components/PixPayment";
 import SupportPaymentForm from "../components/SupportPaymentForm";
+import { Link } from "react-router-dom";
+import { client, migrationPreview, useLibrary } from "../context";
 import { useLocale } from "../i18n/LocaleContext";
 import {
   SUPPORT_AMOUNTS,
@@ -29,6 +31,14 @@ function initialReturnState() {
 }
 
 export default function Support() {
+  const {user} = useLibrary();
+  if (migrationPreview && !user) return <section className="support-page">
+    <div className="support-card"><h1>Pagamentos em teste</h1><p>Entre com uma conta migrada para testar. Não use dados reais de cartão.</p><Link className="button" to="/conta">Entrar na conta</Link></div>
+  </section>;
+  return <SupportCheckout key={migrationPreview ? user?.id : "public"}/>;
+}
+
+function SupportCheckout() {
   const { locale, t } = useLocale();
   const returned = useMemo(initialReturnState, []);
   const [amount, setAmount] = useState<SupportAmount>(returned.amount);
@@ -38,6 +48,7 @@ export default function Support() {
   const [paymentLocked, setPaymentLocked] = useState(Boolean(returned.clientSecret));
   const [error, setError] = useState<TranslationKey | null>(null);
   const [retry, setRetry] = useState(0);
+  const requestId = useRef<string | null>(null);
 
   // Prepare the form automatically, but only after the selection settles.
   // An abandoned request must never replace the currently selected payment.
@@ -46,7 +57,14 @@ export default function Support() {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const secret = await createSupportIntent(amount, controller.signal);
+        let preview: {accessToken: string; requestId: string} | undefined;
+        if (migrationPreview) {
+          const session = await client?.auth.getSession();
+          if (!session?.data.session?.access_token) throw new Error("payment_unavailable");
+          preview = {accessToken: session.data.session.access_token, requestId: requestId.current ||= crypto.randomUUID()};
+        }
+        if (controller.signal.aborted) return;
+        const secret = preview ? await createSupportIntent(amount, controller.signal, preview) : await createSupportIntent(amount, controller.signal);
         if (!controller.signal.aborted) setClientSecret(secret);
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -66,6 +84,7 @@ export default function Support() {
 
   function chooseAmount(next: SupportAmount) {
     if (paymentLocked || next === amount) return;
+    requestId.current=null;
     setAmount(next);
     setClientSecret("");
     setReturning(false);
@@ -73,7 +92,7 @@ export default function Support() {
   }
 
   function chooseMethod(next: "stripe" | "pix") {
-    if (paymentLocked || next === method) return;
+    if (paymentLocked || next === method || (migrationPreview && next === "pix")) return;
     setMethod(next);
     setClientSecret("");
     setReturning(false);
@@ -123,6 +142,7 @@ export default function Support() {
         </div>
       </div>
 
+      {migrationPreview && <p className="support-card" role="status"><strong>Ambiente de teste Stripe.</strong> Não há cobrança real. Use apenas cartões de teste. Pix direto e Ko-fi estão desativados nesta prévia.</p>}
       <div className="support-layout">
         <div className="support-card support-main-card">
           <div className="support-card-heading">
@@ -157,12 +177,12 @@ export default function Support() {
               <button type="button" aria-pressed={method === "stripe"} disabled={paymentLocked} onClick={() => chooseMethod("stripe")}>
                 <CreditCard size={18} aria-hidden="true"/> {t("support.card")}
               </button>
-              <button type="button" aria-pressed={method === "pix"} disabled={paymentLocked} onClick={() => chooseMethod("pix")}>
+              <button type="button" aria-pressed={method === "pix"} disabled={paymentLocked || migrationPreview} onClick={() => chooseMethod("pix")}>
                 <QrCode size={18} aria-hidden="true"/> Pix
               </button>
             </div>
           </div>
-          {method === "pix" && <PixPayment key={amount} amount={amount}/>}
+          {!migrationPreview && method === "pix" && <PixPayment key={amount} amount={amount}/>}
           {method === "stripe" && !stripePromise && (
             <div className="support-continue-area">
               <p className="support-error" role="alert">{t("support.invalidConfig")}</p>
@@ -207,7 +227,7 @@ export default function Support() {
           )}
         </div>
 
-        <aside className="support-card support-kofi-card">
+        {!migrationPreview && <aside className="support-card support-kofi-card">
           <Coffee size={24} />
           <div>
             <span className="support-step">{t("support.alternative")}</span>
@@ -217,7 +237,7 @@ export default function Support() {
           <a className="button support-secondary-button" href={KOFI_URL} target="_blank" rel="noreferrer">
             {t("support.kofiAction")} <ArrowUpRight size={16} />
           </a>
-        </aside>
+        </aside>}
       </div>
     </section>
   );

@@ -47,6 +47,11 @@ export class Repository {
     } = await this.client.auth.getUser();
     if (authError || !user)
       throw new Error("Entre na sua conta para trocar a foto.");
+    const isolated = (this.client as SupabaseClient & { migrationAvatar?: (bytes:ArrayBuffer,mime:string)=>Promise<void> }).migrationAvatar;
+    if (isolated) {
+      await isolated(bytes,mime);
+      return this.profile(user.id);
+    }
     const path = user.id + "/profile." + extension;
     const { error } = await this.client.storage
       .from("profile-photos")
@@ -321,6 +326,11 @@ export class Repository {
     } catch { return false; }
   }
   private async putR2(path: string, bytes: Blob, mime: string) {
+    if((this.client as SupabaseClient & {migrationAdminEnabled?:boolean}).migrationAdminEnabled){
+      const {error}=await this.client.storage.from("library-files").upload(path,bytes,{contentType:mime,upsert:false});
+      if(error)throw error;
+      return;
+    }
     const { url } = await this.r2Request<{ url: string }>({
       action: "prepare", path, size: bytes.size,
     });
@@ -467,3 +477,4 @@ export class Repository {
     return this.signedImage(this.imageBase + path);
   }
 }
+

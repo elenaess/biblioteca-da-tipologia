@@ -1,16 +1,16 @@
 // Knowledge grounding for the two constructed languages. Not a model fine-tune.
 // Toki Pona: Sonja Lang (https://tokipona.org/); grammar cross-checked with
 // lipu sona pona (https://lipu-sona.pona.la/en/). Definitions and examples below are original.
-import lex0 from "./neo/lexicon-0.json";
-import lex1 from "./neo/lexicon-1.json";
-import lex2 from "./neo/lexicon-2.json";
-import lex3 from "./neo/lexicon-3.json";
-import lex4 from "./neo/lexicon-4.json";
-import lex5 from "./neo/lexicon-5.json";
-import lex6 from "./neo/lexicon-6.json";
-import lex7 from "./neo/lexicon-7.json";
-import lex8 from "./neo/lexicon-8.json";
-import lex9 from "./neo/lexicon-9.json";
+import lex0 from "./neo/lexicon-0.json" with { type: "json" };
+import lex1 from "./neo/lexicon-1.json" with { type: "json" };
+import lex2 from "./neo/lexicon-2.json" with { type: "json" };
+import lex3 from "./neo/lexicon-3.json" with { type: "json" };
+import lex4 from "./neo/lexicon-4.json" with { type: "json" };
+import lex5 from "./neo/lexicon-5.json" with { type: "json" };
+import lex6 from "./neo/lexicon-6.json" with { type: "json" };
+import lex7 from "./neo/lexicon-7.json" with { type: "json" };
+import lex8 from "./neo/lexicon-8.json" with { type: "json" };
+import lex9 from "./neo/lexicon-9.json" with { type: "json" };
 const neoLexicon=[...lex0,...lex1,...lex2,...lex3,...lex4,...lex5,...lex6,...lex7,...lex8,...lex9];
 
 const tokiPona = `
