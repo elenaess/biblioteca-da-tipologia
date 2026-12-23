@@ -207,3 +207,23 @@ Validação: entre com uma conta migrada e acesse a Serafina. Envie uma
 mensagem de teste inofensiva, recarregue a página e confira o histórico;
 teste a leitura de voz disponível. A verificação automatizada confirma
 binding e bloqueios anônimos, não garante disponibilidade do modelo remoto.
+
+### Pagamentos de teste
+
+`python3 scripts/migration/deploy_readonly.py --enable-payments --reuse-deps`
+inclui todas as etapas até Serafina, e pede chaves **somente de teste** do
+Stripe (pk_test_ e sk_test_ ou rk_test_), da mesma conta/ambiente de teste.
+A chave secreta permanece no Worker e no arquivo local privado
+`~/.biblioteca-migration-private/stripe-test.json` (0600). Chaves live
+são recusadas tanto no deploy quanto no endpoint. Não compartilhe nenhuma
+chave no chat. O checkout restringe os quatro valores já existentes, BRL
+e cartões, sem confirmar nada no servidor. A criação da intenção exige
+conta Firebase verificada e tem limite diário; o QR Pix direto e o link
+Ko-fi não aparecem como meios de pagamento na prévia, porque poderiam
+movimentar dinheiro real. A aplicação oficial permanece inalterada.
+
+Teste a página /#/apoiar com conta migrada e cartão fictício documentado
+pelo Stripe. A verificação automatizada rejeita a criação anônima e não
+cria intenções de pagamento nem confirma cobranças. A ativação de
+pagamentos reais é uma etapa separada de produção, após confirmar a
+conta, a configuração e a autorização do responsável pela Biblioteca.

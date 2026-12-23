@@ -23,7 +23,7 @@ import {
   ShieldCheck,
 Heart,
 } from "lucide-react";
-import { LibraryProvider, useLibrary, migrationPreview, migrationMemberWrites, migrationCommunity, migrationAdmin, migrationSerafina } from "./context";
+import { LibraryProvider, useLibrary, migrationPreview, migrationMemberWrites, migrationCommunity, migrationAdmin, migrationSerafina, migrationPayments } from "./context";
 import { canManage } from "../../../packages/domain/src";
 import { useLocale } from "./i18n/LocaleContext";
 
@@ -132,7 +132,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
               <Route path="/artigos" element={<Navigate replace to="/comunidade" />} />
               <Route path="/texto/:id" element={<PublicationDetail />} />
               <Route path="/conta" element={<Account />} />
-              <Route path="/apoiar" element={migrationPreview ? <MigrationUnavailable/> : <Support />} />
+              <Route path="/apoiar" element={migrationPreview && !migrationPayments ? <MigrationUnavailable/> : <Support />} />
               <Route path="/admin" element={migrationPreview && !migrationAdmin ? <MigrationUnavailable/> : <Admin />} />
               <Route path="/admin/livro/:id" element={migrationPreview && !migrationAdmin ? <MigrationUnavailable/> : <BookEditor />} />
               <Route path="/admin/texto/:id" element={migrationPreview && !migrationAdmin ? <MigrationUnavailable/> : <PublicationEditor />} />

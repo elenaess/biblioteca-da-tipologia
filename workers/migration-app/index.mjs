@@ -1,6 +1,7 @@
 // Isolated migration preview, read-only by default. The production Pages site is untouched.
 // All database statements are fixed/parameterized; no generic SQL/table proxy.
 import { verifiedSession } from "../migration-preview/index.mjs";
+import { paymentHandler } from "./payments.mjs";
 import { serafinaHandler } from "./serafina.mjs";
 import { authHandler } from "./auth.mjs";
 import { memberWrite } from "./member-writes.mjs";
@@ -106,6 +107,7 @@ async function comments(env,kind,id,origin){
 }
 async function route(request,env){
   const url=new URL(request.url),origin=url.origin,path=url.pathname;
+  if(path.startsWith("/v1/payments/"))return paymentHandler(request,env);
   if(path==="/api/morgana"||path==="/v1/me/serafina"||path==="/v1/serafina/status")return serafinaHandler(request,env);
   if(!path.startsWith("/v1/"))return env.ASSETS?env.ASSETS.fetch(request):missing();
   if(env.MIGRATION_READONLY!=="true")return missing();

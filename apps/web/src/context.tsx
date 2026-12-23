@@ -30,6 +30,7 @@ export const migrationAdmin = migrationCommunity && import.meta.env.VITE_MIGRATI
 export const migrationAuth = migrationAdmin && import.meta.env.VITE_MIGRATION_AUTH === "1";
 export const migrationDiscord = migrationAuth && import.meta.env.VITE_MIGRATION_DISCORD === "1";
 export const migrationSerafina = migrationAuth && import.meta.env.VITE_MIGRATION_SERAFINA === "1";
+export const migrationPayments = migrationSerafina && import.meta.env.VITE_MIGRATION_PAYMENTS === "1";
 export const client = migrationPreview
   ? createMigrationClient(import.meta.env.VITE_FIREBASE_CONFIG || "", window.location.origin, fetch, migrationMemberWrites, migrationCommunity, migrationAdmin, migrationAuth, migrationDiscord, migrationSerafina)
   : makeClient(
