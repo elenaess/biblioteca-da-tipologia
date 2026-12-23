@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from urllib.error import HTTPError
@@ -30,8 +31,11 @@ ROOT=Path.home()/".biblioteca-migration-private"
 REF="ghendeqnxybayhzhsjgz"
 API="https://api.cloudflare.com/client/v4"
 
-def cli(cmd):
-    proc=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+def cli(cmd, timeout=45):
+    try:
+        proc=subprocess.run(cmd,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("CLI timeout") from None
     if proc.returncode: raise RuntimeError("CLI failed")
     return json.loads(proc.stdout)
 
@@ -137,12 +141,14 @@ class Cloud:
 def service_key():
     env=os.environ.get("SUPABASE_SERVICE_ROLE_KEY","").strip()
     if env:return env
+    print("Obtendo credencial Supabase pela CLI (até 60 segundos no total)...",flush=True)
+    base=[shutil.which("supabase")] if shutil.which("supabase") else ["npx","--offline","--yes","supabase"]
     for args in (
-        ["npx","supabase","projects","api-keys","--project-ref",REF,"--output","json"],
-        ["npx","supabase","projects","api-keys","--remote="+REF,"--reveal","--output","json"],
+        base+["projects","api-keys","--project-ref",REF,"--output","json"],
+        base+["projects","api-keys","--remote="+REF,"--reveal","--output","json"],
     ):
         try:
-            keys=cli(args)
+            keys=cli(args,timeout=30)
             if isinstance(keys,dict):keys=keys.get("keys",keys.get("data",[]))
             for row in keys:
                 name=row.get("name")
@@ -237,8 +243,10 @@ def transfer(entries,snapshot,cache):
                 else:
                     if key is None:key=service_key()
                     if not key:raise ValueError("Missing Supabase key")
+                    print(f"Baixando do Supabase: {completed+1}/{len(entries)} ({size} bytes)...",flush=True)
                     response=supabase_open(key,item)
                 with response:sha=read_bytes(response,path,size)
+                print(f"Origem verificada: {completed+1}/{len(entries)}; conferindo R2...",flush=True)
             state["verified"][obj]={"sha256":sha,"bytes":size,"remote":False,"source":source}
             save_json(state_path,state)
             if not cloud.present(DEST,obj,size,sha):
