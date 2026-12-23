@@ -41,3 +41,32 @@ Testes isolados (Node com suporte a node:sqlite):
 ```bash
 node --import tsx --test tests/migration-app.test.mjs
 ```
+
+## Etapa de escrita do leitor (depois de testar o Login Google)
+
+No worktree dedicado já existente, atualize o commit e publique com
+`python3 scripts/migration/deploy_readonly.py --enable-member-writes --reuse-deps`.
+O modo padrão continua somente leitura; a opção habilita exclusivamente:
+
+- edição do próprio nome e foto de perfil (fotos novas têm chave imutável no R2);
+- inserção de comentários em obras publicadas, com limite de frequência;
+- remoção de comentários próprios ou moderação por administrador/proprietário,
+  registrada em auditoria;
+- sincronização de progresso na própria conta, na revisão e capítulo publicados,
+  sem substituir uma posição mais recente por uma antiga.
+
+A API deriva o UID e a função administrativa do token Firebase verificado e
+do mapa de identidades original; nenhuma função aceita um UID fornecido pelo
+cliente para editar outra conta. O Worker e o site oficial não compartilham
+dados de escrita; este continua sendo um snapshot de testes isolado.
+
+Teste com uma conta migrada: alterar o nome, atualizar a página, restaurar o
+nome; abrir a leitura rápida, ler um pouco, recarregar; criar e remover um
+comentário de teste. Não faça alterações reais ainda: a migração final deve
+reconciliar o snapshot com os dados mais recentes do Supabase.
+
+Não habilitamos administração do acervo, OAuth Discord, agenda de pagamentos,
+Comunidade, Serafina ou APK. A equipe deve concluir essas etapas antes de
+publicar oficialmente.
+
+`node --import tsx --test tests/migration-app.test.mjs tests/migration-member-writes.test.mjs`

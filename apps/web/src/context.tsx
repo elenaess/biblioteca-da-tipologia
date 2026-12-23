@@ -24,8 +24,9 @@ import { getGoogleIdToken, resolveGoogleWebClientId } from "./google-identity";
 import { useLocale } from "./i18n/LocaleContext";
 import { restoreCoverCache, warmCoverCache } from "./cover-cache";
 export const migrationPreview = import.meta.env.VITE_MIGRATION_READONLY === "1";
+export const migrationMemberWrites = migrationPreview && import.meta.env.VITE_MIGRATION_MEMBER_WRITES === "1";
 export const client = migrationPreview
-  ? createMigrationClient(import.meta.env.VITE_FIREBASE_CONFIG || "")
+  ? createMigrationClient(import.meta.env.VITE_FIREBASE_CONFIG || "", window.location.origin, fetch, migrationMemberWrites)
   : makeClient(
   import.meta.env.VITE_SUPABASE_URL || projectConfig.supabaseUrl,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || projectConfig.supabasePublishableKey,

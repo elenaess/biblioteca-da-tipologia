@@ -1,4 +1,4 @@
-// Narrow compatibility layer for a READ-ONLY preview of the existing UI.
+// Narrow compatibility layer for the isolated migration preview.
 // No Supabase network requests are made by this client. Unsupported operations
 // fail closed; the Worker exposes only fixed, published/owner-scoped endpoints.
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -8,7 +8,7 @@ const ok=(data: any): Result=>({data,error:null});
 const fail=(message="Recurso indisponível na prévia de migração."): Result=>({data:null,error:new Error(message)});
 const uPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
-export function createMigrationClient(configText: string, origin=window.location.origin, fetcher: typeof fetch=fetch): SupabaseClient {
+export function createMigrationClient(configText: string, origin=window.location.origin, fetcher: typeof fetch=fetch, memberWrites=false): SupabaseClient {
   const base=new URL(origin).origin;
   const endpoint=(path: string)=>base+"/v1/"+path;
   const encoded=(s: string)=>encodeURIComponent(s);
@@ -35,6 +35,22 @@ export function createMigrationClient(configText: string, origin=window.location
       credentials:"omit",headers:token?{Authorization:"Bearer "+token}:undefined
     });
     if(!response.ok)throw new Error("Prévia de migração: HTTP "+response.status);
+    return response.json();
+  }
+  async function write(path:string,method:string,payload?:unknown,contentType="application/json") {
+    if(!memberWrites||!current)throw new Error("Entre com a conta migrada para editar.");
+    const token=await current.getIdToken();
+    const headers:Record<string,string>={Authorization:"Bearer "+token};
+    if(payload!==undefined)headers["Content-Type"]=contentType;
+    const response=await fetcher(endpoint(path),{
+      method,credentials:"omit",headers,body:payload===undefined?undefined:contentType==="application/json"?JSON.stringify(payload):payload as BodyInit
+    });
+    if(!response.ok){
+      let message="Prévia de migração: HTTP "+response.status;
+      try{const result=await response.json();if(typeof result?.error==="string")message=result.error;}catch{}
+      throw new Error(message);
+    }
+    meCache=undefined;
     return response.json();
   }
   async function identity(user: any=current) {
@@ -89,7 +105,7 @@ export function createMigrationClient(configText: string, origin=window.location
     }
   };
   function from(table:string){
-    const filters=new Map<string,unknown>();let invalid=false,mode="list",columns="";
+    const filters=new Map<string,unknown>();let invalid=false,mode="list",columns="",operation="",payload:any;
     const builder={
       select(fields="*"){columns=fields;return builder;},
       eq(key:string,value:unknown){filters.set(key,value);return builder;},
@@ -97,13 +113,28 @@ export function createMigrationClient(configText: string, origin=window.location
       limit(){return builder;},
       single(){mode="single";return builder;},
       maybeSingle(){mode="maybe";return builder;},
-      insert(){invalid=true;return builder;},update(){invalid=true;return builder;},
-      upsert(){invalid=true;return builder;},delete(){invalid=true;return builder;},
+      insert(value:unknown){operation="insert";payload=value;return builder;},update(value:unknown){operation="update";payload=value;return builder;},
+      upsert(value:unknown){operation="upsert";payload=value;return builder;},delete(){invalid=true;return builder;},
       in(){invalid=true;return builder;},is(){invalid=true;return builder;},ilike(){invalid=true;return builder;},
       async then(resolve:(value:Result)=>any,reject?:(reason:unknown)=>any){
         let result:Result;
         try{
           if(invalid)result=fail();
+          else if(operation){
+            if(!memberWrites||!current||!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Operação não habilitada na prévia.");
+            let data:any;
+            if(table==="profiles"&&operation==="update"&&filters.size===1&&filters.get("id")===current.uid&&Object.keys(payload).length===1&&typeof payload.display_name==="string"){
+              data=await write("me/profile","PATCH",{display_name:payload.display_name});
+            }else if(table==="comments"&&operation==="insert"&&filters.size===0&&payload.user_id===current.uid&&typeof payload.body==="string"){
+              const book=typeof payload.book_id==="string"&&uPattern.test(payload.book_id),pub=typeof payload.publication_id==="string"&&uPattern.test(payload.publication_id);
+              if(book===pub)throw new Error("Destino inválido.");
+              data=await write("catalog/"+(book?"books/"+encoded(payload.book_id):"publications/"+encoded(payload.publication_id))+"/comments","POST",{body:payload.body});
+            }else if(table==="reading_progress"&&operation==="upsert"&&filters.size===0&&payload.user_id===current.uid&&uPattern.test(payload.book_id||"")){
+              const {revision,chapter_id,section_id,progress,chapter_progress,scroll_offset,updated_at}=payload;
+              data=await write("me/progress/"+encoded(payload.book_id),"PUT",{revision,chapter_id,section_id,progress,chapter_progress,scroll_offset,updated_at});
+            }else throw new Error("Operação de escrita indisponível.");
+            result=ok(data);
+          }
           else{
             const id=(column:string)=>String(filters.get(column)||"");
             const valid=(column:string)=>uPattern.test(id(column));
@@ -146,10 +177,16 @@ export function createMigrationClient(configText: string, origin=window.location
     }
     return fail();
   }};
-  async function rpc(name:string){
+  async function rpc(name:string,args?:Record<string,unknown>){
     if(name==="claim_owner")return ok(null); // Never modify roles from the preview.
-    if(name==="my_role"){try{await identity();return ok("member");}catch{return ok(null);}}
+    if(name==="my_role"){try{const me=await identity();return ok(memberWrites?me.role:"member");}catch{return ok(null);}}
+    if(name==="remove_comment"&&memberWrites&&typeof args?.comment_id==="string"&&uPattern.test(args.comment_id)){
+      try{return ok(await write("me/comments/"+encoded(args.comment_id),"DELETE"));}catch(e){return fail(e instanceof Error?e.message:undefined);}
+    }
     return fail();
   }
-  return {from,storage,auth,functions,rpc} as unknown as SupabaseClient;
+  async function migrationAvatar(bytes:ArrayBuffer,mime:string){
+    await write("me/avatar","PUT",bytes,mime);
+  }
+  return {from,storage,auth,functions,rpc,...(memberWrites?{migrationAvatar}: {})} as unknown as SupabaseClient;
 }

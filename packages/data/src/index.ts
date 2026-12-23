@@ -47,6 +47,11 @@ export class Repository {
     } = await this.client.auth.getUser();
     if (authError || !user)
       throw new Error("Entre na sua conta para trocar a foto.");
+    const isolated = (this.client as SupabaseClient & { migrationAvatar?: (bytes:ArrayBuffer,mime:string)=>Promise<void> }).migrationAvatar;
+    if (isolated) {
+      await isolated(bytes,mime);
+      return this.profile(user.id);
+    }
     const path = user.id + "/profile." + extension;
     const { error } = await this.client.storage
       .from("profile-photos")
@@ -467,3 +472,4 @@ export class Repository {
     return this.signedImage(this.imageBase + path);
   }
 }
+

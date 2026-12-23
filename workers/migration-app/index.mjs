@@ -1,10 +1,11 @@
-// Read-only migration preview. The production Pages site is untouched.
+// Isolated migration preview, read-only by default. The production Pages site is untouched.
 // All database statements are fixed/parameterized; no generic SQL/table proxy.
 import { verifiedUid } from "../migration-preview/index.mjs";
+import { memberWrite } from "./member-writes.mjs";
 const UUID="[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}";
 const uuid=new RegExp("^"+UUID+"$");
 const editorial=new RegExp("^"+UUID+"\\.(?:png|jpe?g|webp)$","i");
-const avatar=new RegExp("^"+UUID+"/profile\\.(?:jpg|png|webp)$","i");
+const avatar=new RegExp("^"+UUID+"/profile(?:-"+UUID+")?\\.(?:jpg|png|webp)$","i");
 const asset=new RegExp("^"+UUID+"/"+UUID+"/"+UUID+"\\.(?:png|jpg|webp|gif)$","i");
 const original=new RegExp("^"+UUID+"/"+UUID+"\\.(?:pdf|epub|html|md|txt)$","i");
 const oldOrigin="https://ghendeqnxybayhzhsjgz.supabase.co";
@@ -92,16 +93,16 @@ async function comments(env,kind,id,origin){
   const exists=await one(env,"SELECT id FROM "+target+" WHERE id=? AND status='published'",id);
   if(!exists)return missing();
   const rows=await all(env,"SELECT c.id,c.user_id,c.book_id,c.publication_id,c.body,c.created_at,p.id AS profile_id,p.display_name,p.avatar_url,p.avatar_path FROM comments c LEFT JOIN profiles p ON p.id=c.user_id WHERE c."+column+"=? ORDER BY c.created_at LIMIT 500",id);
-  return json(rows.map(({profile_id,display_name,avatar_url,avatar_path,...c})=>({...c,profiles:profile_id?profile({id:profile_id,display_name,avatar_url,avatar_path},origin):null})));
+  return json(rows.map(({profile_id,display_name,avatar_url,avatar_path,...c})=>({...c,profiles:profile_id?profile({id:profile_id,display_name,avatar_url,avatar_path},origin):null})),200,env.MIGRATION_MEMBER_WRITES==="true");
 }
 async function route(request,env){
   const url=new URL(request.url),origin=url.origin,path=url.pathname;
   if(!path.startsWith("/v1/"))return env.ASSETS?env.ASSETS.fetch(request):missing();
   if(env.MIGRATION_READONLY!=="true")return missing();
-  if(!["GET","HEAD"].includes(request.method))return json({error:"Migration preview is read-only"},405);
+  if(!["GET","HEAD"].includes(request.method))return env.MIGRATION_MEMBER_WRITES==="true"?memberWrite(request,env):json({error:"Migration preview is read-only"},405);
   if(path==="/v1/health"){
     const counts=await one(env,"SELECT (SELECT count(*) FROM books WHERE status='published') AS books,(SELECT count(*) FROM publications WHERE status='published') AS publications");
-    return json({status:"read-only",...counts});
+    return json({status:env.MIGRATION_MEMBER_WRITES==="true"?"member-writes":"read-only",...counts});
   }
   if(path==="/v1/me"||path.startsWith("/v1/me/progress/")){
     const uid=await verifiedUid(request,env);
