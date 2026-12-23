@@ -122,6 +122,33 @@ def public_config():
     return config
 
 
+def discord_config():
+    """Collect credentials on this device only; never print their values."""
+    path = PRIVATE / "discord-config.json"
+    if path.is_file():
+        data = json.loads(path.read_text())
+    else:
+        print("Configure a aplicação Discord no Developer Portal e a chave JSON de uma conta de serviço do Firebase dedicado.")
+        print("ATENÇÃO: os campos serão visíveis neste terminal. Não envie a saída dessa etapa nem as chaves.")
+        client_id = input("Discord Application ID: ").strip()
+        client_secret = input("Discord Client Secret: ").strip()
+        signer_path = Path(input("Caminho local do JSON da conta de serviço Firebase: ").strip()).expanduser()
+        raw = json.loads(signer_path.read_text())
+        data = {"client_id": client_id, "client_secret": client_secret,
+                "signer": {k: raw.get(k) for k in ("project_id", "client_email", "private_key", "private_key_id")}}
+    signer = data.get("signer") or {}
+    if (not re.fullmatch(r"\d{15,24}", str(data.get("client_id", ""))) or
+            not re.fullmatch(r"[a-zA-Z0-9_.-]{20,128}", str(data.get("client_secret", ""))) or
+            signer.get("project_id") != PROJECT or
+            not str(signer.get("client_email", "")).endswith("@" + PROJECT + ".iam.gserviceaccount.com") or
+            not str(signer.get("private_key", "")).startswith("-----BEGIN PRIVATE KEY-----")):
+        raise ValueError("Credenciais Discord/Firebase inválidas. Confira os arquivos localmente; não os envie.")
+    if not path.is_file():
+        path.write_text(json.dumps(data))
+        path.chmod(0o600)
+    return data
+
+
 def request(url, method="GET", headers=None, data=None):
     return urlopen(Request(url, data=data, method=method, headers={"User-Agent": "BibliotecaMigrationVerifier/1.1", **(headers or {})}), timeout=45)
 
@@ -131,7 +158,7 @@ def get_json(url):
         return json.load(response)
 
 
-def smoke(origin, expected_mode=None):
+def smoke(origin, expected_mode=None, expected_auth=None):
     global ACTIVE_STEP
     ACTIVE_STEP = "API D1 — /v1/health"
     print("Verificando:", ACTIVE_STEP, flush=True)
@@ -230,16 +257,47 @@ def smoke(origin, expected_mode=None):
             else:
                 raise ValueError("Rota administrativa não exigiu autenticação.")
         print("Administração: catálogo privado, membros e armazenamento protegidos.", flush=True)
+    if expected_auth is not None:
+        ACTIVE_STEP = "Autenticação — recursos habilitados"
+        status = get_json(origin + "/v1/auth/status")
+        if status != {"googleSignup": True, "discord": expected_auth}:
+            raise ValueError("Modo de autenticação não corresponde ao solicitado.")
+        ACTIVE_STEP = "Autenticação — cadastro sem token"
+        try:
+            request(origin + "/v1/auth/register", "POST", {"Origin": origin})
+        except HTTPError as error:
+            if error.code != 401:
+                raise
+        else:
+            raise ValueError("Cadastro anônimo aceito.")
+        if expected_auth:
+            ACTIVE_STEP = "Discord — bloqueio de origem externa"
+            try:
+                request(origin + "/v1/auth/discord/start", "POST", {"Origin": "https://invalid.example"})
+            except HTTPError as error:
+                if error.code != 403:
+                    raise
+            else:
+                raise ValueError("OAuth aceitou origem externa.")
+            ACTIVE_STEP = "Discord — concessão OAuth ausente"
+            try:
+                request(origin + "/v1/auth/discord/finish", "POST", {"Origin": origin})
+            except HTTPError as error:
+                if error.code != 401:
+                    raise
+            else:
+                raise ValueError("OAuth aceitou concessão ausente.")
+        print("Autenticação: cadastro exige Firebase válido; Discord " + ("habilitado, teste real pendente" if expected_auth else "aguarda credenciais") + ".", flush=True)
     print("Modo do Worker:", health["status"], flush=True)
 
 
-def verify(origin, expected_mode=None):
+def verify(origin, expected_mode=None, expected_auth=None):
     global ACTIVE_STEP
     ACTIVE_STEP = "verificação remota"
     print("Endereço da prévia:", origin, flush=True)
     for attempt in range(3):
         try:
-            smoke(origin, expected_mode)
+            smoke(origin, expected_mode, expected_auth)
             break
         except (URLError, TimeoutError) as error:
             if attempt == 2 or (isinstance(error, HTTPError) and error.code not in (408, 429, 500, 502, 503, 504)):
@@ -248,8 +306,16 @@ def verify(origin, expected_mode=None):
             time.sleep(8)
     print("[4/4] PRÉVIA PRONTA:", origin, flush=True)
     print("Autorize este domínio no Firebase Authentication > Settings > Authorized domains:", origin.split("//")[1])
-    print("Depois teste o Login Google com uma conta já migrada. Não use contas novas na prévia.")
-    print("Discord, Serafina, pagamentos e APK pendentes. Nenhum deploy oficial.")
+    if expected_auth is not None:
+        print("Teste o Google com uma conta migrada; cadastros novos na prévia são apenas testes, não vão automaticamente para a produção.")
+        if expected_auth:
+            print("Teste o Discord com uma conta já migrada e confirme perfil e permissões.")
+        else:
+            print("Discord aguarda a configuração local do OAuth.")
+        print("Serafina, pagamentos e APK pendentes. Nenhum deploy oficial.")
+    else:
+        print("Depois teste o Login Google com uma conta já migrada. Não use contas novas na prévia.")
+        print("Discord, Serafina, pagamentos e APK pendentes. Nenhum deploy oficial.")
     print("Não compartilhe tokens, chaves, cache ou arquivos da pasta privada.")
 
 
@@ -262,17 +328,23 @@ def main():
     parser.add_argument("--enable-member-writes", action="store_true", help="Habilita somente nome, foto, comentários e progresso na prévia.")
     parser.add_argument("--enable-community", action="store_true", help="Habilita a Comunidade na prévia (inclui operações de conta).")
     parser.add_argument("--enable-admin", action="store_true", help="Habilita administração, Comunidade e conta no ambiente isolado.")
+    parser.add_argument("--enable-auth", action="store_true", help="Habilita cadastro Google preservando identidades antigas.")
+    parser.add_argument("--enable-discord", action="store_true", help="Habilita Discord OAuth e cadastro no Worker dedicado; requer credenciais locais.")
     parser.add_argument("--reuse-deps", action="store_true", help="Reaproveita node_modules do mesmo worktree, se instalado.")
 
     args = parser.parse_args()
     if args.verify_only:
-        if args.enable_member_writes or args.enable_community or args.enable_admin or args.reuse_deps:
+        if args.enable_member_writes or args.enable_community or args.enable_admin or args.enable_auth or args.enable_discord or args.reuse_deps:
             parser.error("--verify-only não compila nem altera o modo do Worker")
         ACTIVE_STEP = "localizar endereço do Worker"
         verify(find_origin(args.url))
         return
     if args.url:
         parser.error("--url só pode ser usado com --verify-only")
+    if args.enable_discord:
+        args.enable_auth = True
+    if args.enable_auth:
+        args.enable_admin = True
     if args.enable_admin:
         args.enable_community = True
     if args.enable_community:
@@ -282,10 +354,20 @@ def main():
         raise ValueError("Execute no worktree da migração.")
     if subprocess.run(["git", "symbolic-ref", "-q", "HEAD"], cwd=ROOT, stdout=subprocess.DEVNULL).returncode == 0:
         raise ValueError("Use um worktree separado com HEAD destacado, não sua branch ativa.")
+    discord = None
+    redirect_uri = None
+    if args.enable_discord:
+        ACTIVE_STEP = "configuração OAuth local"
+        PRIVATE.mkdir(mode=0o700, exist_ok=True)
+        redirect_uri = find_origin() + "/v1/auth/discord/callback"
+        print("URI de redirecionamento a registrar no Discord:", redirect_uri, flush=True)
+        discord = discord_config()
     env = dict(os.environ, VITE_MIGRATION_READONLY="1",
                VITE_MIGRATION_MEMBER_WRITES="1" if args.enable_member_writes else "0",
                VITE_MIGRATION_COMMUNITY="1" if args.enable_community else "0",
                VITE_MIGRATION_ADMIN="1" if args.enable_admin else "0",
+               VITE_MIGRATION_AUTH="1" if args.enable_auth else "0",
+               VITE_MIGRATION_DISCORD="1" if args.enable_discord else "0",
                VITE_FIREBASE_CONFIG=json.dumps(config, separators=(",", ":")),
                WRANGLER_SEND_METRICS="false")
     ACTIVE_STEP = "compilação"
@@ -311,6 +393,10 @@ def main():
         "r2_buckets": [{"binding": "FILES", "bucket_name": STAGE}],
         "assets": {"directory": "../../dist", "binding": "ASSETS", "run_worker_first": ["/v1/*"]},
     }
+    wrangler["vars"]["MIGRATION_AUTH_EXTENDED"] = "true" if args.enable_auth else "false"
+    wrangler["vars"]["MIGRATION_DISCORD"] = "true" if args.enable_discord else "false"
+    if discord:
+        wrangler["vars"].update(MIGRATION_DISCORD_CLIENT_ID=discord["client_id"], MIGRATION_DISCORD_REDIRECT_URI=redirect_uri)
     with tempfile.NamedTemporaryFile(mode="w", suffix=".json", prefix="wrangler-preview-",
                                      dir=ROOT / "workers/migration-app") as cfg:
         json.dump(wrangler, cfg)
@@ -322,6 +408,11 @@ def main():
             subprocess.run(["npx", "--yes", "wrangler", "d1", "execute", STAGE, "--remote", "--yes",
                             "--config", cfg.name, "--file", str(ROOT / "scripts/migration/admin-stage.sql")],
                            cwd=ROOT, env=env, check=True)
+            if args.enable_auth:
+                ACTIVE_STEP = "tabelas de autenticação no D1 dedicado"
+                subprocess.run(["npx", "--yes", "wrangler", "d1", "execute", STAGE, "--remote", "--yes",
+                                "--config", cfg.name, "--file", str(ROOT / "scripts/migration/auth-stage.sql")],
+                               cwd=ROOT, env=env, check=True)
             PRIVATE.mkdir(mode=0o700, exist_ok=True)
             secret_path = PRIVATE / "migration-asset-secret.txt"
             if not secret_path.exists():
@@ -331,24 +422,36 @@ def main():
                 raise ValueError("Chave interna do Worker inválida; não compartilhe esse arquivo.")
             ACTIVE_STEP = "publicação do Worker administrativo dedicado"
             with tempfile.NamedTemporaryFile(mode="w", suffix=".json", dir=PRIVATE) as secret_file:
-                json.dump({"MIGRATION_ASSET_SECRET": secret}, secret_file)
+                secret_values = {"MIGRATION_ASSET_SECRET": secret}
+                if discord:
+                    secret_values.update(MIGRATION_DISCORD_CLIENT_SECRET=discord["client_secret"],
+                                         MIGRATION_FIREBASE_SIGNER=json.dumps(discord["signer"], separators=(",", ":")))
+                json.dump(secret_values, secret_file)
                 secret_file.flush()
                 result = subprocess.run(command + ["--secrets-file", secret_file.name], cwd=ROOT, env=env,
                                         text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-                print(result.stdout.replace(config["apiKey"], "[web API key]").replace(secret, "[secret]"), flush=True)
+                if discord:
+                    # Wrangler or an error trace could expose an object fragment. Suppress all
+                    # captured deploy output when private signer credentials were supplied.
+                    print("Wrangler deploy:", "concluído" if result.returncode == 0 else "falhou", flush=True)
+                else:
+                    print(result.stdout.replace(config["apiKey"], "[web API key]").replace(secret, "[secret]"), flush=True)
         else:
             result = subprocess.run(command, cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             print(result.stdout.replace(config["apiKey"], "[web API key]"), flush=True)
         result.check_returncode()
-    origin = ORIGIN_RE.search(result.stdout)
-    if not origin:
+    reported = ORIGIN_RE.search(result.stdout)
+    if reported:
+        origin = reported.group(0)
+    elif discord:
+        origin = redirect_uri.removesuffix("/v1/auth/discord/callback")
+    else:
         raise ValueError("Deploy retornou sem o endereço workers.dev esperado. Confira a saída.")
-    origin = origin.group(0)
     # Persist the non-secret address even when the smoke test fails.
     PRIVATE.mkdir(mode=0o700, exist_ok=True)
     (PRIVATE / "migration-preview-origin.txt").write_text(origin + "\n")
     print("[3/4] Verificando dados e arquivos no endereço da prévia...", flush=True)
-    verify(origin, "admin" if args.enable_admin else "community" if args.enable_community else "member-writes" if args.enable_member_writes else "read-only")
+    verify(origin, "admin" if args.enable_admin else "community" if args.enable_community else "member-writes" if args.enable_member_writes else "read-only", args.enable_discord if args.enable_auth else None)
 
 
 if __name__ == "__main__":

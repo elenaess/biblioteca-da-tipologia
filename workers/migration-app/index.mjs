@@ -1,6 +1,7 @@
 // Isolated migration preview, read-only by default. The production Pages site is untouched.
 // All database statements are fixed/parameterized; no generic SQL/table proxy.
-import { verifiedUid } from "../migration-preview/index.mjs";
+import { verifiedSession } from "../migration-preview/index.mjs";
+import { authHandler } from "./auth.mjs";
 import { memberWrite } from "./member-writes.mjs";
 import { communityHandler } from "./community.mjs";
 import { adminHandler, signedAsset } from "./admin.mjs";
@@ -106,6 +107,7 @@ async function route(request,env){
   const url=new URL(request.url),origin=url.origin,path=url.pathname;
   if(!path.startsWith("/v1/"))return env.ASSETS?env.ASSETS.fetch(request):missing();
   if(env.MIGRATION_READONLY!=="true")return missing();
+  if(path.startsWith("/v1/auth/"))return authHandler(request,env);
   if(path.startsWith("/v1/community/"))return communityHandler(request,env);
   if(path.startsWith("/v1/admin/"))return adminHandler(request,env,{bookRow,publicationRow,profile,rewriteHtml});
   if(path.startsWith("/v1/signed/"))return signedAsset(request,env,bytes);
@@ -115,13 +117,13 @@ async function route(request,env){
     return json({status:env.MIGRATION_ADMIN==="true"&&env.MIGRATION_COMMUNITY==="true"&&env.MIGRATION_MEMBER_WRITES==="true"?"admin":env.MIGRATION_COMMUNITY==="true"&&env.MIGRATION_MEMBER_WRITES==="true"?"community":env.MIGRATION_MEMBER_WRITES==="true"?"member-writes":"read-only",...counts});
   }
   if(path==="/v1/me"||path.startsWith("/v1/me/progress/")){
-    const uid=await verifiedUid(request,env);
+    const session=await verifiedSession(request,env),uid=session?.uid;
     if(!uid)return json({error:"Migrated Google identity required"},401,true);
     if(path==="/v1/me"){
       const role=await one(env,"SELECT role FROM private_member_roles WHERE user_id=?",uid);
       const p=await one(env,"SELECT id,display_name,avatar_url,avatar_path FROM profiles WHERE id=?",uid);
       if(!role||!p)return json({error:"Migrated profile required"},403,true);
-      return json({uid,role:role.role,profile:profile(p,origin)},200,true);
+      return json({...session,role:role.role,profile:profile(p,origin)},200,true);
     }
     const id=path.slice("/v1/me/progress/".length);
     if(!uuid.test(id))return missing();

@@ -16,29 +16,56 @@ function tokenClaims(token,project) {
   try{
     const decode=p=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(p.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0))));
     const header=decode(parts[0]),c=decode(parts[1]),now=Math.floor(Date.now()/1000);
-    if(header.alg!=='RS256'||!header.kid||c.aud!==project||c.iss!=='https://securetoken.google.com/'+project||!uuid.test(c.sub)||
+    if(header.alg!=='RS256'||!header.kid||c.aud!==project||c.iss!=='https://securetoken.google.com/'+project||typeof c.sub!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(c.sub)||
         !Number.isFinite(c.exp)||c.exp<=now||!Number.isFinite(c.iat)||c.iat>now||!Number.isFinite(c.auth_time)||c.auth_time>now) return null;
     return c;
   }catch{return null;}
 }
-export async function verifiedUid(request,env,fetcher=fetch) {
+// The account lookup validates the Firebase ID token; decoded claims alone never authorize requests.
+export async function verifiedFirebase(request,env,fetcher=fetch) {
   const token=request.headers.get('Authorization')?.match(/^Bearer ([^ ]+)$/)?.[1];
-  if(!env.FIREBASE_PROJECT_ID||!env.FIREBASE_WEB_API_KEY) return null;
+  if(!env.FIREBASE_PROJECT_ID||!env.FIREBASE_WEB_API_KEY)return null;
   const claims=tokenClaims(token,env.FIREBASE_PROJECT_ID);
   if(!claims)return null;
-  // Claims above are ONLY preflight. Google's token-authenticated account
-  // lookup is the authority; no access is granted to a decoded unsigned JWT.
   const response=await fetcher('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+encodeURIComponent(env.FIREBASE_WEB_API_KEY),{
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token}),redirect:'error',
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token}),redirect:'error'
   });
   if(!response.ok)return null;
   const {users}=await response.json();
   const user=Array.isArray(users)&&users.length===1?users[0]:null;
   if(!user||user.disabled||user.localId!==claims.sub)return null;
-  // A known migrated identity must match the original provider subject, not email.
-  const mapped=await env.DB.prepare('SELECT subject FROM auth_identities WHERE user_id=? AND provider=?').bind(claims.sub,'google').first();
-  if(!mapped||claims.firebase?.sign_in_provider!=='google.com'||!user.providerUserInfo?.some(p=>p.providerId==='google.com'&&(p.rawId===mapped.subject||p.federatedId===mapped.subject||p.federatedId==='https://accounts.google.com/'+mapped.subject)))return null;
-  return claims.sub;
+  // A revoked session must not regain access after refreshing an old credential.
+  if(user.validSince&&claims.auth_time<Number(user.validSince))return null;
+  const firebaseUid=claims.sub;
+  if(claims.firebase?.sign_in_provider==='google.com'){
+    const info=user.providerUserInfo?.filter(p=>p.providerId==='google.com')||[];
+    if(info.length!==1)return null;
+    const subject=String(info[0].rawId||info[0].federatedId||'').replace(/^https:\/\/accounts\.google\.com\//,'');
+    if(!/^\d{10,32}$/.test(subject)||!Array.isArray(claims.firebase?.identities?.['google.com'])||
+      !claims.firebase.identities['google.com'].includes(subject))return null;
+    return {firebaseUid,provider:'google',subject,name:user.displayName,avatar:user.photoUrl};
+  }
+  if(env.MIGRATION_DISCORD==='true'&&claims.firebase?.sign_in_provider==='custom'&&claims.bdt_provider==='discord'&&
+      uuid.test(firebaseUid)&&typeof claims.bdt_discord_subject==='string'&&/^\d{15,24}$/.test(claims.bdt_discord_subject)){
+    return {firebaseUid,provider:'discord',subject:claims.bdt_discord_subject};
+  }
+  return null;
+}
+export async function resolveFirebase(identity,env) {
+  if(!identity)return null;
+  const {firebaseUid,provider,subject}=identity;
+  const mapped=await env.DB.prepare('SELECT user_id FROM auth_identities WHERE provider=? AND subject=?').bind(provider,subject).first();
+  if(!mapped)return null;
+  if(mapped.user_id===firebaseUid&&uuid.test(firebaseUid))return {uid:mapped.user_id,firebaseUid,provider};
+  if(provider!=='google'||env.MIGRATION_AUTH_EXTENDED!=='true')return null;
+  const link=await env.DB.prepare('SELECT user_id FROM migration_firebase_links WHERE firebase_uid=? AND provider=? AND subject=?').bind(firebaseUid,provider,subject).first();
+  return link&&link.user_id===mapped.user_id?{uid:link.user_id,firebaseUid,provider}:null;
+}
+export async function verifiedSession(request,env,fetcher=fetch) {
+  return resolveFirebase(await verifiedFirebase(request,env,fetcher),env);
+}
+export async function verifiedUid(request,env,fetcher=fetch) {
+  return (await verifiedSession(request,env,fetcher))?.uid||null;
 }
 async function handle(request,env){
   // Unconfigured deployments are fail closed, and the preview secret is

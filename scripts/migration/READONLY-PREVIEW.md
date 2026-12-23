@@ -134,3 +134,42 @@ de uma só vez. Não use a prévia como produção antes da reconciliação.
 
 Ainda pendentes: Discord OAuth, novas contas, Serafina, pagamentos e APK.
 Nenhum deploy oficial.
+
+### Autenticação estendida (prévia dedicada)
+
+`python3 scripts/migration/deploy_readonly.py --enable-auth --reuse-deps`
+habilita o cadastro Google, mantendo o UUID interno para identidades migradas
+e mapeando novos UIDs do Firebase para UUIDs do D1. Novos cadastros são membros,
+nunca administradores. Não há associação por e-mail nem substituição de
+identidades antigas. Registros novos desta prévia não são automaticamente
+copiados para produção; são somente testes até a sincronização definitiva.
+
+Discord é opcional: no [Discord Developer Portal](https://discord.com/developers/applications)
+configure OAuth2 > Redirects com
+`https://biblioteca-migration-app.eliseeo.workers.dev/v1/auth/discord/callback`.
+Use uma aplicação própria (pode ser a existente, sem redefinir sua chave,
+ou uma aplicação dedicada). Uma nova aplicação conserva a identificação pelo ID
+global do usuário Discord. O escopo é somente identify.
+
+No Google Cloud IAM, crie preferencialmente uma conta de serviço dedicada
+à assinatura de tokens Firebase, no projeto biblioteca-tipologia-45f62a,
+sem atribuir papéis IAM desnecessários. Crie a chave JSON localmente.
+Mesmo uma chave sem papéis IAM consegue assinar tokens personalizados do
+Firebase: proteja-a como credencial de autenticação de alto privilégio.
+
+Rode `python3 scripts/migration/deploy_readonly.py --enable-discord --reuse-deps`.
+O script solicita Client ID, Client Secret e caminho do JSON apenas no seu
+terminal, guarda uma cópia com permissão 0600 em
+`~/.biblioteca-migration-private/discord-config.json` e publica os segredos
+privadamente no Worker. Não copie esses dados para o GitHub ou para o chat.
+Não compartilhe a saída da etapa de configuração. O script reaproveita a
+configuração privada em execuções futuras. Os segredos não são enviados para
+o frontend. Para trocar credenciais, atualize esse arquivo localmente e
+republique; revogue chaves antigas quando não forem mais necessárias.
+
+A prova do login real é manual: entre pelo Discord com uma conta migrada,
+confira nome, perfil, progresso e cargo, saia e entre novamente pelo Google
+com uma conta Google migrada. Os testes locais simulam Firebase e Discord e
+não substituem esse teste real. O OAuth usa state associado a cookie HttpOnly,
+uso único e expiração; o código Discord e a credencial Firebase não são
+colocados na URL do frontend. Nenhuma chave de produção do Supabase é alterada.

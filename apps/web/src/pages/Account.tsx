@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Check,
   ChevronRight,
@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { useLibrary, repository, client, migrationPreview, migrationMemberWrites, migrationCommunity, migrationAdmin } from "../context";
+import { useLibrary, repository, client, migrationPreview, migrationMemberWrites, migrationCommunity, migrationAdmin, migrationDiscord } from "../context";
 import { canManage } from "../../../../packages/domain/src";
 import { MAX_AVATAR_BYTES } from "../../../../packages/domain/src/avatar";
 import { useLocale } from "../i18n/LocaleContext";
@@ -32,6 +32,7 @@ export default function Account() {
     notice,
   } = useLibrary();
   const { t, locale } = useLocale();
+  const route = useLocation();
   const c = useCommunityCopy();
   const [publicProfile, setPublicProfile] = useState<PublicProfile | null>(null);
   useEffect(() => {
@@ -207,12 +208,13 @@ export default function Account() {
           </div>
           <h2 className="account-profile-name">{t("account.welcome")}</h2>
           <p className="account-guest-copy">{t("account.guestDescription")}</p>
+          {migrationDiscord && new URLSearchParams(route.search).get("discord")==="error" && <p role="alert">Não foi possível entrar pelo Discord. Tente novamente.</p>}
           <div className="account-login-actions">
           <GoogleLoginButton login={login} notice={notice} disabled={preview || discordBusy}/>
           <button
             className="button google-button account-google-button"
             type="button"
-            disabled={preview || discordBusy || migrationPreview}
+            disabled={preview || discordBusy || (migrationPreview && !migrationDiscord)}
             aria-busy={discordBusy}
             onClick={() => void loginDiscord()}
           >
