@@ -23,7 +23,7 @@ import {
   ShieldCheck,
 Heart,
 } from "lucide-react";
-import { LibraryProvider, useLibrary, migrationPreview, migrationMemberWrites } from "./context";
+import { LibraryProvider, useLibrary, migrationPreview, migrationMemberWrites, migrationCommunity } from "./context";
 import { canManage } from "../../../packages/domain/src";
 import { useLocale } from "./i18n/LocaleContext";
 
@@ -110,7 +110,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
             <div className="avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" referrerPolicy="no-referrer" /> : <UserRound size={18} />}</div>
           </ShellLink>
         </header>
-        {migrationPreview && !legalDocument && <div className="preview-banner" role="status"><strong>{migrationMemberWrites ? "Prévia de migração — conta e progresso habilitados" : "Prévia de migração — somente leitura"}</strong><span>R2 · D1 · Firebase. Não é o site oficial.</span></div>}
+        {migrationPreview && !legalDocument && <div className="preview-banner" role="status"><strong>{migrationCommunity ? "Prévia de migração — Comunidade habilitada" : migrationMemberWrites ? "Prévia de migração — conta e progresso habilitados" : "Prévia de migração — somente leitura"}</strong><span>R2 · D1 · Firebase. Não é o site oficial.</span></div>}
         {preview && !legalDocument && location.pathname!=="/serafina" && (
           <div className="preview-banner">
             <span>{t("mobile.preview")}</span>
@@ -128,7 +128,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
               <Route path="/livro/:id" element={<Book />} />
               <Route path="/livro/:id/ler" element={<SemanticReader />} />
               <Route path="/textos-base" element={<Publications base />} />
-              <Route path="/comunidade/*" element={migrationPreview ? <MigrationUnavailable/> : <Community />} />
+              <Route path="/comunidade/*" element={migrationPreview && !migrationCommunity ? <MigrationUnavailable/> : <Community />} />
               <Route path="/artigos" element={<Navigate replace to="/comunidade" />} />
               <Route path="/texto/:id" element={<PublicationDetail />} />
               <Route path="/conta" element={<Account />} />

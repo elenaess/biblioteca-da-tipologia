@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { useLibrary, repository, client, migrationPreview, migrationMemberWrites } from "../context";
+import { useLibrary, repository, client, migrationPreview, migrationMemberWrites, migrationCommunity } from "../context";
 import { canManage } from "../../../../packages/domain/src";
 import { MAX_AVATAR_BYTES } from "../../../../packages/domain/src/avatar";
 import { useLocale } from "../i18n/LocaleContext";
@@ -37,7 +37,7 @@ export default function Account() {
   useEffect(() => {
     let active = true;
     setPublicProfile(null);
-    if (user && !migrationPreview) void getPublicProfile(user.id, true).then(p => {
+    if (user && (!migrationPreview || migrationCommunity)) void getPublicProfile(user.id, true).then(p => {
       if (active) setPublicProfile(p);
     }).catch(() => {});
     return () => { active = false; };

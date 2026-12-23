@@ -143,7 +143,7 @@ def smoke(origin, expected_mode=None):
     ACTIVE_STEP = "API D1 — /v1/catalog/publications"
     print("Verificando:", ACTIVE_STEP, flush=True)
     publications = get_json(origin + "/v1/catalog/publications")
-    if health.get("status") not in ("read-only", "member-writes") or health.get("books") != 92 or health.get("publications") != 3 or len(books) != 92 or len(publications) != 3:
+    if health.get("status") not in ("read-only", "member-writes", "community") or health.get("books") != 92 or health.get("publications") != 3 or len(books) != 92 or len(publications) != 3:
         raise ValueError("Catálogo remoto diverge do snapshot verificado.")
     ACTIVE_STEP = "Interface Web — /"
     print("Verificando:", ACTIVE_STEP, flush=True)
@@ -192,12 +192,30 @@ def smoke(origin, expected_mode=None):
     try:
         request(origin + "/v1/me/profile", "PATCH", {"Content-Type": "application/json"}, b"{}")
     except HTTPError as error:
-        expected = 401 if health["status"] == "member-writes" else 405
+        expected = 401 if health["status"] in ("member-writes", "community") else 405
         if error.code != expected:
             raise
     else:
         raise ValueError("API aceitou editar perfil sem autenticação.")
     print("Segurança: dados privados, escritas anônimas e alterações não habilitadas bloqueados.", flush=True)
+    if health["status"] == "community":
+        ACTIVE_STEP = "Comunidade — feed público"
+        feed = get_json(origin + "/v1/community/feed?mode=recent")
+        if not isinstance(feed.get("posts"), list) or any(p.get("my_vote") is not None or p.get("liked") for p in feed["posts"]):
+            raise ValueError("Feed anônimo inválido.")
+        profiles = get_json(origin + "/v1/community/profiles")
+        if not isinstance(profiles, list):
+            raise ValueError("Perfis públicos indisponíveis.")
+        for route in ("notifications", "notifications/unread", "reports"):
+            ACTIVE_STEP = "Comunidade — bloqueio anônimo de " + route
+            try:
+                request(origin + "/v1/community/" + route)
+            except HTTPError as error:
+                if error.code != 401:
+                    raise
+            else:
+                raise ValueError("A rota privada da Comunidade não exigiu login.")
+        print(f"Comunidade: {len(feed['posts'])} publicações na primeira página; {len(profiles)} perfis na primeira página; notificações, votos individuais e denúncias protegidos.", flush=True)
     print("Modo do Worker:", health["status"], flush=True)
 
 
@@ -217,7 +235,7 @@ def verify(origin, expected_mode=None):
     print("[4/4] PRÉVIA PRONTA:", origin, flush=True)
     print("Autorize este domínio no Firebase Authentication > Settings > Authorized domains:", origin.split("//")[1])
     print("Depois teste o Login Google com uma conta já migrada. Não use contas novas na prévia.")
-    print("Administração do acervo, Discord, comunidade, Serafina e APK pendentes. Nenhum deploy oficial.")
+    print("Administração do acervo, Discord, Serafina e APK pendentes. Nenhum deploy oficial.")
     print("Não compartilhe tokens, chaves, cache ou arquivos da pasta privada.")
 
 
@@ -228,17 +246,20 @@ def main():
     parser.add_argument("--verify-only", action="store_true", help="Somente verifica o Worker publicado; não compila nem publica.")
     parser.add_argument("--url", help="Endereço workers.dev dedicado, se necessário.")
     parser.add_argument("--enable-member-writes", action="store_true", help="Habilita somente nome, foto, comentários e progresso na prévia.")
+    parser.add_argument("--enable-community", action="store_true", help="Habilita a Comunidade na prévia (inclui operações de conta).")
     parser.add_argument("--reuse-deps", action="store_true", help="Reaproveita node_modules do mesmo worktree, se instalado.")
 
     args = parser.parse_args()
     if args.verify_only:
-        if args.enable_member_writes or args.reuse_deps:
+        if args.enable_member_writes or args.enable_community or args.reuse_deps:
             parser.error("--verify-only não compila nem altera o modo do Worker")
         ACTIVE_STEP = "localizar endereço do Worker"
         verify(find_origin(args.url))
         return
     if args.url:
         parser.error("--url só pode ser usado com --verify-only")
+    if args.enable_community:
+        args.enable_member_writes = True
     config = public_config()
     if subprocess.check_output(["git", "rev-parse", "--show-toplevel"], cwd=ROOT, text=True).strip() != str(ROOT):
         raise ValueError("Execute no worktree da migração.")
@@ -246,6 +267,7 @@ def main():
         raise ValueError("Use um worktree separado com HEAD destacado, não sua branch ativa.")
     env = dict(os.environ, VITE_MIGRATION_READONLY="1",
                VITE_MIGRATION_MEMBER_WRITES="1" if args.enable_member_writes else "0",
+               VITE_MIGRATION_COMMUNITY="1" if args.enable_community else "0",
                VITE_FIREBASE_CONFIG=json.dumps(config, separators=(",", ":")),
                WRANGLER_SEND_METRICS="false")
     ACTIVE_STEP = "compilação"
@@ -266,7 +288,7 @@ def main():
     wrangler = {
         "name": WORKER, "main": "index.mjs", "compatibility_date": "2026-12-22",
         "workers_dev": True, "preview_urls": False,
-        "vars": {"MIGRATION_READONLY": "true", "MIGRATION_MEMBER_WRITES": "true" if args.enable_member_writes else "false", "FIREBASE_PROJECT_ID": PROJECT, "FIREBASE_WEB_API_KEY": config["apiKey"]},
+        "vars": {"MIGRATION_READONLY": "true", "MIGRATION_MEMBER_WRITES": "true" if args.enable_member_writes else "false", "MIGRATION_COMMUNITY": "true" if args.enable_community else "false", "FIREBASE_PROJECT_ID": PROJECT, "FIREBASE_WEB_API_KEY": config["apiKey"]},
         "d1_databases": [{"binding": "DB", "database_name": STAGE, "database_id": D1_ID}],
         "r2_buckets": [{"binding": "FILES", "bucket_name": STAGE}],
         "assets": {"directory": "../../dist", "binding": "ASSETS", "run_worker_first": ["/v1/*"]},
@@ -288,7 +310,7 @@ def main():
     PRIVATE.mkdir(mode=0o700, exist_ok=True)
     (PRIVATE / "migration-preview-origin.txt").write_text(origin + "\n")
     print("[3/4] Verificando dados e arquivos no endereço da prévia...", flush=True)
-    verify(origin, "member-writes" if args.enable_member_writes else "read-only")
+    verify(origin, "community" if args.enable_community else "member-writes" if args.enable_member_writes else "read-only")
 
 
 if __name__ == "__main__":

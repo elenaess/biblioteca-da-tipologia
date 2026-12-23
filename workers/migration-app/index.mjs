@@ -2,6 +2,7 @@
 // All database statements are fixed/parameterized; no generic SQL/table proxy.
 import { verifiedUid } from "../migration-preview/index.mjs";
 import { memberWrite } from "./member-writes.mjs";
+import { communityHandler } from "./community.mjs";
 const UUID="[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}";
 const uuid=new RegExp("^"+UUID+"$");
 const editorial=new RegExp("^"+UUID+"\\.(?:png|jpe?g|webp)$","i");
@@ -99,10 +100,11 @@ async function route(request,env){
   const url=new URL(request.url),origin=url.origin,path=url.pathname;
   if(!path.startsWith("/v1/"))return env.ASSETS?env.ASSETS.fetch(request):missing();
   if(env.MIGRATION_READONLY!=="true")return missing();
+  if(path.startsWith("/v1/community/"))return communityHandler(request,env);
   if(!["GET","HEAD"].includes(request.method))return env.MIGRATION_MEMBER_WRITES==="true"?memberWrite(request,env):json({error:"Migration preview is read-only"},405);
   if(path==="/v1/health"){
     const counts=await one(env,"SELECT (SELECT count(*) FROM books WHERE status='published') AS books,(SELECT count(*) FROM publications WHERE status='published') AS publications");
-    return json({status:env.MIGRATION_MEMBER_WRITES==="true"?"member-writes":"read-only",...counts});
+    return json({status:env.MIGRATION_COMMUNITY==="true"&&env.MIGRATION_MEMBER_WRITES==="true"?"community":env.MIGRATION_MEMBER_WRITES==="true"?"member-writes":"read-only",...counts});
   }
   if(path==="/v1/me"||path.startsWith("/v1/me/progress/")){
     const uid=await verifiedUid(request,env);

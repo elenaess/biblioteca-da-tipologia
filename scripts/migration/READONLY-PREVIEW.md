@@ -70,3 +70,34 @@ Comunidade, Serafina ou APK. A equipe deve concluir essas etapas antes de
 publicar oficialmente.
 
 `node --import tsx --test tests/migration-app.test.mjs tests/migration-member-writes.test.mjs`
+
+## Etapa Comunidade (snapshot isolado)
+
+Depois de validar o login e as operações de conta, publique com:
+
+```bash
+python3 scripts/migration/deploy_readonly.py --enable-community --reuse-deps
+```
+
+Essa opção também habilita as escritas de conta e progresso. O frontend usa
+rotas explícitas de /v1/community/ no Worker, sem consultar o Supabase. Perfis
+opt-in, descoberta, seguidores, feed paginado, artigos, posts, enquetes,
+curtidas, respostas, denúncias e notificações são mapeados para D1. Os
+totais de enquetes são públicos; a escolha individual só aparece para
+o próprio usuário. Notificações só são acessíveis ao destinatário e a
+fila de denúncias é exclusiva de editores. Limites de frequência e tamanho
+continuam aplicados no servidor. O login deve ser de uma conta migrada.
+
+Os dados originais continuam no Supabase. Teste criando/removendo somente
+conteúdo de teste; não exclua o perfil existente, nem use a prévia para
+novos conteúdos oficiais. A migração final ainda exige a reconciliação
+dos dados alterados depois do snapshot.
+
+Testes isolados:
+
+```bash
+node --import tsx --test tests/migration-app.test.mjs tests/migration-member-writes.test.mjs tests/migration-community.test.mjs
+```
+
+Administração do acervo, Discord OAuth, Serafina, pagamentos e APK ainda
+não estão habilitados. Nenhum deploy oficial.

@@ -8,7 +8,7 @@ const ok=(data: any): Result=>({data,error:null});
 const fail=(message="Recurso indisponível na prévia de migração."): Result=>({data:null,error:new Error(message)});
 const uPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
-export function createMigrationClient(configText: string, origin=window.location.origin, fetcher: typeof fetch=fetch, memberWrites=false): SupabaseClient {
+export function createMigrationClient(configText: string, origin=window.location.origin, fetcher: typeof fetch=fetch, memberWrites=false, communityEnabled=false): SupabaseClient {
   const base=new URL(origin).origin;
   const endpoint=(path: string)=>base+"/v1/"+path;
   const encoded=(s: string)=>encodeURIComponent(s);
@@ -34,8 +34,13 @@ export function createMigrationClient(configText: string, origin=window.location
     const response=await fetcher(endpoint(path),{
       credentials:"omit",headers:token?{Authorization:"Bearer "+token}:undefined
     });
-    if(!response.ok)throw new Error("Prévia de migração: HTTP "+response.status);
+    if(!response.ok)throw await responseError(response);
     return response.json();
+  }
+  async function responseError(response:Response){
+    let message="Prévia de migração: HTTP "+response.status,code="";
+    try{const r=await response.json();if(typeof r?.error==="string")message=r.error;if(typeof r?.code==="string")code=r.code;}catch{}
+    return Object.assign(new Error(message),{code});
   }
   async function write(path:string,method:string,payload?:unknown,contentType="application/json") {
     if(!memberWrites||!current)throw new Error("Entre com a conta migrada para editar.");
@@ -45,11 +50,7 @@ export function createMigrationClient(configText: string, origin=window.location
     const response=await fetcher(endpoint(path),{
       method,credentials:"omit",headers,body:payload===undefined?undefined:contentType==="application/json"?JSON.stringify(payload):payload as BodyInit
     });
-    if(!response.ok){
-      let message="Prévia de migração: HTTP "+response.status;
-      try{const result=await response.json();if(typeof result?.error==="string")message=result.error;}catch{}
-      throw new Error(message);
-    }
+    if(!response.ok)throw await responseError(response);
     meCache=undefined;
     return response.json();
   }
@@ -188,5 +189,10 @@ export function createMigrationClient(configText: string, origin=window.location
   async function migrationAvatar(bytes:ArrayBuffer,mime:string){
     await write("me/avatar","PUT",bytes,mime);
   }
-  return {from,storage,auth,functions,rpc,...(memberWrites?{migrationAvatar}: {})} as unknown as SupabaseClient;
+  async function migrationCommunityRequest(path:string,method="GET",body?:unknown){
+    if(!communityEnabled||!memberWrites||!path.startsWith("community/")||path.includes(".."))throw new Error("Comunidade indisponível.");
+    if(method==="GET")return get(path,current?await current.getIdToken():undefined);
+    return write(path,method,body);
+  }
+  return {from,storage,auth,functions,rpc,...(memberWrites?{migrationAvatar}: {}),...(communityEnabled?{migrationCommunityRequest}:{})} as unknown as SupabaseClient;
 }
