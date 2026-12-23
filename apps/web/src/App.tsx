@@ -23,7 +23,7 @@ import {
   ShieldCheck,
 Heart,
 } from "lucide-react";
-import { LibraryProvider, useLibrary } from "./context";
+import { LibraryProvider, useLibrary, migrationPreview } from "./context";
 import { canManage } from "../../../packages/domain/src";
 import { useLocale } from "./i18n/LocaleContext";
 
@@ -54,6 +54,9 @@ function ShellLink({ direct, to, children, className, label, nav = false, end = 
     : <Link to={to} className={className} aria-label={label}>{children}</Link>;
 }
 
+function MigrationUnavailable() {
+  return <div className="empty"><h1>Prévia de migração</h1><p>Esta área será habilitada depois que a API de escrita e as permissões forem validadas.</p><Link to="/">Voltar à biblioteca</Link></div>;
+}
 function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
   const direct = Boolean(legalDocument);
   const { user, profile, role, preview } = useLibrary();
@@ -84,7 +87,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
           <ShellLink direct={direct} nav to="/apoiar"><Heart size={20} /><span>{t("nav.support")}</span></ShellLink>
         </nav>
       </aside>
-      {!legalDocument && location.pathname === "/" && <SerafinaVisit/>}
+      {!migrationPreview && !legalDocument && location.pathname === "/" && <SerafinaVisit/>}
       <div className="main-shell">
         <header className="site-header">
           <ShellLink direct={direct} className="header-brand" to="/" label={t("nav.library")}>
@@ -107,6 +110,7 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
             <div className="avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" referrerPolicy="no-referrer" /> : <UserRound size={18} />}</div>
           </ShellLink>
         </header>
+        {migrationPreview && !legalDocument && <div className="preview-banner" role="status"><strong>Prévia de migração — somente leitura</strong><span>R2 · D1 · Firebase. Não é o site oficial.</span></div>}
         {preview && !legalDocument && location.pathname!=="/serafina" && (
           <div className="preview-banner">
             <span>{t("mobile.preview")}</span>
@@ -117,21 +121,21 @@ function Layout({ legalDocument }: { legalDocument?: LegalKind }) {
         <main id="main" tabIndex={-1} key={location.pathname} className="route-content">
           <Suspense fallback={<div className="empty">{t("common.loading")}</div>}>
             <Routes>
-              <Route path="/serafina" element={<Serafina/>} />
+              <Route path="/serafina" element={migrationPreview ? <MigrationUnavailable/> : <Serafina/>} />
               <Route path="/" element={<Library />} />
               <Route path="/privacidade" element={<LegalPage kind="privacidade"/>} />
               <Route path="/termos" element={<LegalPage kind="termos"/>} />
               <Route path="/livro/:id" element={<Book />} />
               <Route path="/livro/:id/ler" element={<SemanticReader />} />
               <Route path="/textos-base" element={<Publications base />} />
-              <Route path="/comunidade/*" element={<Community />} />
+              <Route path="/comunidade/*" element={migrationPreview ? <MigrationUnavailable/> : <Community />} />
               <Route path="/artigos" element={<Navigate replace to="/comunidade" />} />
               <Route path="/texto/:id" element={<PublicationDetail />} />
               <Route path="/conta" element={<Account />} />
-              <Route path="/apoiar" element={<Support />} />
-              <Route path="/admin" element={<Admin />} />
-              <Route path="/admin/livro/:id" element={<BookEditor />} />
-              <Route path="/admin/texto/:id" element={<PublicationEditor />} />
+              <Route path="/apoiar" element={migrationPreview ? <MigrationUnavailable/> : <Support />} />
+              <Route path="/admin" element={migrationPreview ? <MigrationUnavailable/> : <Admin />} />
+              <Route path="/admin/livro/:id" element={migrationPreview ? <MigrationUnavailable/> : <BookEditor />} />
+              <Route path="/admin/texto/:id" element={migrationPreview ? <MigrationUnavailable/> : <PublicationEditor />} />
               {preview && <Route path="/editor" element={<PublicationEditor demo />} />}
               <Route path="*" element={<div className="empty"><h1>404</h1><Link to="/">{t("book.backLibrary")}</Link></div>} />
             </Routes>

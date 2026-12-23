@@ -1,0 +1,43 @@
+# Prévia Web de migração — 22/12/2026
+
+Somente leitura. A versão oficial, a branch main e os dados originais continuam
+intactos. O Worker usa apenas o banco D1 e o bucket R2 dedicados
+biblioteca-migration-stage e o projeto Firebase já provisionado.
+
+No Debian, com Wrangler autenticado e o bootstrap concluído:
+
+```bash
+(
+set -e
+cd ~/biblioteca-da-tipologia
+git fetch origin feature/firebase-d1-migration
+git worktree add --detach "$HOME/biblioteca-migration-app" origin/feature/firebase-d1-migration
+cd "$HOME/biblioteca-migration-app"
+python3 scripts/migration/deploy_readonly.py
+)
+```
+
+Se o worktree dedicado já existir, confira que é o mesmo repositório antes de
+atualizá-lo com git switch --detach origin/feature/firebase-d1-migration.
+
+O script utiliza a configuração pública Web existente no diretório privado,
+compila a UI e publica apenas biblioteca-migration-app.workers.dev (o endereço
+completo depende da subconta Workers). Valida a interface, os números do catálogo,
+os 31 originais publicados, uma capa, um intervalo de PDF e o bloqueio de escrita.
+Não transfere novamente o R2, não ativa faturamento e não executa migrações no D1.
+O domínio deve ser autorizado em Firebase Authentication > Settings > Authorized
+domains antes de testar uma conta Google já migrada.
+
+A API permite o catálogo já público e só resolve arquivos publicados; /v1/me
+exige um token Firebase validado e o identificador Google original. A leitura de
+progresso é restrita à própria conta. Administração, gravação de progresso,
+comentários novos, Discord OAuth, comunidade, pagamentos, Serafina e APK ainda
+não estão habilitados na prévia. A importação é um snapshot, não sincronização:
+não utilizar como produção sem implementar escritas, permissões e reconciliação
+das alterações posteriores ao backup. Não distribuir o endereço da prévia até
+passar pelos testes. Não compartilhar arquivos privados, chaves ou tokens.
+
+Testes isolados (Node com suporte a node:sqlite):
+```bash
+node --import tsx --test tests/migration-app.test.mjs
+```

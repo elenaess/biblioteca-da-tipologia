@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { useLibrary, repository, client } from "../context";
+import { useLibrary, repository, client, migrationPreview } from "../context";
 import { canManage } from "../../../../packages/domain/src";
 import { MAX_AVATAR_BYTES } from "../../../../packages/domain/src/avatar";
 import { useLocale } from "../i18n/LocaleContext";
@@ -37,7 +37,7 @@ export default function Account() {
   useEffect(() => {
     let active = true;
     setPublicProfile(null);
-    if (user) void getPublicProfile(user.id, true).then(p => {
+    if (user && !migrationPreview) void getPublicProfile(user.id, true).then(p => {
       if (active) setPublicProfile(p);
     }).catch(() => {});
     return () => { active = false; };
@@ -131,7 +131,7 @@ export default function Account() {
               accept="image/jpeg,image/png,image/webp"
               hidden
               aria-label={t("account.changePhoto")}
-              disabled={uploading}
+              disabled={uploading || migrationPreview}
               onChange={(e) => void changePhoto(e.target.files?.[0])}
             />
 
@@ -140,7 +140,7 @@ export default function Account() {
               type="button"
               aria-label={t("account.changePhoto")}
               aria-busy={uploading}
-              disabled={uploading}
+              disabled={uploading || migrationPreview}
               onClick={() => photoInput.current?.click()}
             >
               {uploading ? (
@@ -154,12 +154,12 @@ export default function Account() {
           <h2 className="account-profile-name" data-no-i18n>
             {displayName}
           </h2>
-          <span className="badge account-role-badge">{roleLabel}</span>
+          <span className="badge account-role-badge">{migrationPreview ? "Somente leitura" : roleLabel}</span>
           <p className="account-profile-email" data-no-i18n>
             {user.email}
           </p>
 
-          <form className="account-name-editor" onSubmit={save}>
+          {!migrationPreview && <form className="account-name-editor" onSubmit={save}>
             <button
               className="account-name-confirm"
               type="submit"
@@ -176,7 +176,7 @@ export default function Account() {
               placeholder={t("account.displayName")}
               onChange={(e) => setName(e.target.value)}
             />
-          </form>
+          </form>}
 
           <small className="account-photo-hint">{t("account.photoHint")}</small>
 
@@ -212,7 +212,7 @@ export default function Account() {
           <button
             className="button google-button account-google-button"
             type="button"
-            disabled={preview || discordBusy}
+            disabled={preview || discordBusy || migrationPreview}
             aria-busy={discordBusy}
             onClick={() => void loginDiscord()}
           >

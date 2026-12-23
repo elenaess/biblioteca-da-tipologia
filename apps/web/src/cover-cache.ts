@@ -16,7 +16,11 @@ export function coverCacheKey(book: Pick<Book, "status" | "cover_url">): string 
   if (book.status !== "published" || !book.cover_url) return null;
   try {
     const url = new URL(book.cover_url);
-    if (url.protocol !== "https:" || !/^\/storage\/v1\/object\/sign\/editorial-images\/[a-f0-9-]{36}\.(png|jpg|jpeg|webp)$/i.test(url.pathname)) return null;
+    const legacy = /^\/storage\/v1\/object\/sign\/editorial-images\/[a-f0-9-]{36}\.(png|jpg|jpeg|webp)$/i.test(url.pathname);
+    const isolated = import.meta.env?.VITE_MIGRATION_READONLY === "1" &&
+      typeof window !== "undefined" && url.origin === window.location.origin &&
+      /^\/v1\/catalog\/editorial-images\/[a-f0-9-]{36}\.(png|jpg|jpeg|webp)$/i.test(url.pathname);
+    if (url.protocol !== "https:" || (!legacy && !isolated)) return null;
     url.search = "";
     url.hash = "";
     return url.href;
@@ -135,3 +139,4 @@ export async function warmCoverCache(books: Book[]) {
     }));
   } catch {}
 }
+

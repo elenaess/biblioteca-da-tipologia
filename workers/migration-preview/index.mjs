@@ -37,7 +37,7 @@ export async function verifiedUid(request,env,fetcher=fetch) {
   if(!user||user.disabled||user.localId!==claims.sub)return null;
   // A known migrated identity must match the original provider subject, not email.
   const mapped=await env.DB.prepare('SELECT subject FROM auth_identities WHERE user_id=? AND provider=?').bind(claims.sub,'google').first();
-  if(!mapped||claims.firebase?.sign_in_provider!=='google.com'||!user.providerUserInfo?.some(p=>p.providerId==='google.com'&&p.federatedId===mapped.subject))return null;
+  if(!mapped||claims.firebase?.sign_in_provider!=='google.com'||!user.providerUserInfo?.some(p=>p.providerId==='google.com'&&(p.rawId===mapped.subject||p.federatedId===mapped.subject||p.federatedId==='https://accounts.google.com/'+mapped.subject)))return null;
   return claims.sub;
 }
 async function handle(request,env){
